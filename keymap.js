@@ -12,7 +12,7 @@ var NG_KEYMAP = [
     [7, 20, 3, "Q", null],
     [7, 8, 3, "E", null]
   ]},
-  {title: "Office/Prod", rows: 4, cols: 3, color: "#FF0000", tiles: [
+  {title: "Office/Prod", rows: 4, cols: 3, color: "#00BF00", tiles: [
     [7, 26, 15, "W", null],
     [7, 27, 15, "X", null],
     [7, 19, 15, "P", null],
@@ -26,7 +26,7 @@ var NG_KEYMAP = [
     [0, 0, 0, "NONE", null],
     [0, 0, 0, "NONE", null]
   ]},
-  {title: "Edit/Nav", rows: 5, cols: 3, color: "#FFA500", tiles: [
+  {title: "Edit/Nav", rows: 5, cols: 3, color: "#1A4C66", tiles: [
     [7, 73, 0, "INSERT", null],
     [7, 74, 0, "HOME", null],
     [7, 75, 0, "PAGEUP", null],
@@ -71,7 +71,7 @@ var NG_KEYMAP = [
     [7, 67, 0, "F10", null],
     [7, 40, 0, "RETURN_ENTER", null]
   ]},
-  {title: "F1-F10 MEH", rows: 4, cols: 3, color: "#00FFFF", tiles: [
+  {title: "F1-F10 MEH", rows: 4, cols: 3, color: "#BF0060", tiles: [
     [7, 64, 7, "F7", null],
     [7, 65, 7, "F8", null],
     [7, 66, 7, "F9", null],
@@ -85,7 +85,7 @@ var NG_KEYMAP = [
     [7, 67, 7, "F10", null],
     [7, 40, 0, "RETURN_ENTER", null]
   ]},
-  {title: "F1-F10 HYP", rows: 4, cols: 3, color: "#FFFF00", tiles: [
+  {title: "F1-F10 HYP", rows: 4, cols: 3, color: "#3060BF", tiles: [
     [7, 64, 15, "F7", null],
     [7, 65, 15, "F8", null],
     [7, 66, 15, "F9", null],
@@ -99,7 +99,7 @@ var NG_KEYMAP = [
     [7, 67, 15, "F10", null],
     [7, 40, 0, "RETURN_ENTER", null]
   ]},
-  {title: "F11-F20", rows: 4, cols: 3, color: "#FFFFFF", tiles: [
+  {title: "F11-F20", rows: 4, cols: 3, color: "#664D1A", tiles: [
     [7, 108, 0, "F17", null],
     [7, 109, 0, "F18", null],
     [7, 110, 0, "F19", null],
@@ -127,7 +127,7 @@ var NG_KEYMAP = [
     [7, 111, 7, "F20", null],
     [7, 40, 0, "RETURN_ENTER", null]
   ]},
-  {title: "F11-20 HYP", rows: 4, cols: 3, color: "#00FF00", tiles: [
+  {title: "F11-20 HYP", rows: 4, cols: 3, color: "#6040FF", tiles: [
     [7, 108, 15, "F17", null],
     [7, 109, 15, "F18", null],
     [7, 110, 15, "F19", null],
@@ -185,7 +185,7 @@ var NG_KEYMAP = [
     [7, 42, 0, "DELETE", null],
     [7, 40, 0, "RETURN_ENTER", null]
   ]},
-  {title: "Numpad", rows: 6, cols: 4, color: "#FF1493", tiles: [
+  {title: "Numpad", rows: 6, cols: 4, color: "#660044", tiles: [
     [7, 83, 0, "KP_NUM_LOCK_AND_CLEAR", null],
     [7, 84, 0, "KP_FORWARDSLASH", null],
     [7, 85, 0, "KP_STAR", null],
@@ -203,15 +203,15 @@ var NG_KEYMAP = [
     [7, 91, 0, "KP_3_AND_PAGEDN", null],
     [7, 88, 0, "KP_ENTER", null],
     [7, 98, 0, "KP_0_AND_INSERT", null],
-    [0, 0, 0, "NONE", null],
-    [0, 0, 0, "NONE", null],
+    [7, 98, 0, "KP_0_AND_INSERT", "00"],
+    [7, 98, 0, "KP_0_AND_INSERT", "000"],
     [7, 133, 0, "KP_COMMA", null],
     [7, 41, 0, "ESCAPE", null],
     [7, 43, 0, "TAB", null],
     [7, 42, 0, "DELETE", null],
     [7, 40, 0, "RETURN_ENTER", null]
   ]},
-  {title: "Intl", rows: 3, cols: 3, color: "#FFD700", tiles: [
+  {title: "Intl", rows: 3, cols: 3, color: "#4000BF", tiles: [
     [7, 141, 0, "INTERNATIONAL7", null],
     [7, 142, 0, "INTERNATIONAL8", null],
     [7, 143, 0, "INTERNATIONAL9", null],
@@ -236,12 +236,15 @@ var NG_KEYMAP = [
     [7, 71, 0, "SCROLL_LOCK", null],
     [7, 40, 0, "RETURN_ENTER", null]
   ]},
-  {title: "Hard Locks", rows: 1, cols: 3, color: "#006400", tiles: [
+  {title: "Hard Locks", rows: 2, cols: 3, color: "#006400", tiles: [
     [7, 57, 0, "CAPS_LOCK", null],
     [7, 83, 0, "KP_NUM_LOCK_AND_CLEAR", null],
-    [7, 71, 0, "SCROLL_LOCK", null]
+    [7, 71, 0, "SCROLL_LOCK", null],
+    [7, 130, 0, "LOCKING_CAPS_LOCK", null],
+    [7, 131, 0, "LOCKING_NUM_LOCK", null],
+    [7, 132, 0, "LOCKING_SCROLL_LOCK", null]
   ]},
-  {title: "Media", rows: 4, cols: 3, color: "#FF8C00", tiles: [
+  {title: "Media", rows: 5, cols: 3, color: "#BF30A7", tiles: [
     [12, 182, 0, "SCAN_PREVIOUS_TRACK", null],
     [12, 205, 0, "PLAY_PAUSE", null],
     [12, 181, 0, "SCAN_NEXT_TRACK", null],
@@ -253,7 +256,10 @@ var NG_KEYMAP = [
     [12, 404, 0, "LOCAL_MACHINE_BROWSER", null],
     [1, 129, 0, "SYS_POWER_DOWN", null],
     [1, 130, 0, "SYS_SLEEP", null],
-    [1, 131, 0, "SYS_WAKE_UP", null]
+    [1, 131, 0, "SYS_WAKE_UP", null],
+    [12, 180, 0, "REWIND", null],
+    [12, 179, 0, "FAST_FORWARD", null],
+    [12, 178, 0, "RECORD", null]
   ]},
   {title: "MS Teams", rows: 4, cols: 3, color: "#9400D3", tiles: [
     [7, 16, 3, "M", null],
@@ -269,7 +275,7 @@ var NG_KEYMAP = [
     [7, 40, 0, "RETURN_ENTER", null],
     [7, 42, 0, "DELETE", null]
   ]},
-  {title: "Outlook", rows: 4, cols: 3, color: "#87CEEB", tiles: [
+  {title: "Outlook", rows: 4, cols: 3, color: "#BF0000", tiles: [
     [7, 17, 3, "N", null],
     [7, 21, 3, "R", null],
     [7, 9, 3, "F", null],
@@ -283,7 +289,7 @@ var NG_KEYMAP = [
     [7, 40, 0, "RETURN_ENTER", null],
     [7, 42, 0, "DELETE", null]
   ]},
-  {title: "Slides", rows: 4, cols: 3, color: "#F08080", tiles: [
+  {title: "Slides", rows: 4, cols: 3, color: "#23358C", tiles: [
     [7, 62, 0, "F5", null],
     [7, 62, 2, "F5", null],
     [7, 41, 0, "ESCAPE", null],
@@ -297,7 +303,7 @@ var NG_KEYMAP = [
     [7, 78, 0, "PAGEDOWN", null],
     [7, 77, 0, "END", null]
   ]},
-  {title: "Browser", rows: 4, cols: 3, color: "#98FB98", tiles: [
+  {title: "Browser", rows: 4, cols: 3, color: "#006655", tiles: [
     [7, 62, 0, "F5", null],
     [7, 21, 3, "R", null],
     [7, 23, 3, "T", null],
@@ -311,7 +317,7 @@ var NG_KEYMAP = [
     [7, 68, 0, "F11", null],
     [7, 77, 0, "END", null]
   ]},
-  {title: "Debug IDE", rows: 4, cols: 3, color: "#F0E68C", tiles: [
+  {title: "Debug IDE", rows: 4, cols: 3, color: "#8C2358", tiles: [
     [7, 62, 0, "F5", null],
     [7, 66, 0, "F9", null],
     [7, 62, 3, "F5", null],
@@ -325,7 +331,7 @@ var NG_KEYMAP = [
     [7, 81, 0, "DOWNARROW", null],
     [7, 79, 0, "RIGHTARROW", null]
   ]},
-  {title: "Apps", rows: 4, cols: 3, color: "#E6E6FA", tiles: [
+  {title: "Apps", rows: 4, cols: 3, color: "#8C5E00", tiles: [
     [12, 406, 0, "INTERNET_BROWSER", null],
     [12, 404, 0, "LOCAL_MACHINE_BROWSER", null],
     [12, 394, 0, "EMAIL_READER", null],
@@ -339,7 +345,7 @@ var NG_KEYMAP = [
     [7, 40, 0, "RETURN_ENTER", null],
     [7, 42, 0, "DELETE", null]
   ]},
-  {title: "Edit Keys", rows: 3, cols: 3, color: "#FFE4E1", tiles: [
+  {title: "Edit Keys", rows: 3, cols: 3, color: "#0040BF", tiles: [
     [7, 9, 1, "F", null],
     [7, 29, 1, "Z", null],
     [0, 0, 0, "NONE", null],
@@ -349,6 +355,17 @@ var NG_KEYMAP = [
     [7, 41, 0, "ESCAPE", null],
     [7, 40, 0, "RETURN_ENTER", null],
     [7, 42, 0, "DELETE", null]
+  ]},
+  {title: "Modifiers", rows: 3, cols: 3, color: "#6030BF", tiles: [
+    [7, 225, 0, "LEFTSHIFT", "L Shift"],
+    [7, 224, 0, "LEFTCONTROL", "L Ctrl"],
+    [7, 226, 0, "LEFTALT", "L Alt"],
+    [7, 229, 0, "RIGHTSHIFT", "R Shift"],
+    [7, 228, 0, "RIGHTCONTROL", "R Ctrl"],
+    [7, 230, 0, "RIGHTALT", "R Alt"],
+    [7, 227, 0, "LEFT_GUI", "L Win"],
+    [7, 231, 0, "RIGHT_GUI", "R Win"],
+    [0, 0, 0, "NONE", null]
   ]}
 ];
 var NG_LOCKKEYS = [
@@ -359,9 +376,47 @@ var NG_LOCKKEYS = [
   [7, 136, 0, "INTERNATIONAL2", null]
 ];
 var NG_LOCKCOLORS = [
-  [255, 80, 0],
-  [0, 220, 60],
-  [40, 80, 255],
-  [230, 0, 200],
-  [0, 200, 230]
+  [255, 214, 140],
+  [224, 255, 191],
+  [150, 210, 255],
+  [255, 170, 215],
+  [165, 255, 228]
+];
+// The keys that have a LED: [HID page, usage id, LED number (bit n is usage n+1 of the HID LED page), colour, name of the LED, 1 if the tile shows the function next to the LED].
+var NG_LEDS = [
+  [7, 83, 0, "#E0FFBF", "Num Lock", 0],
+  [7, 131, 0, "#E0FFBF", "Num Lock", 0],
+  [7, 57, 1, "#FFD68C", "Caps Lock", 0],
+  [7, 130, 1, "#FFD68C", "Caps Lock", 0],
+  [7, 71, 2, "#96D2FF", "Scroll Lock", 0],
+  [7, 132, 2, "#96D2FF", "Scroll Lock", 0],
+  [7, 101, 3, "#FFAAD7", "Compose", 0],
+  [7, 136, 4, "#A5FFE4", "Kana", 0],
+  [7, 225, 6, "#FFFFFF", "Shift", 0],
+  [7, 229, 6, "#FFFFFF", "Shift", 0],
+  [12, 226, 8, "#FF9E9E", "Mute", 0],
+  [12, 183, 50, "#FFBE91", "Stop", 0],
+  [12, 180, 51, "#A0B9FF", "Rewind", 0],
+  [12, 179, 52, "#BEA0FF", "Fast Forward", 0],
+  [12, 205, 53, "#CEFFCE", "Play", 0],
+  [12, 178, 55, "#FFA2A2", "Record", 0],
+  [1, 129, 5, "#FF9E9E", "Power", 0],
+  [1, 130, 38, "#CDC3FF", "Stand-by", 0],
+  [7, 115, 7, "#FFF08C", "Do Not Disturb", 1],
+  [7, 114, 10, "#FFCD96", "High Cut Filter", 1],
+  [7, 113, 11, "#EBFFB3", "Low Cut Filter", 1],
+  [7, 112, 12, "#C0FFD7", "Equalizer Enable", 1],
+  [7, 111, 13, "#96F5F5", "Sound Field On", 1],
+  [7, 110, 16, "#AAE1FF", "Stereo", 1],
+  [7, 109, 17, "#AAAAFF", "Sampling Rate Detect", 1],
+  [7, 108, 18, "#D2AAFF", "Spinning", 1],
+  [7, 107, 19, "#F0AAFF", "CAV", 1],
+  [7, 106, 20, "#FFAAC8", "CLV", 1],
+  [7, 105, 21, "#FFC3C3", "Recording Format Detect", 1],
+  [7, 104, 24, "#FFE1BE", "Message Waiting", 1]
+];
+var NG_PAGECOLORS = [
+  "#005AFF",
+  "#00FF28",
+  "#FF0000"
 ];

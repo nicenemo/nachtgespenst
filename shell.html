@@ -69,6 +69,8 @@
 <tr><td><a href="#cmd-wake"><code>wake</code></a></td><td><code>wake</code></td><td>Restart the idle timers: screen and LED bar on again.</td></tr>
 <tr><td><a href="#cmd-bl"><code>bl</code></a></td><td><code>bl &lt;16..255|auto&gt;</code></td><td>Fixed backlight, or auto for the stored dim and off times.</td></tr>
 <tr><td><a href="#cmd-leds"><code>leds</code></a></td><td><code>leds [off|locks|on]</code></td><td>The LED bar: off (also cuts the 5 V rail of the base), only the host lock state, or the layer colours.</td></tr>
+<tr><td><a href="#cmd-fn"><code>fn</code></a></td><td><code>fn [on|off]</code></td><td>The Fn button of the bottom bar: arm or release the single shot (CoreS3).</td></tr>
+<tr><td><a href="#cmd-hostleds"><code>hostleds</code></a></td><td><code>hostleds &lt;mask&gt;</code></td><td>Show a LED state as if the host had sent it (a test and demo command).</td></tr>
 <tr><td><a href="#cmd-set"><code>set</code></a></td><td><code>set [&lt;key&gt; &lt;value&gt;]</code></td><td>Show or change the stored settings.</td></tr>
 <tr><td><a href="#cmd-prefer"><code>prefer</code></a></td><td><code>prefer [usb|ble|both]</code></td><td>Which link carries the keys when both are connected.</td></tr>
 <tr><td><a href="#cmd-only"><code>only</code></a></td><td><code>only &lt;usb|ble&gt;</code></td><td>Never use the other link, even if the chosen one is down.</td></tr>
@@ -108,8 +110,8 @@
 <h2 id="cmd-state">state</h2>
 <p><code>state</code></p>
 <p>The current page, the host lock LEDs, the last key, the connections.</p>
-<p>Shows the page number and title, the Caps, Num and Scroll Lock state the host reports, the last key pressed, the number of presses, and whether USB and Bluetooth are connected (conn, usb, ble).</p>
-<p>Reply:</p><ul><li><code>OK STATE page=0/30 title=Maven Tools caps=0 num=0 scroll=1 last=- presses=0 conn=1 usb=1 ble=1</code></li></ul>
+<p>Shows the page number and title, the Caps, Num and Scroll Lock state the host reports, the Compose and Kana LEDs, the last key pressed, the number of presses, and whether USB and Bluetooth are connected (conn, usb, ble). fn is 1 while the Fn button of the bottom bar is armed. held is what the board holds down: bits 0 to 7 are the modifier byte (0 Left Ctrl, 1 Left Shift, 2 Left Alt, 3 Left Win, 4 Right Ctrl, 5 Right Shift, 6 Right Alt, 7 Right Win), bits 8 to 10 the latched Locking Caps, Num and Scroll Lock. leds is the whole LED mask of the keyboard output report in hex: bit n is usage n+1 of the HID LED page, 56 bits (usages 1 to 56), so bit 0 is Num Lock, bit 1 Caps Lock, bit 2 Scroll Lock, bit 3 Compose, bit 4 Kana, bit 5 Power.</p>
+<p>Reply:</p><ul><li><code>OK STATE page=0/30 title=Maven Tools caps=0 num=0 scroll=1 compose=0 kana=0 leds=0x4 held=0x0 fn=0 last=- presses=0 conn=1 usb=1 ble=1</code></li></ul>
 <pre>state</pre>
 <h2 id="cmd-layer">layer</h2>
 <p><code>layer &lt;n&gt;</code></p>
@@ -227,6 +229,18 @@
 <p>Stored in the settings. Without an argument the settings are shown.</p>
 <p>Reply:</p><ul><li><code>OK LEDS OFF | OK LEDS led=on bright=40 ...</code></li></ul>
 <pre>leds locks</pre>
+<h2 id="cmd-fn">fn</h2>
+<p><code>fn [on|off]</code></p>
+<p>The Fn button of the bottom bar: arm or release the single shot (CoreS3).</p>
+<p>Without an argument the state is shown. Fn is armed for the next key tile (it lets go after that tile, after five seconds, or when the page changes): a tile whose LED means something other than its key, the high function keys F13 to F24 with the LED and icon in their top right corner, then switches that LED as well as sending its key. Without Fn such a key is the plain function key. Only a key page can arm Fn: the Locks page, Disk and the lamps answer ERR fn, as does the Core2. state shows fn=1 while it is armed.</p>
+<p>Reply:</p><ul><li><code>OK FN 1 | OK FN 0 | ERR fn</code></li></ul>
+<pre>fn on</pre>
+<h2 id="cmd-hostleds">hostleds</h2>
+<p><code>hostleds &lt;mask&gt;</code></p>
+<p>Show a LED state as if the host had sent it (a test and demo command).</p>
+<p>The mask is the LED mask of the keyboard output report, 56 bits, in decimal or with 0x in hex: bit n is usage n+1 of the HID LED page (bit 0 Num Lock, 1 Caps Lock, 2 Scroll Lock, 3 Compose, 4 Kana, 5 Power, ...). The tiles of the keys that have a LED (Keymap.h, LED_ASSOC) light their small LED, the LED bar lights the lamps beside the row of such a tile, and state shows the mask as leds=. The next LED report of the host replaces it.</p>
+<p>Reply:</p><ul><li><code>OK HOSTLEDS 0x20 | ERR hostleds</code></li></ul>
+<pre>hostleds 0x20</pre>
 <h2 id="cmd-set">set</h2>
 <p><code>set [&lt;key&gt; &lt;value&gt;]</code></p>
 <p>Show or change the stored settings.</p>
