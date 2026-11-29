@@ -47,7 +47,7 @@
 <tbody>
 <tr><td><a href="#cmd-help"><code>help</code></a></td><td><code>help [&lt;command&gt;]</code></td><td>List the commands, or explain one.</td></tr>
 <tr><td><a href="#cmd-ping"><code>ping</code></a></td><td><code>ping</code></td><td>Check that the board answers.</td></tr>
-<tr><td><a href="#cmd-info"><code>info</code></a></td><td><code>info</code></td><td>Board, name, firmware build time, screen size, number of pages.</td></tr>
+<tr><td><a href="#cmd-info"><code>info</code></a></td><td><code>info</code></td><td>Board, name, firmware build time, screen size, number of pages, unit.</td></tr>
 <tr><td><a href="#cmd-state"><code>state</code></a></td><td><code>state</code></td><td>The current page, the host lock LEDs, the last key, the connections.</td></tr>
 <tr><td><a href="#cmd-layer"><code>layer</code></a></td><td><code>layer &lt;n&gt;</code></td><td>Show page n (0 is the first key layer).</td></tr>
 <tr><td><a href="#cmd-key"><code>key</code></a></td><td><code>key &lt;layer&gt; &lt;tile&gt;</code></td><td>Press a tile as if it was touched. It really types on the host!</td></tr>
@@ -69,6 +69,7 @@
 <tr><td><a href="#cmd-wake"><code>wake</code></a></td><td><code>wake</code></td><td>Restart the idle timers: screen and LED bar on again.</td></tr>
 <tr><td><a href="#cmd-bl"><code>bl</code></a></td><td><code>bl &lt;16..255|auto&gt;</code></td><td>Fixed backlight, or auto for the stored dim and off times.</td></tr>
 <tr><td><a href="#cmd-leds"><code>leds</code></a></td><td><code>leds [off|locks|on]</code></td><td>The LED bar: off (also cuts the 5 V rail of the base), only the host lock state, or the layer colours.</td></tr>
+<tr><td><a href="#cmd-ble"><code>ble</code></a></td><td><code>ble [forget]</code></td><td>The Bluetooth bonds of the board: how many hosts it remembers, or forget them all.</td></tr>
 <tr><td><a href="#cmd-fn"><code>fn</code></a></td><td><code>fn [on|off]</code></td><td>The Fn button of the bottom bar: arm or release the single shot (CoreS3).</td></tr>
 <tr><td><a href="#cmd-hostleds"><code>hostleds</code></a></td><td><code>hostleds &lt;mask&gt;</code></td><td>Show a LED state as if the host had sent it (a test and demo command).</td></tr>
 <tr><td><a href="#cmd-set"><code>set</code></a></td><td><code>set [&lt;key&gt; &lt;value&gt;]</code></td><td>Show or change the stored settings.</td></tr>
@@ -103,9 +104,9 @@
 <pre>ping</pre>
 <h2 id="cmd-info">info</h2>
 <p><code>info</code></p>
-<p>Board, name, firmware build time, screen size, number of pages.</p>
-<p>The firmware build time (fw=) is the first thing to check before trusting a test: it tells which build is on the board.</p>
-<p>Reply:</p><ul><li><code>OK INFO board=S3 name=NG-S3 fw=Nov 19 2026_17:30:28 w=320 h=240 pages=30 locks=26</code></li></ul>
+<p>Board, name, firmware build time, screen size, number of pages, unit.</p>
+<p>The firmware build time (fw=) is the first thing to check before trusting a test: it tells which build is on the board. unit= is the end of the MAC address (four hex digits): the CoreS3's USB serial number ends with it, and both boards put it at the end of their Bluetooth name (NG-C2-clicker-1A2B, NG-S3-ble-A39C), so two boards of one type can be told apart on the host and in the shell.</p>
+<p>Reply:</p><ul><li><code>OK INFO board=S3 name=NG-S3 fw=Nov 19 2026_17:30:28 w=320 h=240 pages=30 locks=26 presenter=0 unit=A39C</code></li></ul>
 <pre>info</pre>
 <h2 id="cmd-state">state</h2>
 <p><code>state</code></p>
@@ -229,6 +230,12 @@
 <p>Stored in the settings. Without an argument the settings are shown.</p>
 <p>Reply:</p><ul><li><code>OK LEDS OFF | OK LEDS led=on bright=40 ...</code></li></ul>
 <pre>leds locks</pre>
+<h2 id="cmd-ble">ble</h2>
+<p><code>ble [forget]</code></p>
+<p>The Bluetooth bonds of the board: how many hosts it remembers, or forget them all.</p>
+<p>Without an argument it shows how many hosts the board has bonded with (the library keeps at most three) and whether one is connected. ble forget deletes every bond and drops the connection: the board then accepts a pairing from a host that has lost its keys, for example after the host removed the board and paired it again under a new name (a host that still has its keys has to remove the board as well). Use it before pairing again; the settings are not touched.</p>
+<p>Reply:</p><ul><li><code>OK BLE bonds=1 connected=1 | OK BLE FORGOT 1</code></li></ul>
+<pre>ble forget</pre>
 <h2 id="cmd-fn">fn</h2>
 <p><code>fn [on|off]</code></p>
 <p>The Fn button of the bottom bar: arm or release the single shot (CoreS3).</p>
