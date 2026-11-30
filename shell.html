@@ -69,7 +69,8 @@
 <tr><td><a href="#cmd-wake"><code>wake</code></a></td><td><code>wake</code></td><td>Restart the idle timers: screen and LED bar on again.</td></tr>
 <tr><td><a href="#cmd-bl"><code>bl</code></a></td><td><code>bl &lt;16..255|auto&gt;</code></td><td>Fixed backlight, or auto for the stored dim and off times.</td></tr>
 <tr><td><a href="#cmd-leds"><code>leds</code></a></td><td><code>leds [off|locks|on]</code></td><td>The LED bar: off (also cuts the 5 V rail of the base), only the host lock state, or the layer colours.</td></tr>
-<tr><td><a href="#cmd-ble"><code>ble</code></a></td><td><code>ble [forget]</code></td><td>The Bluetooth bonds of the board: how many hosts it remembers, or forget them all.</td></tr>
+<tr><td><a href="#cmd-ble"><code>ble</code></a></td><td><code>ble [slot &lt;n&gt;|pair [&lt;n&gt;|off]|forget [&lt;n&gt;|all]|on|off|log]</code></td><td>The three Bluetooth slots: show them, select one, pair a new host, forget a host, switch Bluetooth on or off.</td></tr>
+<tr><td><a href="#cmd-settings"><code>settings</code></a></td><td><code>settings [on|off|bluetooth|leds|screen|pointer]</code></td><td>The settings page: open it, close it or open it on a tab.</td></tr>
 <tr><td><a href="#cmd-fn"><code>fn</code></a></td><td><code>fn [on|off]</code></td><td>The Fn button of the bottom bar: arm or release the single shot (CoreS3).</td></tr>
 <tr><td><a href="#cmd-hostleds"><code>hostleds</code></a></td><td><code>hostleds &lt;mask&gt;</code></td><td>Show a LED state as if the host had sent it (a test and demo command).</td></tr>
 <tr><td><a href="#cmd-set"><code>set</code></a></td><td><code>set [&lt;key&gt; &lt;value&gt;]</code></td><td>Show or change the stored settings.</td></tr>
@@ -105,8 +106,8 @@
 <h2 id="cmd-info">info</h2>
 <p><code>info</code></p>
 <p>Board, name, firmware build time, screen size, number of pages, unit.</p>
-<p>The firmware build time (fw=) is the first thing to check before trusting a test: it tells which build is on the board. unit= is the end of the MAC address (four hex digits): the CoreS3's USB serial number ends with it, and both boards put it at the end of their Bluetooth name (NG-C2-clicker-1A2B, NG-S3-ble-A39C), so two boards of one type can be told apart on the host and in the shell.</p>
-<p>Reply:</p><ul><li><code>OK INFO board=S3 name=NG-S3 fw=Nov 19 2026_17:30:28 w=320 h=240 pages=30 locks=26 presenter=0 unit=A39C</code></li></ul>
+<p>The firmware build time (fw=) is the first thing to check before trusting a test: it tells which build is on the board. unit= is the end of the MAC address (four hex digits): the CoreS3's USB serial number ends with it, and both boards put it at the end of their Bluetooth name (NG-C2-clicker-1A2B, NG-S3-ble-A39C), so two boards of one type can be told apart on the host and in the shell. build= is clicker (the Core2 presentation clicker), pad (the normal macropad) or demo (everything); features= lists the optional parts of the image for the test tools: barlamps (the LampArray of the LED bar), lamps (the lamp grid and its pages), disk (the Disk page and its game pad), locks5 (Compose and Kana on the Locks page), fnleds (the LEDs of the other keys and Fn), telemetry, pointer (the air mouse).</p>
+<p>Reply:</p><ul><li><code>OK INFO board=S3 name=NG-S3 fw=Nov 30 2026_17:30:28 w=320 h=240 pages=31 locks=27 presenter=0 unit=A39C build=demo features=barlamps,lamps,disk,locks5,fnleds,telemetry</code></li></ul>
 <pre>info</pre>
 <h2 id="cmd-state">state</h2>
 <p><code>state</code></p>
@@ -182,7 +183,7 @@
 <h2 id="cmd-shot">shot</h2>
 <p><code>shot</code></p>
 <p>Screenshot of the screen, 24 bits per pixel.</p>
-<p>Prints OK SHOT w h and then w * h * 3 bytes (RGB). The test tools save it as a PNG.</p>
+<p>Prints OK SHOT w h and then w * h * 3 bytes (RGB). jbang tools/Shot.java S3 [file.png] ["command" ...] saves it as a PNG (the commands are sent first, for example "settings leds"); SerialTest --shot saves every page.</p>
 <p>Reply:</p><ul><li><code>OK SHOT 320 240, then the bytes</code></li></ul>
 <pre>shot</pre>
 <h2 id="cmd-tiles">tiles</h2>
@@ -231,11 +232,17 @@
 <p>Reply:</p><ul><li><code>OK LEDS OFF | OK LEDS led=on bright=40 ...</code></li></ul>
 <pre>leds locks</pre>
 <h2 id="cmd-ble">ble</h2>
-<p><code>ble [forget]</code></p>
-<p>The Bluetooth bonds of the board: how many hosts it remembers, or forget them all.</p>
-<p>Without an argument it shows how many hosts the board has bonded with (the library keeps at most three) and whether one is connected. ble forget deletes every bond and drops the connection: the board then accepts a pairing from a host that has lost its keys, for example after the host removed the board and paired it again under a new name (a host that still has its keys has to remove the board as well). Use it before pairing again; the settings are not touched.</p>
-<p>Reply:</p><ul><li><code>OK BLE bonds=1 connected=1 | OK BLE FORGOT 1</code></li></ul>
-<pre>ble forget</pre>
+<p><code>ble [slot &lt;n&gt;|pair [&lt;n&gt;|off]|forget [&lt;n&gt;|all]|on|off|log]</code></p>
+<p>The three Bluetooth slots: show them, select one, pair a new host, forget a host, switch Bluetooth on or off.</p>
+<p>Like the Bluetooth profiles of a ZMK keyboard: every slot (1 to 3) has its own address, so a host sees three different keyboards and keeps one bond per slot. Only the active slot advertises, and only while it has a host or while it is open for pairing. Pairing is closed by default: a new host can bond only within 60 seconds after the Pair button of the settings page (or ble pair) opened the slot; any other host is disconnected and a bond it made is deleted. Without an argument: on (Bluetooth on), slot (the active one), connected (a host of the active slot is connected and encrypted), pairing (seconds left of the window, 0 when closed), bonds (in the store of the library, at most three) and slots (the address of the host of each slot, - when free). ble slot n makes slot n active (drops the connection; the host of that slot reconnects by itself). ble pair forgets the host of the active slot (or of slot n, which becomes active) and opens the window; ble pair off closes it. ble forget forgets the host of the active slot (or of slot n); ble forget all forgets every slot and empties the bond store. ble off stops advertising and drops the connection, the slots are kept. Everything is stored. ble log lists the last twelve Bluetooth events, oldest first (connections, the result of the encryption with the NimBLE status: 0x5xx means the board failed the pairing and 0x6xx the host did, with the SMP reason in the low byte, disconnect reasons, refusals) after a line with the use of the NVS store (entries used, free and in total). After a firmware update from before the slots every host has to pair again: the board has a new address.</p>
+<p>Reply:</p><ul><li><code>OK BLE on=1 slot=1 connected=1 pairing=0 bonds=1 slots=a4:c3:f0:12:34:56,-,- | OK BLE LOG 3 nvs_used=120 nvs_free=380 nvs_total=500 | OK BLE SLOT 2 | OK BLE PAIR 1 60 | OK BLE PAIR OFF | OK BLE FORGOT 1 | OK BLE ON | ERR ble</code></li></ul>
+<pre>ble pair 2</pre>
+<h2 id="cmd-settings">settings</h2>
+<p><code>settings [on|off|bluetooth|leds|screen|pointer]</code></p>
+<p>The settings page: open it, close it or open it on a tab.</p>
+<p>The page is opened by tapping the title of the bar as well (the bottom bar on the CoreS3, the top bar on the Core2) and closed by its Close tab or a page change. Tabs: bluetooth (the three slots with Pair and Forget, Bluetooth on or off, on the CoreS3 which link carries the keys), leds (the bar: off, locks or on, brightness, effect, idle time), screen (backlight, dim and off times, smooth lamp grid) and, on the Core2, pointer (speed, sleep time, flips of the air mouse). Forget asks once: a second tap within three seconds forgets. The buttons can be found with tiles and pressed with tap. Without an argument it shows whether the page is open and its tab.</p>
+<p>Reply:</p><ul><li><code>OK SETTINGS on tab=bluetooth | OK SETTINGS ON | OK SETTINGS OFF | ERR settings</code></li></ul>
+<pre>settings bluetooth</pre>
 <h2 id="cmd-fn">fn</h2>
 <p><code>fn [on|off]</code></p>
 <p>The Fn button of the bottom bar: arm or release the single shot (CoreS3).</p>

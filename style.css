@@ -183,6 +183,13 @@ nav.sitenav .panel li a[aria-current="page"] { background: var(--accent); color:
 .keylog-empty { margin: 0; color: #8da0c8; font: inherit; }
 .mock .hit.ktile.pressed, .mock .hit.tile.pressed { background: rgb(255 255 255 / 35%); }
 
+/* The LED of a key (Keymap.h, LED_ASSOC): the screenshot shows it dark in the top right corner of the tile, this lights it. */
+.mock .hit.ktile .kled { position: absolute; display: block; border-radius: 50%; pointer-events: none; }
+.mock .hit.ktile .kled[hidden] { display: none; }
+
+/* Fn of the bottom bar, armed: the board draws it in amber. */
+.mock .hit[data-act="fn"].armed { background: rgb(255 176 0 / 65%); }
+
 /* The clicker demo (clicker.js): one screen without LED bars, and the three buttons of the Core2 under it. */
 .mock .stage.single { grid-template-columns: minmax(0, 1fr); }
 .abc { display: flex; justify-content: space-around; max-width: var(--screen-w); margin: 10px auto 0; }

@@ -40,7 +40,7 @@
 </div></header>
 <main class="wrap">
 <p class="notice"><b>Demos.</b> The sources of the demos on this site are not publicly available. The macropad and the clicker themselves do not need them.</p>
-<section id="camera"><p>The LED bars are hard to test from software, so the laptop webcam does it. The tool, <code>LedCam</code>, is one of the demo tools: it is not part of the standard tooling (the board tools <code>Flash</code>, <code>Serial</code>, <code>Shell</code> and <code>SerialTest</code>) and its sources are not publicly available. It talks to a board over serial and films the result through Video4Linux2, in plain Java (no ffmpeg). Frame differencing uses the Java Vector API; the camera, not the arithmetic, sets the speed.</p>
+<section id="camera"><p>The LED bars are hard to test from software, so the laptop webcam does it. The tool, <code>LedCam</code>, is one of the demo tools: it is not part of the standard tooling (the board tools <code>Flash</code>, <code>Serial</code>, <code>Shell</code> and <code>SerialTest</code>) and its sources are not publicly available. It talks to a board over serial and films the result through Video4Linux2, in plain Java. Frame differencing uses the Java Vector API; the camera, not the arithmetic, sets the speed.</p>
 <h3>How it is run today</h3>
 <p>The tool has four commands, each started as one command in a terminal on the host that has the webcam and the board:</p>
 <pre>jbang tools/LedCam.java colours --board S3 --out DIR [--crop x0,y0,x1,y1] [--clean]

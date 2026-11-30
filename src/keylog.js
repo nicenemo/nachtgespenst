@@ -36,11 +36,11 @@ export const SCREEN_H = 240;
 /** The grid of a key page: the same arithmetic as the page builder of the firmware (src/ui.cpp). */
 export const GAP = 3;
 export const BODY_H = 202;
-/** The index of the Locks page: pages 0 to 25 are the key layers. */
-export const LOCKS = 26;
-/** The pages of the board: the 26 key layers, the Locks page and the three pages of the lamps (the Disk page, the lamp screen and the bar lamps). */
-export const PAGES = 30;
-/** The titles of the pages after the Locks page: pages 27 to 29. */
+/** The index of the Locks page: pages 0 to 26 are the key layers. */
+export const LOCKS = 27;
+/** The pages of the board: the 27 key layers, the Locks page and the three pages of the lamps (the Disk page, the lamp screen and the bar lamps). */
+export const PAGES = 31;
+/** The titles of the pages after the Locks page: pages 28 to 30. */
 export const LAMP_PAGES = ['Disk', 'Lamp grid', 'Lamp bar'];
 /** The same pages as the shell calls them in `state` (src/ui.cpp). */
 export const LAMP_STATE_TITLES = ['Disk', 'Lamps-screen', 'Lamps-bar'];
@@ -222,6 +222,34 @@ export function barColours(page, mask, layerColor, lockColors) {
 }
 
 /**
+ * The lamps that the lit LEDs of the tiles of a key page light: the rule of overlayTileLeds in src/ui.cpp. A tile lights the lamps beside its row, the left
+ * column on the left side, the right column on the right side and a middle column on both. The lamps 0 to 4 run down the right side and 5 to 9 up the left side,
+ * so the row r of the five on a side is lamp r on the right and 9 - r on the left; a page with R rows spreads over the five at (2r + 1) * 5 / 2R. Two LEDs on
+ * one lamp add up.
+ * @param {number} rows the rows of the page
+ * @param {number} cols the columns of the page
+ * @param {Array<{index: number, colour: number[]}>} lit the tiles with a lit LED: the index on the page and the colour of the LED
+ * @returns {Array<number[] | null>} ten lamps: the colour of the LEDs on that lamp, or null where none is lit
+ */
+export function tileLamps(rows, cols, lit) {
+  /** @type {Array<number[] | null>} */
+  const lamps = Array.from({ length: 10 }, () => null);
+  for (const { index, colour } of lit) {
+    const row = Math.floor(index / cols);
+    const col = index % cols;
+    const phys = Math.floor(((2 * row + 1) * 5) / (2 * rows));
+    const left = col === 0 || col !== cols - 1;
+    const right = col === cols - 1 || col !== 0;
+    for (const [on, lamp] of /** @type {Array<[boolean, number]>} */ ([[right, phys], [left, 9 - phys]])) {
+      if (!on) continue;
+      const before = lamps[lamp] ?? [0, 0, 0];
+      lamps[lamp] = before.map((v, k) => Math.min(255, v + (colour[k] ?? 0)));
+    }
+  }
+  return lamps;
+}
+
+/**
  * The screenshot of a page: one per key layer and eight of the Locks page, one per state of the locks.
  * @param {number} page
  * @param {number} mask the locks that are on: Caps 1, Num 2, Scroll 4
@@ -230,7 +258,7 @@ export function barColours(page, mask, layerColor, lockColors) {
 export function pageImage(page, mask) {
   if (page < LOCKS) return `img/lvgl/s3-${String(page).padStart(2, '0')}.png`;
   if (page > LOCKS) return '';                                                    // no screenshot: the screen is drawn from the lamps
-  return `img/lvgl/s3-26-${mask & 1 ? 1 : 0}${mask & 2 ? 1 : 0}${mask & 4 ? 1 : 0}.png`;
+  return `img/lvgl/s3-${LOCKS}-${mask & 1 ? 1 : 0}${mask & 2 ? 1 : 0}${mask & 4 ? 1 : 0}.png`;
 }
 
 /**

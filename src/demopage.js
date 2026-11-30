@@ -43,7 +43,7 @@ export function startDemoPage(env) {
     if (!el) throw new Error(`the page has no element #${id}`);
     return el;
   };
-  const READY = 'Connected: NG-S3 (pretend), 30 pages';
+  const READY = 'Connected: NG-S3 (pretend), 31 pages';
   const logEl = byId('demolog');
   const status = byId('demo-status');
   const boardCanvas = /** @type {HTMLCanvasElement} */ (byId('board-lamps'));

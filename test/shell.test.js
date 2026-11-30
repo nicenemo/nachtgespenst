@@ -7,7 +7,7 @@ import { start } from '../src/mock.js';
 import { start as startClicker } from '../src/clicker.js';
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
-const data = vm.runInNewContext(`${read('keymap.js')}; ${read('shellhelp.js')}; ({NG_KEYMAP, NG_LOCKKEYS, NG_SHELLHELP})`);
+const data = vm.runInNewContext(`${read('keymap.js')}; ${read('shellhelp.js')}; ({NG_KEYMAP, NG_LOCKKEYS, NG_LEDS, NG_SHELLHELP})`);
 const COLOURS = [[255, 80, 0], [0, 220, 60], [40, 80, 255]];
 
 /** A demo page with its shell: type a line and read the reply lines from the output. */
@@ -16,7 +16,7 @@ function page(/** @type {'device' | 'clicker'} */ which) {
   const { document } = dom.window;
   const window = /** @type {any} */ (dom.window);
   const demo = which === 'device'
-    ? start({ document, window, keymap: data.NG_KEYMAP, lockKeys: data.NG_LOCKKEYS, lockColors: COLOURS, help: data.NG_SHELLHELP })
+    ? start({ document, window, keymap: data.NG_KEYMAP, lockKeys: data.NG_LOCKKEYS, lockColors: COLOURS, ledMap: data.NG_LEDS, help: data.NG_SHELLHELP })
     : startClicker({ document, window, help: data.NG_SHELLHELP });
   assert.ok(demo);
   const input = /** @type {HTMLInputElement} */ (document.getElementById('shell-in'));
@@ -41,7 +41,7 @@ test('the help covers the standard commands only', () => {
 test('S3: ping, info, help', () => {
   const { type } = page('device');
   assert.deepEqual(type('ping'), ['OK PONG']);
-  assert.match(type('info')[0] ?? '', /^OK INFO board=S3 name=NG-S3 fw=\S+ w=320 h=240 pages=30 locks=26 presenter=0$/u);
+  assert.match(type('info')[0] ?? '', /^OK INFO board=S3 name=NG-S3 fw=\S+ w=320 h=240 pages=31 locks=27 presenter=0$/u);
   assert.equal(type('help')[0], 'OK HELP');
   assert.match(type('help layer').join('\n'), /usage: layer <n>/u);
   assert.deepEqual(type('help nonsense'), ['ERR help unknown']);
@@ -53,21 +53,21 @@ test('S3: layer, state and tiles follow the page', () => {
   const { type, demo } = page('device');
   assert.deepEqual(type('layer 3'), ['OK LAYER 3']);
   assert.equal(demo.state().page, 3);
-  assert.match(type('state')[0] ?? '', /^OK STATE page=3\/30 title=.+ caps=0 num=0 scroll=0 .* presses=0 /u);
+  assert.match(type('state')[0] ?? '', /^OK STATE page=3\/31 title=.+ caps=0 num=0 scroll=0 .* presses=0 /u);
   const tiles = type('tiles');
   assert.match(tiles[0] ?? '', /^OK TILES page=3 count=\d+$/u);
   assert.equal(tiles.length, Number(/count=(\d+)/u.exec(tiles[0] ?? '')?.[1]) + 1);
-  assert.deepEqual(type('layer 29'), ['OK LAYER 29']);
-  assert.match(type('state')[0] ?? '', /page=29\/30 title=Lamps-bar /u);
-  assert.deepEqual(type('tiles'), ['OK TILES page=29 count=0']);
-  assert.deepEqual(type('layer 30'), ['ERR range']);
+  assert.deepEqual(type('layer 30'), ['OK LAYER 30']);
+  assert.match(type('state')[0] ?? '', /page=30\/31 title=Lamps-bar /u);
+  assert.deepEqual(type('tiles'), ['OK TILES page=30 count=0']);
+  assert.deepEqual(type('layer 31'), ['ERR range']);
   assert.deepEqual(type('layer x'), ['ERR unknown']);
 });
 
 test('S3: the Locks page, key and tap write reports and switch the locks', () => {
   const { type, demo, log } = page('device');
-  type('layer 26');
-  assert.deepEqual(type('key 26 2'), ['OK KEY']);          // Scroll Lock
+  type('layer 27');
+  assert.deepEqual(type('key 27 2'), ['OK KEY']);          // Scroll Lock
   assert.equal(demo.state().mask, 4);
   assert.match(type('state')[0] ?? '', /scroll=1 .* presses=1 /u);
   assert.ok(log.textContent?.includes('report 01'));
@@ -171,4 +171,48 @@ test('C2: tiles, tap and the buttons', () => {
   assert.deepEqual(type('btn d down'), ['ERR unknown']);
   assert.deepEqual(type('layer 0'), ['OK LAYER 0']);
   assert.deepEqual(type('layer 1'), ['ERR range']);
+});
+
+test('S3: hostleds shows a LED state of the host: state, the dots of the tiles and the LED bar follow', () => {
+  const { type, demo, document } = page('device');
+  assert.match(type('state')[0] ?? '', /leds=0x0 held=0x0 fn=0 /u);
+  assert.deepEqual(type('hostleds 0x80'), ['OK HOSTLEDS 0x80']);            // bit 7: the Do Not Disturb LED, which F24 has
+  assert.match(type('state')[0] ?? '', /leds=0x80 held=0x0 fn=0 /u);
+  assert.equal(demo.leds(), 0x80n);
+  type('layer 10');                                                         // F21-F24: F23 F24 / F21 F22
+  const dots = [...document.querySelectorAll('.ktile .kled')].filter((d) => !(/** @type {HTMLElement} */ (d)).hidden);
+  assert.equal(dots.length, 1, 'only the dot of F24 is lit');
+  assert.deepEqual(type('hostleds 0x3'), ['OK HOSTLEDS 0x3']);              // Num and Caps: the locks of the Locks page
+  assert.match(type('state')[0] ?? '', /caps=1 num=1 scroll=0 .*leds=0x3 /u);
+  assert.deepEqual(type('hostleds zz'), ['ERR hostleds']);
+  assert.deepEqual(type('hostleds'), ['ERR unknown']);
+});
+
+test('S3: Fn is a single shot for the F keys: without it an F key is the plain key, with it the LED switches too', () => {
+  const { type, demo } = page('device');
+  type('layer 10');                                                         // F21-F24: tile 1 is F24, with the Do Not Disturb LED (bit 7)
+  assert.deepEqual(type('key 10 1'), ['OK KEY']);
+  assert.equal(demo.leds(), 0n, 'without Fn the key does nothing to the LED');
+  assert.deepEqual(type('fn on'), ['OK FN 1']);
+  assert.match(type('state')[0] ?? '', / fn=1 /u);
+  assert.deepEqual(type('key 10 1'), ['OK KEY']);
+  assert.equal(demo.leds(), 1n << 7n, 'with Fn the LED switches');
+  assert.deepEqual(type('fn'), ['OK FN 0'], 'and Fn let go after the tile');
+  assert.deepEqual(type('key 10 1'), ['OK KEY']);
+  assert.equal(demo.leds(), 1n << 7n, 'the next press is without Fn again: the LED stays');
+  assert.deepEqual(type('fn on'), ['OK FN 1']);
+  type('layer 11');
+  assert.deepEqual(type('fn'), ['OK FN 0'], 'a page change lets go of Fn');
+  type('layer 27');                                                         // the Locks page has no key tiles
+  assert.deepEqual(type('fn on'), ['ERR fn']);
+  assert.deepEqual(type('fn maybe'), ['ERR unknown']);
+});
+
+test('S3: a key whose LED is what it does switches the LED without Fn (Compose), and Fn is used up by any tile', () => {
+  const { type, demo } = page('device');
+  type('layer 16');                                                         // Language: tile 6 is Compose
+  type('fn on');
+  assert.deepEqual(type('key 16 6'), ['OK KEY']);
+  assert.equal(demo.leds(), 1n << 3n, 'Compose is switched by its own key, Fn or not');
+  assert.deepEqual(type('fn'), ['OK FN 0'], 'a tile that does not need Fn uses it up as well');
 });

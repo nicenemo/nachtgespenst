@@ -4,7 +4,7 @@
 // the device would send into a log. Nothing is sent and nothing here simulates the firmware: the reports come from the keymap it is built from.
 import { attachShell } from './shellui.js';
 import { createShell } from './shell.js';
-import { LAMP_PAGES, LAMP_STATE_TITLES, LOCKS, LOCK_NAMES, PAGES, SCREEN_H, SCREEN_W, barColours, bytes, describe, hex, lockText, pageImage, tileRects } from './keylog.js';
+import { LAMP_PAGES, LAMP_STATE_TITLES, LOCKS, LOCK_NAMES, PAGES, SCREEN_H, SCREEN_W, barColours, bytes, describe, hex, lockText, pageImage, parseColor, tileLamps, tileRects } from './keylog.js';
 
 /**
  * @typedef {import('./keylog.js').Binding} Binding
@@ -19,6 +19,7 @@ import { LAMP_PAGES, LAMP_STATE_TITLES, LOCKS, LOCK_NAMES, PAGES, SCREEN_H, SCRE
  * @property {Window & typeof globalThis} window
  * @property {Layer[]} keymap
  * @property {Binding[]} lockKeys
+ * @property {Array<[number, number, number, string, string, number]>} [ledMap] the keys that have a LED (NG_LEDS of keymap.js): HID page, usage id, LED number, colour, name of the LED, 1 if the tile shows the function next to the LED
  * @property {number[][]} lockColors
  * @property {() => Date} [now]
  * @property {import('./shell.js').Help[]} [help] the manual of the shell; without it the page has no shell
@@ -32,10 +33,11 @@ const SWIPE_PX = 50;
 /**
  * Puts the demo on the page.
  * @param {Environment} env
- * @returns {{go: (page: number) => void, state: () => {page: number, mask: number}, bar: (rgb: number[] | null) => void, pages: number, currentBar: () => number[], onBar: (listener: (rgb: number[]) => void) => void, onPage: (listener: (page: number) => void) => void, onSmooth: (listener: (on: boolean) => void) => void} | null} null when the page has no demo
+ * @returns {{go: (page: number) => void, state: () => {page: number, mask: number}, leds: () => bigint, setLeds: (mask: bigint) => void, bar: (rgb: number[] | null) => void, pages: number, currentBar: () => number[], onBar: (listener: (rgb: number[]) => void) => void, onPage: (listener: (page: number) => void) => void, onSmooth: (listener: (on: boolean) => void) => void} | null} null when the page has no demo
  */
 export function start(env) {
   const { document, window, keymap, lockKeys, lockColors } = env;
+  const ledMap = env.ledMap ?? [];
   const now = env.now ?? (() => new Date());
   const mock = document.getElementById('mock');
   if (!mock || !document.getElementById('mockimg')) return null;
@@ -79,6 +81,10 @@ export function start(env) {
   let barOverride = null;
   let back = 0;
   let mask = 0;
+  /** The LEDs other than Num, Caps and Scroll that are lit, by LED number (bit n of the LED mask is usage n+1 of the HID LED page). */
+  const litLeds = new Set();
+  /** @type {Array<{el: HTMLElement, led: number}>} the LEDs drawn on the tiles of the current page */
+  let tileDots = [];
   /** @type {HTMLElement[]} */
   let keyTiles = [];
   /** @type {Record<string, HTMLImageElement>} */
@@ -106,14 +112,127 @@ export function start(env) {
   /** @type {number[]} what the ten LEDs show now, as 0xRRGGBB */
   let barNow = new Array(10).fill(0);
 
+  /**
+   * The LED of a key, if it has one (LED_ASSOC in include/Keymap.h).
+   * @param {Binding | undefined} tile
+   * @returns {{led: number, colour: string, name: string, differs: boolean} | null}
+   */
+  function ledOfTile(tile) {
+    if (!tile) return null;
+    const found = ledMap.find((entry) => entry[0] === tile[0] && entry[1] === tile[1]);
+    return found ? { led: found[2], colour: found[3], name: found[4], differs: found[5] === 1 } : null;
+  }
+
+  /**
+   * Whether a LED is lit. Num, Caps and Scroll are the locks of the Locks page (mask: Caps 1, Num 2, Scroll 4).
+   * @param {number} led
+   */
+  function ledOn(led) {
+    return led === 1 ? (mask & 1) !== 0 : led === 0 ? (mask & 2) !== 0 : led === 2 ? (mask & 4) !== 0 : litLeds.has(led);
+  }
+
+  /**
+   * @param {number} led
+   * @param {boolean} on
+   */
+  function setLed(led, on) {
+    if (led === 1 || led === 0 || led === 2) {
+      const bit = led === 1 ? 1 : led === 0 ? 2 : 4;
+      mask = on ? mask | bit : mask & ~bit;
+    } else if (on) litLeds.add(led);
+    else litLeds.delete(led);
+  }
+
+  /** All lit LEDs as the mask of the keyboard output report. */
+  function ledMask() {
+    let m = 0n;
+    for (let led = 0; led < 56; led++) if (ledOn(led)) m |= 1n << BigInt(led);
+    return m;
+  }
+
+  /**
+   * Shows a LED state as the shell command hostleds does.
+   * @param {bigint} m
+   */
+  function setLedMask(m) {
+    mask = (m >> 1n & 1n ? 1 : 0) | (m & 1n ? 2 : 0) | (m >> 2n & 1n ? 4 : 0);
+    litLeds.clear();
+    for (let led = 3; led < 56; led++) if ((m >> BigInt(led)) & 1n) litLeds.add(led);
+    refreshLeds();
+  }
+
+  /** The LEDs on the tiles and on the LED bar follow the state. */
+  function refreshLeds() {
+    for (const { el, led } of tileDots) el.hidden = !ledOn(led);
+    drawBar();
+  }
+
+  /**
+   * What the program on the host does with a key that has a LED (the HID-BPF program, docs/plans/hid-ebpf-leds.md): the LED switches with every press, except
+   * for a key whose LED means something other than the key (the F keys): that one only switches when Fn was on, because the firmware then puts a marker in the
+   * report. A Shift is a single shot: the next key that is not a modifier switches it off again. Nothing here is sent to a computer.
+   * @param {Binding | undefined} tile
+   * @param {boolean} fn whether Fn was armed for this press
+   */
+  function pressedLed(tile, fn) {
+    const isModifier = tile !== undefined && tile[0] === 7 && tile[1] >= 0xE0 && tile[1] <= 0xE7;
+    if (!isModifier) litLeds.delete(6);
+    const own = ledOfTile(tile);
+    if (own && (!own.differs || fn)) setLed(own.led, !ledOn(own.led));
+    refreshLeds();
+  }
+
+  /** Fn of the bottom bar: a single shot for the next key tile; it lets go after the tile, after five seconds or when the page changes. */
+  let fnArmed = false;
+  /** @type {number | undefined} */
+  let fnTimer;
+  const fnButton = /** @type {HTMLElement | null} */ (mock.querySelector('[data-act="fn"]'));
+  /**
+   * @param {boolean} on
+   * @returns {boolean} false when this page has no key tiles to use it
+   */
+  function setFn(on) {
+    if (on && page >= LOCKS) return false;
+    fnArmed = on;
+    fnButton?.classList.toggle('armed', on);
+    fnButton?.setAttribute('aria-pressed', String(on));
+    if (fnTimer !== undefined) window.clearTimeout(fnTimer);
+    fnTimer = on ? window.setTimeout(() => setFn(false), 5000) : undefined;
+    return true;
+  }
+  /** Uses up the single shot and says whether it was armed. */
+  function takeFn() {
+    const was = fnArmed;
+    if (was) setFn(false);
+    return was;
+  }
+
   /** The title of the current page: a key layer, the Locks page or one of the three pages of the lamps. */
   function pageTitle() {
     return page < LOCKS ? keymap[page]?.title ?? '' : page === LOCKS ? 'Locks' : LAMP_PAGES[page - LOCKS - 1] ?? '';
   }
 
+  /**
+   * The lit LEDs of the tiles of a key page light the lamps beside their rows (overlayTileLeds in src/ui.cpp).
+   * @param {number[][]} colours the ten colours before
+   * @returns {number[][]}
+   */
+  function tileOverlay(colours) {
+    const layer = keymap[page];
+    if (page >= LOCKS || !layer) return colours;
+    /** @type {Array<{index: number, colour: number[]}>} */
+    const lit = [];
+    layer.tiles.forEach((tile, index) => {
+      const own = ledOfTile(tile);
+      if (own && ledOn(own.led)) lit.push({ index, colour: parseColor(own.colour) });
+    });
+    const lamps = tileLamps(layer.rows, layer.cols, lit);
+    return colours.map((c, lamp) => lamps[lamp] ?? c);
+  }
+
   function drawBar() {
     const dark = ledMode === 'off' || (ledMode === 'locks' && page < LOCKS);
-    const colours = barOverride ? barOverride.map((rgb) => [(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255]) : dark ? Array.from({ length: 10 }, () => [0, 0, 0]) : barColours(page, mask, keymap[page]?.color ?? '#000000', lockColors);
+    const colours = barOverride ? barOverride.map((rgb) => [(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255]) : dark ? Array.from({ length: 10 }, () => [0, 0, 0]) : tileOverlay(barColours(page, mask, keymap[page]?.color ?? '#000000', lockColors));
     colours.forEach((c, lamp) => {
       const led = leds[String(lamp)];
       if (!led) return;
@@ -167,6 +286,7 @@ export function start(env) {
   function buildTiles() {
     keyTiles.forEach((el) => el.remove());
     keyTiles = [];
+    tileDots = [];
     const layer = keymap[page];
     if (page >= LOCKS || !layer) return;
     for (const rect of tileRects(layer)) {
@@ -183,10 +303,31 @@ export function start(env) {
       button.setAttribute('aria-label', description.text);
       if (description.blocked) button.setAttribute('data-blocked', 'true');
       place(button);
+      const own = ledOfTile(tile);
+      if (own) {
+        // The screenshot shows the LED dark (the board draws it in the top right corner of the tile): this one lights it.
+        const dot = document.createElement('span');
+        dot.className = 'kled';
+        dot.title = `LED: ${own.name}`;
+        dot.setAttribute('aria-hidden', 'true');
+        dot.style.background = own.colour;
+        dot.style.boxShadow = `0 0 6px 1px ${own.colour}`;
+        dot.style.width = `${14 / rect.w * 100}%`;
+        dot.style.height = `${14 / rect.h * 100}%`;
+        dot.style.top = `${2 / rect.h * 100}%`;
+        dot.style.right = `${2 / rect.w * 100}%`;
+        dot.hidden = !ledOn(own.led);
+        button.append(dot);
+        tileDots.push({ el: dot, led: own.led });
+      }
       button.addEventListener('click', () => {
         flash(button);
         log(description);
-        status.textContent = `Tile: ${description.text}. The report is in the log; nothing was sent.`;
+        const fn = takeFn();
+        if (!description.blocked) pressedLed(tile, fn);
+        const led = ledOfTile(tile);
+        const marker = fn && led?.differs ? ` Fn was on: the report carries the marker ${led.led + 1} for the LED, so the host program switched it.` : '';
+        status.textContent = `Tile: ${description.text}. The report is in the log; nothing was sent.${led ? ` LED ${led.name} is ${ledOn(led.led) ? 'on' : 'off'}.` : ''}${marker}`;
       });
       screen.append(button);
       keyTiles.push(button);
@@ -229,6 +370,7 @@ export function start(env) {
   /** @param {number} p */
   function go(p) {
     page = (p + PAGES) % PAGES;
+    setFn(false);
     render();
   }
   const next = () => go(page + 1);
@@ -244,7 +386,8 @@ export function start(env) {
 
   inMock('[data-act="prev"]').addEventListener('click', prev);
   inMock('[data-act="next"]').addEventListener('click', next);
-  inMock('[data-act="title"]').addEventListener('click', title);
+  inMock('[data-act="locks"]').addEventListener('click', title);
+  inMock('[data-act="fn"]').addEventListener('click', () => { setFn(!fnArmed); });
 
   lockTiles.forEach((tile) => {
     tile.addEventListener('click', () => {
@@ -330,6 +473,7 @@ export function start(env) {
     const d = binding ? describe(binding) : null;
     if (!d || d.blocked) return false;
     log(d);
+    pressedLed(binding, takeFn());
     return true;
   }
 
@@ -353,6 +497,10 @@ export function start(env) {
         title: () => (page > LOCKS ? LAMP_STATE_TITLES[page - LOCKS - 1] ?? '' : pageTitle()),
         go,
         mask: () => mask,
+        ledMask,
+        setLedMask,
+        fn: () => fnArmed,
+        setFn,
         stats: () => ({ presses, last }),
         rects,
         tap: tapAt,
@@ -371,6 +519,9 @@ export function start(env) {
   return {
     go,
     state: () => ({ page, mask }),
+    /** The lit LEDs as the mask of the keyboard output report, and a way to set them as the shell command hostleds does. */
+    leds: () => ledMask(),
+    setLeds: setLedMask,
     /** A demo sets the ten lamps of the bar; null gives the bar back to the page. */
     bar: (/** @type {number[] | null} */ rgb) => { barOverride = rgb; drawBar(); },
     pages: PAGES,

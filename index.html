@@ -40,7 +40,7 @@
 </div></header>
 <div class="wrap hero-demos">
 <div class="hero-row">
-<a class="hero-pad" href="device.html#26"><span class="stage"><span class="bar" aria-hidden="true"><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span></span><img src="img/lvgl/s3-26-101.png" width="320" height="240" alt="The Locks page of Nachtgespenst on the CoreS3, with Caps and Scroll Lock on, between its two LED bars. Tap to try it in your browser."><span class="bar" aria-hidden="true"><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span></span></span><span class="go">Macro pad: try it in your browser</span></a>
+<a class="hero-pad" href="device.html#27"><span class="stage"><span class="bar" aria-hidden="true"><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span></span><img src="img/lvgl/s3-27-101.png" width="320" height="240" alt="The Locks page of Nachtgespenst on the CoreS3, with Caps and Scroll Lock on, between its two LED bars. Tap to try it in your browser."><span class="bar" aria-hidden="true"><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span><span class="led" style="background:rgb(255,160,255);box-shadow:0 0 10px 2px rgba(255,160,255,.55)"></span></span></span><span class="go">Macro pad: try it in your browser</span></a>
 <figure class="hero-real"><img src="img/cores3-photo.jpg" width="881" height="900" alt="The CoreS3 on a desk, showing the Locks page with Num Lock on and the green LED bar lit at its side."><figcaption>The CoreS3: Num Lock on, and its LED bar shows it.</figcaption></figure>
 </div>
 <div class="hero-row">
@@ -50,7 +50,7 @@
 </div>
 <main class="wrap">
 <section id="what"><h2>What it does</h2>
-<p>Nachtgespenst turns an M5Stack touchscreen into a programmable HID device. The screen shows one grid of tiles per <em>layer</em>; tapping a tile sends the matching HID report to the host computer. On the CoreS3 there are 26 layers and a Locks page. The Core2 runs the clicker build of the firmware, with one page (see <a href="clicker.html">Clicker</a>).</p>
+<p>Nachtgespenst turns an M5Stack touchscreen into a programmable HID device. The screen shows one grid of tiles per <em>layer</em>; tapping a tile sends the matching HID report to the host computer. On the CoreS3 there are 27 layers and a Locks page. The Core2 runs the clicker build of the firmware, with one page (see <a href="clicker.html">Clicker</a>).</p>
 <ul>
 <li><b>Keys, chords and media.</b> Keyboard and consumer-control bindings, including Ctrl/Shift/Alt/Win chords and the Meh and Hyper modifier sets.</li>
 <li><b>Bluetooth LE and USB.</b> Both boards speak BLE HID (NimBLE). The CoreS3 also enumerates as a USB keyboard and can route keys over USB, BLE, or both; the Core2 is Bluetooth only.</li>
@@ -66,7 +66,7 @@
 <table>
 <thead><tr><th scope="col"></th><th scope="col">Core2</th><th scope="col">CoreS3</th></tr></thead>
 <tbody>
-<tr><th scope="row">Role</th><td>Presentation clicker and air mouse: one page</td><td>Macro pad: 26 layers and the Locks page</td></tr>
+<tr><th scope="row">Role</th><td>Presentation clicker and air mouse: one page</td><td>Macro pad: 27 layers and the Locks page</td></tr>
 <tr>
 <th scope="row">PlatformIO environment</th><td><code>core2</code></td><td><code>cores3</code></td></tr>
 <tr><th scope="row">Host transports</th><td>BLE</td><td>BLE and USB (TinyUSB)</td></tr>
@@ -79,7 +79,7 @@
 
 <section id="explore"><h2>Explore</h2>
 <div class="explore">
-<a class="card" href="device.html"><h3>Try it</h3><p>Nachtgespenst in your browser: page through it, open the Locks page and switch the locks.</p><img src="img/lvgl/s3-26-101.png" width="320" height="240" loading="lazy" alt="CoreS3 Locks page with Caps and Scroll on"></a>
+<a class="card" href="device.html"><h3>Try it</h3><p>Nachtgespenst in your browser: page through it, open the Locks page and switch the locks.</p><img src="img/lvgl/s3-27-101.png" width="320" height="240" loading="lazy" alt="CoreS3 Locks page with Caps and Scroll on"></a>
 <a class="card" href="clicker.html"><h3>Clicker</h3><p>The Core2 as a presentation clicker and air mouse over Bluetooth.</p><img src="img/clicker/clicker.png" width="320" height="240" loading="lazy" alt="Core2 screenshot of the clicker page"></a>
 <a class="card" href="interfaces.html"><h3>History: two interfaces</h3><p>The classic direct-drawing interface next to LVGL: the look, the memory and the speed, with screenshots from that time.</p><img src="img/classic/s3-00.png" width="320" height="240" loading="lazy" alt="CoreS3 screenshot of the Maven Tools page, classic interface"></a>
 <a class="card" href="shell.html"><h3>Shell manual</h3><p>The commands of the boards, lower case, with help for every command; the commands of the demos are part of it.</p></a>

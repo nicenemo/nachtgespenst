@@ -5,11 +5,15 @@
 /**
  * What the shell needs from the demo it belongs to.
  * @typedef {object} Api
- * @property {number} pages the number of pages
+ * @property {number} pages the number of pages: the key layers, the Locks page, then three pages of the lamps (so the Locks page is pages - 4)
  * @property {() => number} page the current page
  * @property {() => string} title the title of the current page
  * @property {(page: number) => void} go shows a page
  * @property {() => number} mask the locks that are on: Caps 1, Num 2, Scroll 4
+ * @property {() => bigint} [ledMask] all lit LEDs as the mask of the keyboard output report (bit n is usage n+1 of the HID LED page)
+ * @property {(mask: bigint) => void} [setLedMask] shows a LED state as the host would send it
+ * @property {() => boolean} [fn] whether the Fn button of the bottom bar is armed
+ * @property {(on: boolean) => boolean} [setFn] arms or releases Fn; false when the page has no key tiles
  * @property {() => {presses: number, last: string}} stats the number of key presses and the last key
  * @property {() => Rect[]} rects the tiles of the current page that can be pressed
  * @property {(x: number, y: number, touch: boolean) => 'ok' | 'refused' | 'none'} tap what a touch at the point does; with touch false nothing is touched
@@ -87,7 +91,7 @@ export function createShell({ board, help, api }) {
     const { presses, last } = api.stats();
     const mask = api.mask();
     const ptr = presenter ? (api.pointerOn?.() ? pointer.state : 'off') : '-';
-    return `OK STATE page=${api.page()}/${api.pages} title=${api.title()} caps=${mask & 1 ? 1 : 0} num=${mask & 2 ? 1 : 0} scroll=${mask & 4 ? 1 : 0} compose=0 kana=0 last=${last || '-'} presses=${presses} conn=1 usb=${usb} ble=1 touch=${flag(touching ? 1 : 0)} btn=0 ptr=${ptr} clicks=${pointer.clicks}`;
+    return `OK STATE page=${api.page()}/${api.pages} title=${api.title()} caps=${mask & 1 ? 1 : 0} num=${mask & 2 ? 1 : 0} scroll=${mask & 4 ? 1 : 0} compose=0 kana=0 leds=0x${(api.ledMask ? api.ledMask() : BigInt((mask & 2 ? 1 : 0) | (mask & 1 ? 2 : 0) | (mask & 4 ? 4 : 0))).toString(16)} held=0x0 fn=${api.fn?.() ? 1 : 0} last=${last || '-'} presses=${presses} conn=1 usb=${usb} ble=1 touch=${flag(touching ? 1 : 0)} btn=0 ptr=${ptr} clicks=${pointer.clicks}`;
   }
 
   const pointerStatus = () => `OK PRESENTER pointer=${api.pointerOn?.() ? pointer.state : 'off'} gain=${pointer.gain} idle=${pointer.idle.toFixed(1)} upright=${pointer.upright} flipx=${pointer.flipx} flipy=${pointer.flipy} reports=${pointer.reports} clicks=${pointer.clicks} scrolls=${pointer.scrolls} mods=${pointer.mods} ble=1`;
@@ -221,6 +225,72 @@ export function createShell({ board, help, api }) {
     return [touching ? 'OK DOWN' : 'ERR down'];
   }
 
+  // The Bluetooth slots (ADR 0026 of the firmware): three slots, the browser is the host of slot 1; pairing and forgetting only change what the page says.
+  const ble = { on: true, slot: 1, hosts: ['00:24:d6:e3:22:67', '-', '-'], pairing: false };
+  let settingsTab = 'bluetooth';
+  let settingsOn = false;
+
+  /**
+   * The ble command: slots, pairing, forgetting, on and off, as src/SerialCmd.cpp answers them.
+   * @param {string[]} a the arguments
+   * @returns {string[]} the reply
+   */
+  function bleCommand(a) {
+    const slotOf = (/** @type {string | undefined} */ s) => {
+      if (s === undefined) return ble.slot;
+      const k = whole(s);
+      return k !== null && k >= 1 && k <= 3 ? k : null;
+    };
+    const [what, arg, extra] = a;
+    if (what === undefined) {
+      return [`OK BLE on=${ble.on ? 1 : 0} slot=${ble.slot} connected=${ble.on && !ble.pairing && ble.hosts[ble.slot - 1] !== '-' ? 1 : 0} pairing=${ble.pairing ? 60 : 0} bonds=${ble.hosts.filter((h) => h !== '-').length} slots=${ble.hosts.join(',')}`];
+    }
+    if (extra !== undefined) return ['ERR unknown'];
+    if (what === 'log' && arg === undefined) return ['OK BLE LOG 0 nvs_used=0 nvs_free=0 nvs_total=0 (a browser has no Bluetooth log)'];
+    if ((what === 'on' || what === 'off') && arg === undefined) { ble.on = what === 'on'; return [`OK BLE ${what.toUpperCase()}`]; }
+    if (what === 'slot' && arg !== undefined) {
+      const k = slotOf(arg);
+      if (k === null) return ['ERR ble'];
+      ble.slot = k; ble.pairing = false;
+      return [`OK BLE SLOT ${k}`];
+    }
+    if (what === 'pair' && arg === 'off') { ble.pairing = false; return ['OK BLE PAIR OFF']; }
+    if (what === 'pair') {
+      const k = slotOf(arg);
+      if (k === null) return ['ERR ble'];
+      ble.slot = k; ble.hosts[k - 1] = '-'; ble.pairing = true; ble.on = true;
+      return [`OK BLE PAIR ${k} 60`];
+    }
+    if (what === 'forget' && arg === 'all') {
+      const count = ble.hosts.filter((h) => h !== '-').length;
+      ble.hosts = ['-', '-', '-'];
+      return [`OK BLE FORGOT ${count}`];
+    }
+    if (what === 'forget') {
+      const k = slotOf(arg);
+      if (k === null) return ['ERR ble'];
+      const had = ble.hosts[k - 1] !== '-' ? 1 : 0;
+      ble.hosts[k - 1] = '-';
+      return [`OK BLE FORGOT ${had}`];
+    }
+    return ['ERR ble'];
+  }
+
+  /**
+   * The settings command: the page itself is not drawn here, the shell keeps its state.
+   * @param {string[]} a the arguments
+   * @returns {string[]} the reply
+   */
+  function settingsCommand(a) {
+    const tabs = presenter ? ['bluetooth', 'leds', 'screen', 'pointer'] : ['bluetooth', 'leds', 'screen'];
+    if (a.length === 0) return [`OK SETTINGS ${settingsOn ? 'on' : 'off'} tab=${settingsTab}`];
+    if (a.length !== 1 || a[0] === undefined) return ['ERR unknown'];
+    if (a[0] === 'on' || a[0] === 'off') { settingsOn = a[0] === 'on'; return [`OK SETTINGS ${a[0].toUpperCase()}`]; }
+    if (!tabs.includes(a[0])) return ['ERR settings'];
+    settingsTab = a[0]; settingsOn = true;
+    return ['OK SETTINGS ON'];
+  }
+
   /**
    * Runs a line.
    * @param {string} line
@@ -236,7 +306,7 @@ export function createShell({ board, help, api }) {
       case 'help': return a.length <= 1 ? helpText(a[0]) : ['ERR unknown'];
       case 'ping': return none ? ['OK PONG'] : ['ERR unknown'];
       case 'info':
-        return none ? [`OK INFO board=${board} name=NG-${board} fw=web-demo w=320 h=240 pages=${api.pages} locks=${presenter ? 255 : 26} presenter=${presenter ? 1 : 0}`] : ['ERR unknown'];
+        return none ? [`OK INFO board=${board} name=NG-${board} fw=web-demo w=320 h=240 pages=${api.pages} locks=${presenter ? 255 : api.pages - 4} presenter=${presenter ? 1 : 0}`] : ['ERR unknown'];
       case 'state': return none ? [state()] : ['ERR unknown'];
       case 'wake': return none ? ['OK WAKE'] : ['ERR unknown'];
       case 'heap':
@@ -246,6 +316,19 @@ export function createShell({ board, help, api }) {
       case 'crash': return none ? [`OK CRASH reason=poweron boots=1 uptime_s=${Math.floor((Date.now() - started) / 1000)} last=- crumbs=0`] : ['ERR unknown'];
       case 'perf': return none ? [`OK PERF build_ms=21.9 render_ms=72.2 flush_ms=29.8 strips=6 page=${api.page()}`] : ['ERR unknown'];
       case 'sd': return none ? ['OK SD present=0 (a browser has no SD card)'] : ['ERR unknown'];
+      case 'fn': {
+        if (a.length === 0) return [`OK FN ${api.fn?.() ? 1 : 0}`];
+        if (a.length !== 1 || (a[0] !== 'on' && a[0] !== 'off') || !api.setFn) return ['ERR unknown'];
+        return api.setFn(a[0] === 'on') ? [`OK FN ${a[0] === 'on' ? 1 : 0}`] : ['ERR fn'];
+      }
+      case 'hostleds': {
+        if (a.length !== 1) return ['ERR unknown'];
+        const arg = a[0] ?? '';
+        if (!/^(0x[0-9a-f]+|[0-9]+)$/iu.test(arg)) return ['ERR hostleds'];
+        const wanted = BigInt(arg) & ((1n << 56n) - 1n);
+        api.setLedMask?.(wanted);
+        return [`OK HOSTLEDS 0x${wanted.toString(16)}`];
+      }
       case 'bl':
         if (a.length !== 1) return ['ERR unknown'];
         if (a[0] === 'auto') return ['OK BL AUTO'];
@@ -269,6 +352,8 @@ export function createShell({ board, help, api }) {
           return [`OK ONLY ${a[0].toUpperCase()}`];
         }
         return ['ERR only'];
+      case 'ble': return bleCommand(a);
+      case 'settings': return settingsCommand(a);
       case 'tiles': return tiles(a);
       case 'shot': return none ? ['OK SHOT 320 240 (the picture is the screen on this page)'] : ['ERR unknown'];
       case 'layer':
