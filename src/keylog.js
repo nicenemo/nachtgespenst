@@ -53,6 +53,30 @@ export const LAMP_STATE_TITLES = ['Disk', 'Lamps-screen', 'Lamps-bar'];
 export function isLampPage(page) {
   return page > LOCKS;
 }
+
+/**
+ * A firmware image as the pretend board shows it (docs/plans/normal-and-demo-build.md of the firmware): its pages, where the screen body is, where the
+ * screenshots are and which optional parts it has.
+ * @typedef {object} Profile
+ * @property {string} id
+ * @property {'S3' | 'C2'} board
+ * @property {string} boardName the name of the board in the text of the page
+ * @property {number} pages all pages
+ * @property {number} locks the index of the Locks page
+ * @property {string[]} lampPages the titles of the pages after the Locks page
+ * @property {number} lockCount the lock tiles: 5 in the demo, 3 in the normal builds
+ * @property {number} bodyY where the body of the screen starts: 0 below a top bar of 0 px (CoreS3), 24 below the top bar of the Core2
+ * @property {number} bodyH the height of the body
+ * @property {string} img the screenshots: <img>-NN.png per key page, <img>-<locks>-CNS.png per state of the locks
+ * @property {boolean} keyLeds whether the tiles of keys other than the locks show a LED, and the bottom bar has Fn
+ */
+
+/** @type {Profile} the demo image of the CoreS3: everything */
+export const DEMO_PROFILE = { id: 'demo', board: 'S3', boardName: 'CoreS3', pages: PAGES, locks: LOCKS, lampPages: LAMP_PAGES, lockCount: 5, bodyY: 0, bodyH: BODY_H, img: 'img/lvgl/s3', keyLeds: true };
+/** @type {Profile} the normal macropad on the CoreS3 */
+export const S3_PAD_PROFILE = { id: 's3-pad', board: 'S3', boardName: 'CoreS3', pages: LOCKS + 1, locks: LOCKS, lampPages: [], lockCount: 3, bodyY: 0, bodyH: BODY_H, img: 'img/pad/s3', keyLeds: false };
+/** @type {Profile} the normal macropad on the Core2: the bar on top, the buttons A, B and C under the screen */
+export const C2_PAD_PROFILE = { id: 'c2-pad', board: 'C2', boardName: 'Core2', pages: LOCKS + 1, locks: LOCKS, lampPages: [], lockCount: 3, bodyY: 24, bodyH: 216, img: 'img/pad/c2', keyLeds: false };
 export const LOCK_NAMES = ['Caps', 'Num', 'Scroll'];
 
 const MODIFIERS = /** @type {const} */ ([[1, 'Ctrl'], [2, 'Shift'], [4, 'Alt'], [8, 'Win'], [16, 'RCtrl'], [32, 'RShift'], [64, 'RAlt'], [128, 'RWin']]);
@@ -172,18 +196,39 @@ export function describe(binding) {
 /**
  * The click areas of the non-empty tiles of a key page, from the grid arithmetic of the firmware.
  * @param {Layer} layer
+ * @param {Profile} [profile] the image (the Core2 has its body lower and taller than the CoreS3)
  * @returns {TileRect[]}
  */
-export function tileRects(layer) {
+export function tileRects(layer, profile = DEMO_PROFILE) {
   const w = Math.floor((SCREEN_W - (layer.cols + 1) * GAP) / layer.cols);
-  const h = Math.floor((BODY_H - (layer.rows + 1) * GAP) / layer.rows);
+  const h = Math.floor((profile.bodyH - (layer.rows + 1) * GAP) / layer.rows);
   /** @type {TileRect[]} */
   const rects = [];
   layer.tiles.forEach((tile, index) => {
     if (tile[0] === 0) return;     // an empty tile
-    rects.push({ index, x: GAP + (index % layer.cols) * (w + GAP), y: GAP + Math.floor(index / layer.cols) * (h + GAP), w, h });
+    rects.push({ index, x: GAP + (index % layer.cols) * (w + GAP), y: profile.bodyY + GAP + Math.floor(index / layer.cols) * (h + GAP), w, h });
   });
   return rects;
+}
+
+/**
+ * The colour of a LED on a tile: the tables hold light pastel tints for the LED bar, a tile draws the same hue at full saturation and brightness (vivid() in
+ * src/ui.cpp). A colour without hue (the white of Shift) stays white.
+ * @param {string} color as #RRGGBB
+ * @returns {string} as #RRGGBB
+ */
+export function vivid(color) {
+  const [r = 0, g = 0, b = 0] = parseColor(color);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  if (max === 0 || (max - min) / max < 24 / 255) return '#ffffff';
+  const d = max - min;
+  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const channel = (/** @type {number} */ n) => {
+    const k = (n + h) % 6;
+    return Math.round(255 * (1 - Math.max(0, Math.min(k, 4 - k, 1))));
+  };
+  return `#${[channel(5), channel(3), channel(1)].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
 
 /**
@@ -202,11 +247,12 @@ export function parseColor(color) {
  * @param {number} mask the locks that are on: Caps 1, Num 2, Scroll 4
  * @param {string} layerColor the colour of the layer, as #RRGGBB
  * @param {number[][]} lockColors the colours of the locks
+ * @param {Profile} [profile] the image (the Locks page is at profile.locks)
  * @returns {number[][]} ten colours, one per lamp
  */
-export function barColours(page, mask, layerColor, lockColors) {
-  if (page < LOCKS) return Array.from({ length: 10 }, () => parseColor(layerColor));
-  if (page > LOCKS) return Array.from({ length: 10 }, () => [0, 0, 0]);          // the pages of the lamps: the PC has the lamps, the board shows none of its own
+export function barColours(page, mask, layerColor, lockColors, profile = DEMO_PROFILE) {
+  if (page < profile.locks) return Array.from({ length: 10 }, () => parseColor(layerColor));
+  if (page > profile.locks) return Array.from({ length: 10 }, () => [0, 0, 0]);          // the pages of the lamps: the PC has the lamps, the board shows none of its own
   const active = [0, 1, 2].filter((k) => (mask & (1 << k)) !== 0);
   const dark = () => [0, 0, 0];
   const out = Array.from({ length: 10 }, dark);
@@ -216,7 +262,8 @@ export function barColours(page, mask, layerColor, lockColors) {
   }
   const [only] = active;
   if (only !== undefined) {
-    for (let i = Math.floor(only * 10 / 5); i < Math.floor((only + 1) * 10 / 5); i++) out[i] = lockColors[only] ?? dark();
+    const segments = profile.lockCount;      // the firmware spreads the bar over its locks (ledBarLocks in LedColors.h): five in the demo, three otherwise
+    for (let i = Math.floor(only * 10 / segments); i < Math.floor((only + 1) * 10 / segments); i++) out[i] = lockColors[only] ?? dark();
   }
   return out;
 }
@@ -253,12 +300,13 @@ export function tileLamps(rows, cols, lit) {
  * The screenshot of a page: one per key layer and eight of the Locks page, one per state of the locks.
  * @param {number} page
  * @param {number} mask the locks that are on: Caps 1, Num 2, Scroll 4
+ * @param {Profile} [profile] the image whose screenshots are meant
  * @returns {string}
  */
-export function pageImage(page, mask) {
-  if (page < LOCKS) return `img/lvgl/s3-${String(page).padStart(2, '0')}.png`;
-  if (page > LOCKS) return '';                                                    // no screenshot: the screen is drawn from the lamps
-  return `img/lvgl/s3-${LOCKS}-${mask & 1 ? 1 : 0}${mask & 2 ? 1 : 0}${mask & 4 ? 1 : 0}.png`;
+export function pageImage(page, mask, profile = DEMO_PROFILE) {
+  if (page < profile.locks) return `${profile.img}-${String(page).padStart(2, '0')}.png`;
+  if (page > profile.locks) return '';                                            // no screenshot: the screen is drawn from the lamps
+  return `${profile.img}-${profile.locks}-${mask & 1 ? 1 : 0}${mask & 2 ? 1 : 0}${mask & 4 ? 1 : 0}.png`;
 }
 
 /**

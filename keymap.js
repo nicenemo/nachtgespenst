@@ -376,7 +376,7 @@ var NG_LOCKKEYS = [
   [7, 136, 0, "INTERNATIONAL2", null]
 ];
 var NG_LOCKCOLORS = [
-  [255, 214, 140],
+  [255, 170, 100],
   [224, 255, 191],
   [150, 210, 255],
   [255, 170, 215],
@@ -386,8 +386,8 @@ var NG_LOCKCOLORS = [
 var NG_LEDS = [
   [7, 83, 0, "#E0FFBF", "Num Lock", 0],
   [7, 131, 0, "#E0FFBF", "Num Lock", 0],
-  [7, 57, 1, "#FFD68C", "Caps Lock", 0],
-  [7, 130, 1, "#FFD68C", "Caps Lock", 0],
+  [7, 57, 1, "#FFAA64", "Caps Lock", 0],
+  [7, 130, 1, "#FFAA64", "Caps Lock", 0],
   [7, 71, 2, "#96D2FF", "Scroll Lock", 0],
   [7, 132, 2, "#96D2FF", "Scroll Lock", 0],
   [7, 101, 3, "#FFAAD7", "Compose", 0],

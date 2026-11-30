@@ -41,7 +41,7 @@ test('the help covers the standard commands only', () => {
 test('S3: ping, info, help', () => {
   const { type } = page('device');
   assert.deepEqual(type('ping'), ['OK PONG']);
-  assert.match(type('info')[0] ?? '', /^OK INFO board=S3 name=NG-S3 fw=\S+ w=320 h=240 pages=31 locks=27 presenter=0$/u);
+  assert.match(type('info')[0] ?? '', /^OK INFO board=S3 name=NG-S3 fw=\S+ w=320 h=240 pages=31 locks=27 presenter=0 build=demo features=barlamps,lamps,disk,locks5,fnleds,telemetry$/u);
   assert.equal(type('help')[0], 'OK HELP');
   assert.match(type('help layer').join('\n'), /usage: layer <n>/u);
   assert.deepEqual(type('help nonsense'), ['ERR help unknown']);
@@ -128,7 +128,7 @@ test('the terminal: history with the arrow keys and Tab completion', () => {
 
 test('C2: info, the clicker and the pointer', () => {
   const { type, demo, log } = page('clicker');
-  assert.match(type('info')[0] ?? '', /board=C2 name=NG-C2 .* pages=1 locks=255 presenter=1$/u);
+  assert.match(type('info')[0] ?? '', /board=C2 name=NG-C2 .* pages=1 locks=255 presenter=1 build=clicker features=pointer$/u);
   assert.deepEqual(type('clicker next'), ['OK CLICKER']);
   assert.match(log.textContent ?? '', /Page Down.*report 01: 00 00 4E/u);
   assert.deepEqual(type('clicker nonsense'), ['ERR clicker']);

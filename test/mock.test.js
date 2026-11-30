@@ -7,14 +7,14 @@ import { start } from '../src/mock.js';
 
 // keymap.js is generated and defines var NG_KEYMAP, NG_LOCKKEYS and NG_LOCKCOLORS.
 const data = vm.runInNewContext(`${readFileSync(new URL('../keymap.js', import.meta.url), 'utf8')}; ({NG_KEYMAP, NG_LOCKKEYS, NG_LEDS, NG_LOCKCOLORS: typeof NG_LOCKCOLORS === 'undefined' ? [] : NG_LOCKCOLORS})`);
-const device = readFileSync(new URL('../device.html', import.meta.url), 'utf8');
+const device = readFileSync(new URL('../demo.html', import.meta.url), 'utf8');
 
 test('the keymap has 27 layers with tiles', () => {
   assert.equal(data.NG_KEYMAP.length, 27);
   for (const l of data.NG_KEYMAP) assert.equal(l.tiles.length, l.rows * l.cols);
 });
 test('paging, locks and the log work on the real page', () => {
-  const dom = new JSDOM(device, { url: 'http://localhost/device.html' });
+  const dom = new JSDOM(device, { url: 'http://localhost/demo.html' });
   const { document } = dom.window;
   const demo = start({ document, window: /** @type {any} */ (dom.window), keymap: data.NG_KEYMAP, lockKeys: data.NG_LOCKKEYS, ledMap: data.NG_LEDS, lockColors: [[255, 80, 0], [0, 220, 60], [40, 80, 255]] });
   assert.ok(demo);
@@ -41,7 +41,7 @@ test('paging, locks and the log work on the real page', () => {
 });
 
 test('the three pages of the lamps exist, with their titles, and show no screenshot', () => {
-  const dom = new JSDOM(device, { url: 'http://localhost/device.html' });
+  const dom = new JSDOM(device, { url: 'http://localhost/demo.html' });
   const { document } = dom.window;
   const demo = start({ document, window: /** @type {any} */ (dom.window), keymap: data.NG_KEYMAP, lockKeys: data.NG_LOCKKEYS, ledMap: data.NG_LEDS, lockColors: [[255, 80, 0], [0, 220, 60], [40, 80, 255]] });
   assert.ok(demo);
@@ -57,7 +57,7 @@ test('the three pages of the lamps exist, with their titles, and show no screens
 });
 
 test('a key with a LED: the tile shows it, a press switches it and the LED bar lights beside the row', () => {
-  const dom = new JSDOM(device, { url: 'http://localhost/device.html' });
+  const dom = new JSDOM(device, { url: 'http://localhost/demo.html' });
   const { document } = dom.window;
   const demo = start({ document, window: /** @type {any} */ (dom.window), keymap: data.NG_KEYMAP, lockKeys: data.NG_LOCKKEYS, ledMap: data.NG_LEDS, lockColors: [[255, 80, 0], [0, 220, 60], [40, 80, 255]] });
   assert.ok(demo);
@@ -80,7 +80,7 @@ test('a key with a LED: the tile shows it, a press switches it and the LED bar l
 });
 
 test('a Shift is a single shot: the next key that is not a modifier switches its LED off', () => {
-  const dom = new JSDOM(device, { url: 'http://localhost/device.html' });
+  const dom = new JSDOM(device, { url: 'http://localhost/demo.html' });
   const { document } = dom.window;
   const demo = start({ document, window: /** @type {any} */ (dom.window), keymap: data.NG_KEYMAP, lockKeys: data.NG_LOCKKEYS, ledMap: data.NG_LEDS, lockColors: [[255, 80, 0], [0, 220, 60], [40, 80, 255]] });
   assert.ok(demo);
@@ -95,7 +95,7 @@ test('a Shift is a single shot: the next key that is not a modifier switches its
 });
 
 test('the Fn button arms a single shot: an F key then switches its LED, and the button lets go', () => {
-  const dom = new JSDOM(device, { url: 'http://localhost/device.html' });
+  const dom = new JSDOM(device, { url: 'http://localhost/demo.html' });
   const { document } = dom.window;
   const demo = start({ document, window: /** @type {any} */ (dom.window), keymap: data.NG_KEYMAP, lockKeys: data.NG_LOCKKEYS, ledMap: data.NG_LEDS, lockColors: [[255, 80, 0], [0, 220, 60], [40, 80, 255]] });
   assert.ok(demo);

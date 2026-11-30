@@ -59,11 +59,15 @@ function decimal(text) {
 
 /**
  * The shell of one board.
- * @param {{board: 'S3' | 'C2', help: Help[], api: Api}} options
+ * @param {{board: 'S3' | 'C2', help: Help[], api: Api, image?: 'demo' | 'pad'}} options the board; image says which firmware image it shows (the demo when absent; a Core2 without it is the clicker)
  * @returns {{run: (line: string) => string[], commands: () => string[], prompt: string}}
  */
-export function createShell({ board, help, api }) {
-  const presenter = board === 'C2';
+export function createShell({ board, help, api, image }) {
+  // the Core2 is the clicker unless the page says it is the normal macropad (image 'pad')
+  const presenter = board === 'C2' && image !== 'pad';
+  const build = presenter ? 'clicker' : image ?? 'demo';
+  const features = presenter ? 'pointer' : build === 'demo' ? 'barlamps,lamps,disk,locks5,fnleds,telemetry' : 'barlamps,telemetry';
+  const locksPage = presenter ? 255 : build === 'demo' ? api.pages - 4 : api.pages - 1;
   const settings = { led: 'on', bright: 40, ledidle: 0, bl: 128, dim: 60, off: 300, prefer: 'usb', effect: 'none', smooth: 'off' };
   const pointer = { gain: 20, idle: 2, upright: 0, flipx: 0, flipy: 0, reports: 0, clicks: 0, scrolls: 0, mods: 0, state: 'still' };
   let preferred = 0;
@@ -306,7 +310,7 @@ export function createShell({ board, help, api }) {
       case 'help': return a.length <= 1 ? helpText(a[0]) : ['ERR unknown'];
       case 'ping': return none ? ['OK PONG'] : ['ERR unknown'];
       case 'info':
-        return none ? [`OK INFO board=${board} name=NG-${board} fw=web-demo w=320 h=240 pages=${api.pages} locks=${presenter ? 255 : api.pages - 4} presenter=${presenter ? 1 : 0}`] : ['ERR unknown'];
+        return none ? [`OK INFO board=${board} name=NG-${board} fw=web-demo w=320 h=240 pages=${api.pages} locks=${locksPage} presenter=${presenter ? 1 : 0} build=${build} features=${features}`] : ['ERR unknown'];
       case 'state': return none ? [state()] : ['ERR unknown'];
       case 'wake': return none ? ['OK WAKE'] : ['ERR unknown'];
       case 'heap':

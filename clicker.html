@@ -35,7 +35,7 @@
 <script src="mock.js" defer></script>
 </head>
 <body>
-<nav class="sitenav" aria-label="Site"><div class="wrap"><a class="brand" href="index.html"><img src="favicon.svg" width="28" height="28" alt="">Nachtgespenst</a><a class="key" href="device.html">Try it</a><a class="key" href="setup.html">Set-up</a><details class="menu"><summary aria-label="Menu"><span class="burger" aria-hidden="true"></span><span class="label">Menu</span></summary><div class="panel"><div class="col"><h2>Project</h2><ul><li><a href="index.html">Home</a></li><li><a href="device.html">Try it</a></li><li><a href="clicker.html" aria-current="page">Clicker</a></li><li><a href="shell.html">Shell manual</a></li><li><a href="setup.html">Set it up</a></li><li><a href="story.html">The story</a></li><li><a href="repositories.html">Repositories</a></li></ul></div><div class="col"><h2>Demos</h2><ul><li><a href="demos.html">About the demos</a></li><li><a href="lamps.html">LampArray bench</a></li><li><a href="camera.html">Camera tests</a></li></ul></div><div class="col"><h2>History</h2><ul><li><a href="interfaces.html">Two interfaces</a></li><li><a href="classic.html">The classic interface</a></li><li><a href="classic-work.html">Classic: Work and editing</a></li><li><a href="classic-function.html">Classic: Function keys</a></li><li><a href="classic-typing.html">Classic: Typing and layout</a></li><li><a href="classic-media.html">Classic: Media and applications</a></li></ul></div></div></details></div></nav>
+<nav class="sitenav" aria-label="Site"><div class="wrap"><a class="brand" href="index.html"><img src="favicon.svg" width="28" height="28" alt="">Nachtgespenst</a><a class="key" href="device.html">Try it</a><a class="key" href="setup.html">Set-up</a><details class="menu"><summary aria-label="Menu"><span class="burger" aria-hidden="true"></span><span class="label">Menu</span></summary><div class="panel"><div class="col"><h2>Project</h2><ul><li><a href="index.html">Home</a></li><li><a href="device.html">Try it</a></li><li><a href="clicker.html" aria-current="page">Clicker</a></li><li><a href="shell.html">Shell manual</a></li><li><a href="setup.html">Set it up</a></li><li><a href="story.html">The story</a></li><li><a href="repositories.html">Repositories</a></li></ul></div><div class="col"><h2>Demos</h2><ul><li><a href="demo.html">The demo</a></li><li><a href="demos.html">About the demos</a></li><li><a href="lamps.html">LampArray bench</a></li><li><a href="camera.html">Camera tests</a></li></ul></div><div class="col"><h2>History</h2><ul><li><a href="interfaces.html">Two interfaces</a></li><li><a href="classic.html">The classic interface</a></li><li><a href="classic-work.html">Classic: Work and editing</a></li><li><a href="classic-function.html">Classic: Function keys</a></li><li><a href="classic-typing.html">Classic: Typing and layout</a></li><li><a href="classic-media.html">Classic: Media and applications</a></li></ul></div></div></details></div></nav>
 <header class="hero compact"><div class="wrap">
 <h1><img class="logo" src="favicon.svg" width="56" height="56" alt="">Clicker</h1>
 <p class="tag">The Core2 as a presentation clicker and air mouse.</p>
@@ -55,17 +55,25 @@
 </div>
 <p class="mock-status" id="mockstatus" role="status" aria-live="polite"></p>
 </div>
-<aside class="keylog" aria-labelledby="keylog-title">
-<div class="keylog-head"><h2 id="keylog-title">What the clicker would send</h2><button type="button" id="keylog-clear">Clear</button></div>
+<aside class="keylog devpanel" aria-label="Keys, log and shell of the clicker">
+<div class="keylog-head"><div class="devtabs" role="tablist" aria-label="Keys, log and shell">
+<button type="button" role="tab" id="tab-keys" aria-controls="panel-keys" aria-selected="true" tabindex="0">Keys</button>
+<button type="button" role="tab" id="tab-log" aria-controls="panel-log" aria-selected="false" tabindex="-1">Log</button>
+<button type="button" role="tab" id="tab-shell" aria-controls="panel-shell" aria-selected="false" tabindex="-1">Shell</button>
+</div><button type="button" id="keylog-clear">Clear</button></div>
+<div role="tabpanel" id="panel-keys" aria-labelledby="tab-keys">
 <div class="keylog-body" id="keylog" role="log" aria-live="polite" tabindex="0"><p class="keylog-empty">Tap a tile or a button. The HID report that the board would send appears here; nothing is really sent.</p></div>
-</aside>
 </div>
-<section class="shell" aria-labelledby="shell-title">
-<div class="keylog-head"><h2 id="shell-title">The shell of the Core2 clicker</h2><button type="button" id="shell-clear">Clear</button></div>
+<div role="tabpanel" id="panel-log" aria-labelledby="tab-log" hidden>
+<div class="keylog-body" id="devlog" role="log" aria-live="polite" tabindex="0"></div>
+</div>
+<div role="tabpanel" id="panel-shell" aria-labelledby="tab-shell" hidden>
 <div class="shell-out" id="shell-out" role="log" aria-live="polite" tabindex="0"></div>
 <form id="shell-form" class="shell-form" autocomplete="off"><label for="shell-in" id="shell-prompt">NG&gt; </label><input id="shell-in" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Shell command"><button type="submit">Run</button></form>
 <p class="caption-note">The commands of the serial shell (<a href="shell.html">manual</a>), answered by this page: <code>help</code>, <code>state</code>, <code>layer 26</code>, <code>tiles</code>, <code>tap 160 120</code>, <code>key 26 2</code>, <code>clicker next</code>, <code>pointer on</code>, <code>pointer click</code>, <code>mod ctrl</code>, <code>imu 0 0 60</code>. Values that need a real board (memory, SD card) are made up. Nothing is sent to a computer.</p>
-</section>
+</div>
+</aside>
+</div>
 <noscript><p class="notice">This page needs JavaScript. Without it you see the clicker page only.</p></noscript>
 <figure class="photo"><img src="img/core2-photo.jpg" width="900" height="810" alt="The Core2 in its orange case on a desk, showing the clicker page: Previous, Next, Start, Blank, End and Pointer mode, with the BLE indicator and the buttons A, B and C."><figcaption>The real Core2 with the clicker page.</figcaption></figure>
 <h2>The page</h2>
@@ -93,7 +101,7 @@
 <li>The speed, the idle time, an upright holding position and the direction of both axes can be tuned over the serial shell (see the <a href="shell.html">shell manual</a>).</li>
 </ul>
 <h2>Pairing</h2>
-<p>Pair the board from the host's Bluetooth settings; it advertises as <code>🌙👻-c2</code>. A host that knew the Core2 before the mouse was added has to forget it and pair again.</p>
+<p>Tap the title at the top of the screen to open the settings, tap Pair on a free slot of the Bluetooth tab, and pair the board from the computer's Bluetooth settings within a minute; at any other time the board refuses a new computer. It remembers up to three computers, one per slot, and advertises as <code>NG-C2-clicker-</code> followed by four characters that tell two boards apart. A computer that knew the Core2 before the slots came (2026-11-29) has to forget it and pair again.</p>
 <h2>Tested</h2>
 <p>An automated test taps the tiles through the serial shell and reads the keys on the host: Next arrives as Page Down, Previous as Page Up and Blank as B, each as a press and a release; the air mouse is switched on and off through its tile and the page is rebuilt each time. The movement of the pointer itself is tested with a pretend rotation fed into the firmware.</p>
 <p>The firmware of the clicker is meant to be delivered on its own, on a shared library; see <a href="repositories.html">Repositories</a>.</p>

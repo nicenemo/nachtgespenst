@@ -1,10 +1,10 @@
-// The CoreS3 in the browser: the screenshots of the real board stitched into a page that can be paged and clicked.
+// The CoreS3 or the Core2 in the browser (the profile of a firmware image, keylog.js): the screenshots of the real board stitched into a page that can be paged and clicked.
 // The arrows and the title (which opens and closes the Locks page) work as on the device; on the Locks page the Caps, Num and Scroll tiles switch
 // between eight real screenshots and the two LED bars follow the rule of the firmware; on every key page a tapped tile writes the HID report that
 // the device would send into a log. Nothing is sent and nothing here simulates the firmware: the reports come from the keymap it is built from.
 import { attachShell } from './shellui.js';
 import { createShell } from './shell.js';
-import { LAMP_PAGES, LAMP_STATE_TITLES, LOCKS, LOCK_NAMES, PAGES, SCREEN_H, SCREEN_W, barColours, bytes, describe, hex, lockText, pageImage, parseColor, tileLamps, tileRects } from './keylog.js';
+import { LAMP_STATE_TITLES, DEMO_PROFILE, LOCK_NAMES, SCREEN_H, SCREEN_W, barColours, bytes, vivid, describe, hex, lockText, pageImage, parseColor, tileLamps, tileRects } from './keylog.js';
 
 /**
  * @typedef {import('./keylog.js').Binding} Binding
@@ -24,11 +24,78 @@ import { LAMP_PAGES, LAMP_STATE_TITLES, LOCKS, LOCK_NAMES, PAGES, SCREEN_H, SCRE
  * @property {() => Date} [now]
  * @property {import('./shell.js').Help[]} [help] the manual of the shell; without it the page has no shell
  * @property {((command: string, args: string[]) => string[] | null) | undefined} [extra] the commands of optional components that this page has
+ * @property {import('./keylog.js').Profile | undefined} [profile] the firmware image the board shows (the demo when absent)
  */
 
 const MAX_LOG_LINES = 200;
 const FLASH_MS = 160;
 const SWIPE_PX = 50;
+
+/**
+ * The navigation of a board, for a page whose markup has none: on the CoreS3 the previous, Locks and next buttons of the bottom bar (the normal image has no
+ * Fn), on the Core2 the buttons A, B and C under the screen.
+ * @param {Document} document
+ * @param {HTMLElement} mock
+ * @param {HTMLElement} screen
+ * @param {import('./keylog.js').Profile} profile
+ */
+function addNavigation(document, mock, screen, profile) {
+  if (profile.board === 'C2') {
+    if (mock.querySelector('.abc')) return;
+    const group = document.createElement('div');
+    group.className = 'abc';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'The three buttons under the screen: A previous page, B the Locks page, C next page');
+    for (const name of ['A', 'B', 'C']) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-button', name);
+      b.textContent = name;
+      group.appendChild(b);
+    }
+    mock.appendChild(group);
+    return;
+  }
+  if (mock.querySelector('[data-act="prev"]')) return;
+  const y = profile.bodyH;
+  for (const [act, x, label] of /** @type {Array<[string, number, string]>} */ ([['prev', 0, 'Previous page'], ['locks', 44, 'Open or close the Locks page'], ['next', 276, 'Next page']])) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hit';
+    b.setAttribute('data-act', act);
+    for (const [k, v] of /** @type {Array<[string, number]>} */ ([['data-x', x], ['data-y', y], ['data-w', 44], ['data-h', 240 - y]])) b.setAttribute(k, String(v));
+    b.setAttribute('aria-label', label);
+    screen.appendChild(b);
+  }
+}
+
+/**
+ * The click areas of the lock tiles, for a page whose markup has none: the layout of the Locks page of src/ui.cpp (Caps, Num and Scroll in one row over the
+ * full height of the body in the normal images; the demo adds Compose and Kana in a second row, and its page has them in the markup).
+ * @param {Document} document
+ * @param {HTMLElement} screen
+ * @param {import('./keylog.js').Profile} profile
+ */
+function addLockTiles(document, screen, profile) {
+  const gap = 3;
+  const names = ['Caps Lock', 'Num Lock', 'Scroll Lock', 'Compose', 'Kana'];
+  const w3 = Math.floor((SCREEN_W - 4 * gap) / 3);
+  const w2 = Math.floor((SCREEN_W - 3 * gap) / 2);
+  const h = profile.lockCount > 3 ? Math.floor((profile.bodyH - 3 * gap) / 2) : profile.bodyH - 2 * gap;
+  for (let i = 0; i < profile.lockCount; i++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hit tile';
+    b.hidden = true;
+    b.setAttribute('data-lock', String(i));
+    b.setAttribute('data-x', String(i < 3 ? gap + i * (w3 + gap) : gap + (i - 3) * (w2 + gap)));
+    b.setAttribute('data-y', String(profile.bodyY + (i < 3 ? gap : 2 * gap + h)));
+    b.setAttribute('data-w', String(i < 3 ? w3 : w2));
+    b.setAttribute('data-h', String(h));
+    b.setAttribute('aria-label', names[i] ?? '');
+    screen.appendChild(b);
+  }
+}
 
 /**
  * Puts the demo on the page.
@@ -37,7 +104,12 @@ const SWIPE_PX = 50;
  */
 export function start(env) {
   const { document, window, keymap, lockKeys, lockColors } = env;
-  const ledMap = env.ledMap ?? [];
+  const profile = env.profile ?? DEMO_PROFILE;
+  const PAGES = profile.pages;
+  const LOCKS = profile.locks;
+  const LAMP_PAGES = profile.lampPages;
+  // the normal images have the LEDs of Num, Caps and Scroll only (LEDs 0 to 2); the demo has all of LED_ASSOC
+  const ledMap = (env.ledMap ?? []).filter((entry) => profile.keyLeds || entry[2] < 3);
   const now = env.now ?? (() => new Date());
   const mock = document.getElementById('mock');
   if (!mock || !document.getElementById('mockimg')) return null;
@@ -71,6 +143,8 @@ export function start(env) {
   mock.querySelectorAll('.bar .led').forEach((el) => {
     leds[el.getAttribute('data-lamp') ?? ''] = /** @type {HTMLElement} */ (el);
   });
+  addNavigation(document, mock, screen, profile);
+  if (!mock.querySelector('.hit.tile')) addLockTiles(document, screen, profile);
   const lockTiles = /** @type {HTMLElement[]} */ ([...mock.querySelectorAll('.hit.tile')]);
 
   let page = 0;
@@ -192,7 +266,7 @@ export function start(env) {
    * @returns {boolean} false when this page has no key tiles to use it
    */
   function setFn(on) {
-    if (on && page >= LOCKS) return false;
+    if (on && (!profile.keyLeds || page >= LOCKS)) return false;      // Fn is in the demo image only
     fnArmed = on;
     fnButton?.classList.toggle('armed', on);
     fnButton?.setAttribute('aria-pressed', String(on));
@@ -232,7 +306,7 @@ export function start(env) {
 
   function drawBar() {
     const dark = ledMode === 'off' || (ledMode === 'locks' && page < LOCKS);
-    const colours = barOverride ? barOverride.map((rgb) => [(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255]) : dark ? Array.from({ length: 10 }, () => [0, 0, 0]) : tileOverlay(barColours(page, mask, keymap[page]?.color ?? '#000000', lockColors));
+    const colours = barOverride ? barOverride.map((rgb) => [(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255]) : dark ? Array.from({ length: 10 }, () => [0, 0, 0]) : tileOverlay(barColours(page, mask, keymap[page]?.color ?? '#000000', lockColors, profile));
     colours.forEach((c, lamp) => {
       const led = leds[String(lamp)];
       if (!led) return;
@@ -289,7 +363,7 @@ export function start(env) {
     tileDots = [];
     const layer = keymap[page];
     if (page >= LOCKS || !layer) return;
-    for (const rect of tileRects(layer)) {
+    for (const rect of tileRects(layer, profile)) {
       const tile = layer.tiles[rect.index];
       const description = tile ? describe(tile) : null;
       if (!description) continue;
@@ -310,8 +384,9 @@ export function start(env) {
         dot.className = 'kled';
         dot.title = `LED: ${own.name}`;
         dot.setAttribute('aria-hidden', 'true');
-        dot.style.background = own.colour;
-        dot.style.boxShadow = `0 0 6px 1px ${own.colour}`;
+        const tint = vivid(own.colour);       // vivid on the tile; the pastel tint is for the LED bar
+        dot.style.background = tint;
+        dot.style.boxShadow = `0 0 6px 1px ${tint}`;
         dot.style.width = `${14 / rect.w * 100}%`;
         dot.style.height = `${14 / rect.h * 100}%`;
         dot.style.top = `${2 / rect.h * 100}%`;
@@ -336,8 +411,8 @@ export function start(env) {
 
   /** Loads the pictures that the next tap is likely to need. */
   function preload() {
-    const want = [pageImage((page + 1) % PAGES, mask), pageImage((page + PAGES - 1) % PAGES, mask), pageImage(LOCKS, 0)];
-    if (page === LOCKS) for (let m = 0; m < 8; m++) want.push(pageImage(LOCKS, m));
+    const want = [pageImage((page + 1) % PAGES, mask, profile), pageImage((page + PAGES - 1) % PAGES, mask, profile), pageImage(LOCKS, 0, profile)];
+    if (page === LOCKS) for (let m = 0; m < 8; m++) want.push(pageImage(LOCKS, m, profile));
     for (const src of want) {
       if (!src || preloaded[src]) continue;
       const image = new window.Image();
@@ -348,8 +423,8 @@ export function start(env) {
 
   function render() {
     const title = pageTitle();
-    if (page <= LOCKS) img.src = pageImage(page, mask);
-    img.alt = page < LOCKS ? `CoreS3 screenshot of the page ${title}` : page === LOCKS ? 'CoreS3 screenshot of the Locks page' : `The ${title} page of the CoreS3`;
+    if (page <= LOCKS) img.src = pageImage(page, mask, profile);
+    img.alt = page < LOCKS ? `${profile.boardName} screenshot of the page ${title}` : page === LOCKS ? `${profile.boardName} screenshot of the Locks page` : `The ${title} page of the ${profile.boardName}`;
     img.style.visibility = page > LOCKS ? 'hidden' : '';
     lockTiles.forEach((tile) => { tile.hidden = page !== LOCKS; });
     status.textContent = page < LOCKS
@@ -384,10 +459,16 @@ export function start(env) {
     }
   };
 
-  inMock('[data-act="prev"]').addEventListener('click', prev);
-  inMock('[data-act="next"]').addEventListener('click', next);
-  inMock('[data-act="locks"]').addEventListener('click', title);
-  inMock('[data-act="fn"]').addEventListener('click', () => { setFn(!fnArmed); });
+  // The CoreS3 has the bottom bar on the screen; the Core2 has the buttons A (previous), B (Locks) and C (next) under it.
+  mock.querySelector('[data-act="prev"]')?.addEventListener('click', prev);
+  mock.querySelector('[data-act="next"]')?.addEventListener('click', next);
+  mock.querySelector('[data-act="locks"]')?.addEventListener('click', title);
+  fnButton?.addEventListener('click', () => { setFn(!fnArmed); });
+  /** @type {Record<string, () => void>} */
+  const buttonActions = { A: prev, B: title, C: next };
+  mock.querySelectorAll('.abc [data-button]').forEach((el) => {
+    el.addEventListener('click', () => buttonActions[el.getAttribute('data-button') ?? '']?.());
+  });
 
   lockTiles.forEach((tile) => {
     tile.addEventListener('click', () => {
@@ -484,12 +565,13 @@ export function start(env) {
     }
     const layer = keymap[page];
     if (!layer) return [];
-    return tileRects(layer).map((r) => ({ ...r, name: layer.tiles[r.index]?.[4]?.replace(/^\+/u, '') ?? layer.tiles[r.index]?.[3] ?? '' }));
+    return tileRects(layer, profile).map((r) => ({ ...r, name: layer.tiles[r.index]?.[4]?.replace(/^\+/u, '') ?? layer.tiles[r.index]?.[3] ?? '' }));
   }
 
   if (env.help) {
     const shell = createShell({
-      board: 'S3',
+      board: profile.board,
+      image: profile.id === 'demo' ? 'demo' : 'pad',
       help: env.help,
       api: {
         pages: PAGES,

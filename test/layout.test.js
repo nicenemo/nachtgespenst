@@ -25,11 +25,11 @@ test('the status line has a fixed height and clips, so a long text cannot move t
   assert.match(status, /overflow:\s*hidden/u);
 });
 test('all screenshots of the demo have the size of the screen, so the image never changes the layout', () => {
-  const html = readFileSync(new URL('../device.html', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../demo.html', import.meta.url), 'utf8');
   assert.match(html, /<img id="mockimg" src="[^"]+" width="320" height="240"/u);
 });
 test('every page keeps the status text short enough for its box (two lines of the box width)', () => {
-  const dom = new JSDOM(readFileSync(new URL('../device.html', import.meta.url), 'utf8'), { url: 'http://localhost/device.html' });
+  const dom = new JSDOM(readFileSync(new URL('../demo.html', import.meta.url), 'utf8'), { url: 'http://localhost/demo.html' });
   const { document } = dom.window;
   const demo = start({ document, window: /** @type {any} */ (dom.window), keymap: data.NG_KEYMAP, lockKeys: data.NG_LOCKKEYS, lockColors: [[255, 80, 0], [0, 220, 60], [40, 80, 255]] });
   assert.ok(demo);
