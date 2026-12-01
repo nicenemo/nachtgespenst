@@ -95,7 +95,7 @@
 <h2 id="cmd-help">help</h2>
 <p><code>help [&lt;command&gt;]</code></p>
 <p>List the commands, or explain one.</p>
-<p>Without an argument the commands are listed with a one-line summary. With a command name the full text of that command is printed: from help.txt on the SD card when there is one, otherwise the usage line and the summary that are built into the firmware.</p>
+<p>Without an argument the commands are listed with a one-line summary. With a command name the full text of that command is printed: from help.txt on the SD card when there is one, otherwise the usage line and the summary that are built into the firmware. Only the commands of this image are listed: a command of a component the image does not have (Disk, telemetry and the lamp grid outside the demo, the presenter outside the clicker, the keymap on the clicker) is left out and answers ERR unknown.</p>
 <p>Reply:</p><ul><li><code>OK HELP, then the lines | ERR help unknown</code></li></ul>
 <pre>help layer</pre>
 <h2 id="cmd-ping">ping</h2>
