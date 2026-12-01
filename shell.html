@@ -50,6 +50,7 @@
 <tr><td><a href="#cmd-info"><code>info</code></a></td><td><code>info</code></td><td>Board, name, firmware build time, screen size, number of pages, unit.</td></tr>
 <tr><td><a href="#cmd-state"><code>state</code></a></td><td><code>state</code></td><td>The current page, the host lock LEDs, the last key, the connections.</td></tr>
 <tr><td><a href="#cmd-layer"><code>layer</code></a></td><td><code>layer &lt;n&gt;</code></td><td>Show page n (0 is the first key layer).</td></tr>
+<tr><td><a href="#cmd-layers"><code>layers</code></a></td><td><code>layers</code></td><td>List every page: its number, group and title.</td></tr>
 <tr><td><a href="#cmd-key"><code>key</code></a></td><td><code>key &lt;layer&gt; &lt;tile&gt;</code></td><td>Press a tile as if it was touched. It really types on the host!</td></tr>
 <tr><td><a href="#cmd-tap"><code>tap</code></a></td><td><code>tap &lt;x&gt; &lt;y&gt;</code></td><td>Touch the screen at x, y (a key page or the Locks page).</td></tr>
 <tr><td><a href="#cmd-tapok"><code>tapok</code></a></td><td><code>tapok &lt;x&gt; &lt;y&gt;</code></td><td>Say whether tap would accept the point; nothing is touched.</td></tr>
@@ -118,9 +119,15 @@
 <h2 id="cmd-layer">layer</h2>
 <p><code>layer &lt;n&gt;</code></p>
 <p>Show page n (0 is the first key layer).</p>
-<p>The pages are the key layers, then the Locks page, the Disk page and the two lamp pages (the last two; the test tools count from the end). Changes in a burst are merged: only the last page is built.</p>
+<p>The pages are the key layers, then the Locks page, then the pages of the optional components of the image. Their numbers differ per image: the tools find a page by its title with layers. Changes in a burst are merged: only the last page is built.</p>
 <p>Reply:</p><ul><li><code>OK LAYER n | ERR range</code></li></ul>
 <pre>layer 26</pre>
+<h2 id="cmd-layers">layers</h2>
+<p><code>layers</code></p>
+<p>List every page: its number, group and title.</p>
+<p>One line per page, in the order of layer. The group is the layer button the page will come under in the new layout: apps, nav, num or media; other for the pages that leave the main paths and the pages of optional components. The title is the rest of the line and may contain spaces. Tools use it to find a page by its title instead of by its number.</p>
+<p>Reply:</p><ul><li><code>OK LAYERS count=n, then LAYER &lt;n&gt; &lt;group&gt; &lt;title&gt; per page</code></li></ul>
+<pre>layers</pre>
 <h2 id="cmd-key">key</h2>
 <p><code>key &lt;layer&gt; &lt;tile&gt;</code></p>
 <p>Press a tile as if it was touched. It really types on the host!</p>
