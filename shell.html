@@ -78,6 +78,7 @@
 <tr><td><a href="#cmd-prefer"><code>prefer</code></a></td><td><code>prefer [usb|ble|both]</code></td><td>Which link carries the keys when both are connected.</td></tr>
 <tr><td><a href="#cmd-only"><code>only</code></a></td><td><code>only &lt;usb|ble&gt;</code></td><td>Never use the other link, even if the chosen one is down.</td></tr>
 <tr><td><a href="#cmd-sd"><code>sd</code></a></td><td><code>sd</code></td><td>Is there an SD card, which type, how big, how much is used.</td></tr>
+<tr><td><a href="#cmd-usbsense"><code>usbsense</code></a></td><td><code>usbsense [clear]</code></td><td>The string descriptors the USB host asked for while it enumerated the board (CoreS3 only).</td></tr>
 </tbody>
 </table>
 <h2 id="demo-commands">Demo commands</h2>
@@ -285,6 +286,12 @@
 <p>The CoreS3 only; the Core2 does not use its card.</p>
 <p>Reply:</p><ul><li><code>OK SD present=1 type=SDHC size_mb=30436 used_mb=1</code></li></ul>
 <pre>sd</pre>
+<h2 id="cmd-usbsense">usbsense</h2>
+<p><code>usbsense [clear]</code></p>
+<p>The string descriptors the USB host asked for while it enumerated the board (CoreS3 only).</p>
+<p>A study for the automatic choice between Windows and Linux key sequences: Windows asks for the Microsoft OS string descriptor (index EE) when it meets a device for the first time, Linux does not. "now" is this enumeration, STORED 0 to 3 the last four (newest first), kept across restarts, so that a board plugged into a Windows machine and then back into the control machine still shows the Windows record. Each request is index:language in hex. clear empties the stored records.</p>
+<p>Reply:</p><ul><li><code>OK USBSENSE now count=n msos=0|1 seq=03:0409,..., then STORED &lt;i&gt; count=n msos=0|1 seq=... per stored record | OK USBSENSE CLEARED | ERR usbsense</code></li></ul>
+<pre>usbsense</pre>
 <h2 id="cmd-lamps">lamps</h2>
 <p><code>lamps [reset | grid &lt;cols&gt; &lt;rows&gt; | get &lt;id&gt; | bright &lt;n&gt; | worker &lt;on|off&gt;]</code></p>
 <p>The LampArray: counters, the lamp grid, one lamp, the bar brightness, the bar worker task.</p>
