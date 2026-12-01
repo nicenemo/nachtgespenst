@@ -66,7 +66,7 @@ export function createShell({ board, help, api, image }) {
   // the Core2 is the clicker unless the page says it is the normal macropad (image 'pad')
   const presenter = board === 'C2' && image !== 'pad';
   const build = presenter ? 'clicker' : image ?? 'demo';
-  const features = presenter ? 'pointer' : build === 'demo' ? 'barlamps,lamps,disk,locks5,fnleds,telemetry' : 'barlamps,telemetry';
+  const features = presenter ? 'pointer' : build === 'demo' ? 'barlamps,lamps,disk,locks5,fnleds,telemetry' : 'barlamps';
   const locksPage = presenter ? 255 : build === 'demo' ? api.pages - 4 : api.pages - 1;
   const settings = { led: 'on', bright: 40, ledidle: 0, bl: 128, dim: 60, off: 300, prefer: 'usb', effect: 'none', smooth: 'off' };
   const pointer = { gain: 20, idle: 2, upright: 0, flipx: 0, flipy: 0, reports: 0, clicks: 0, scrolls: 0, mods: 0, state: 'still' };
