@@ -11,6 +11,7 @@
  * A layer of the keymap.
  * @typedef {object} Layer
  * @property {string} title
+ * @property {string} [group] the Calm Franken layer button it comes under: apps, nav, num, media or other (LAYER_GROUPS in include/Keymap.h)
  * @property {number} rows
  * @property {number} cols
  * @property {string} color the colour of the LED bar on this page, as #RRGGBB

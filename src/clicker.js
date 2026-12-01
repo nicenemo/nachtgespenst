@@ -192,6 +192,7 @@ export function start(env) {
         pages: 1,
         page: () => 0,
         title: () => 'Presenter',
+        layout: () => [{ group: 'apps', title: 'Presenter' }],
         go: () => undefined,
         mask: () => 0,
         stats: () => ({ presses, last }),

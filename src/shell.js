@@ -8,6 +8,7 @@
  * @property {number} pages the number of pages: the key layers, the Locks page, then three pages of the lamps (so the Locks page is pages - 4)
  * @property {() => number} page the current page
  * @property {() => string} title the title of the current page
+ * @property {() => {group: string, title: string}[]} [layout] every page with its group and title, in the order of layer (the shell command layers)
  * @property {(page: number) => void} go shows a page
  * @property {() => number} mask the locks that are on: Caps 1, Num 2, Scroll 4
  * @property {() => bigint} [ledMask] all lit LEDs as the mask of the keyboard output report (bit n is usage n+1 of the HID LED page)
@@ -360,6 +361,15 @@ export function createShell({ board, help, api, image }) {
       case 'settings': return settingsCommand(a);
       case 'tiles': return tiles(a);
       case 'shot': return none ? ['OK SHOT 320 240 (the picture is the screen on this page)'] : ['ERR unknown'];
+      case 'layers': {
+        if (!none) return ['ERR unknown'];
+        const list = api.layout ? api.layout() : [{ group: 'other', title: api.title() }];
+        return [`OK LAYERS count=${list.length}`, ...list.map((p, i) => `LAYER ${i} ${p.group} ${p.title}`)];
+      }
+      case 'usbsense':   // the CoreS3 only; a browser enumerates no USB device, so the record is empty
+        if (board !== 'S3') return ['ERR unknown'];
+        if (none) return ['OK USBSENSE now count=0 msos=0 seq=-'];
+        return a.length === 1 && a[0] === 'clear' ? ['OK USBSENSE CLEARED'] : ['ERR usbsense'];
       case 'layer':
         if (n === null || a.length !== 1) return ['ERR unknown'];
         if (n < 0 || n >= api.pages) return ['ERR range'];

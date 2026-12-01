@@ -577,6 +577,11 @@ export function start(env) {
         pages: PAGES,
         page: () => page,
         title: () => (page > LOCKS ? LAMP_STATE_TITLES[page - LOCKS - 1] ?? '' : pageTitle()),
+        layout: () => [
+          ...keymap.slice(0, LOCKS).map((l) => ({ group: l.group ?? 'other', title: l.title })),
+          { group: 'apps', title: 'Locks' },
+          ...Array.from({ length: PAGES - LOCKS - 1 }, (_, i) => ({ group: 'other', title: LAMP_PAGES[i] ?? '' })),
+        ],
         go,
         mask: () => mask,
         ledMask,
