@@ -67,6 +67,7 @@
 <tr><td><a href="#cmd-stack"><code>stack</code></a></td><td><code>stack</code></td><td>How much stack the tasks of the firmware still have free at their lowest point, in bytes.</td></tr>
 <tr><td><a href="#cmd-crash"><code>crash</code></a></td><td><code>crash</code></td><td>Why the board last restarted, and what it was doing.</td></tr>
 <tr><td><a href="#cmd-perf"><code>perf</code></a></td><td><code>perf</code></td><td>How long the last page took to build, render and flush.</td></tr>
+<tr><td><a href="#cmd-reset"><code>reset</code></a></td><td><code>reset</code></td><td>Restart the board, as after switching it on (without flashing it).</td></tr>
 <tr><td><a href="#cmd-wake"><code>wake</code></a></td><td><code>wake</code></td><td>Restart the idle timers: screen and LED bar on again.</td></tr>
 <tr><td><a href="#cmd-bl"><code>bl</code></a></td><td><code>bl &lt;16..255|auto&gt;</code></td><td>Fixed backlight, or auto for the stored dim and off times.</td></tr>
 <tr><td><a href="#cmd-leds"><code>leds</code></a></td><td><code>leds [off|locks|on]</code></td><td>The LED bar: off (also cuts the 5 V rail of the base), only the host lock state, or the layer colours.</td></tr>
@@ -223,6 +224,12 @@
 <p>How long the last page took to build, render and flush.</p>
 <p>Reply:</p><ul><li><code>OK PERF build_us=... render_us=... flush_us=...</code></li></ul>
 <pre>perf</pre>
+<h2 id="cmd-reset">reset</h2>
+<p><code>reset</code></p>
+<p>Restart the board, as after switching it on (without flashing it).</p>
+<p>The board answers first, then restarts; the serial port goes away for a few seconds (on the CoreS3 the USB device enumerates again) and the Bluetooth host reconnects by itself. Settings, slots and bonds stay; everything in RAM starts afresh, so a memory measurement starts from a clean board. After it, crash reports reason=software.</p>
+<p>Reply:</p><ul><li><code>OK RESET</code></li></ul>
+<pre>reset</pre>
 <h2 id="cmd-wake">wake</h2>
 <p><code>wake</code></p>
 <p>Restart the idle timers: screen and LED bar on again.</p>

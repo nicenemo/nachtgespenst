@@ -73,7 +73,8 @@ export function createShell({ board, help, api, image }) {
   const pointer = { gain: 20, idle: 2, upright: 0, flipx: 0, flipy: 0, reports: 0, clicks: 0, scrolls: 0, mods: 0, state: 'still' };
   let preferred = 0;
   let touching = false;
-  const started = Date.now();
+  let started = Date.now();
+  let reason = 'poweron';
 
   const usb = presenter ? 0 : 1;
   const summary = () => Object.entries(settings).map(([k, v]) => `${k}=${v}`).join(' ');
@@ -314,11 +315,16 @@ export function createShell({ board, help, api, image }) {
         return none ? [`OK INFO board=${board} name=NG-${board} fw=web-demo w=320 h=240 pages=${api.pages} locks=${locksPage} presenter=${presenter ? 1 : 0} build=${build} features=${features}`] : ['ERR unknown'];
       case 'state': return none ? [state()] : ['ERR unknown'];
       case 'wake': return none ? ['OK WAKE'] : ['ERR unknown'];
+      case 'reset':   // the page does not restart; the uptime and the reason of the restart do, as on the board
+        if (!none) return ['ERR unknown'];
+        started = Date.now();
+        reason = 'software';
+        return ['OK RESET'];
       case 'heap':
         if (none) return ['OK HEAP free=3073680 min=71616 largest=2949108 internal=74044 internal_min=72344 psram=3000408 lv_free=357520 lv_frag=1'];
         return a.length === 1 && a[0] === 'check' ? ['OK HEAP CHECK ok=1'] : ['ERR unknown'];
       case 'stack': return none ? ['OK STACK loop=1716 bar-fx=3508'] : ['ERR unknown'];
-      case 'crash': return none ? [`OK CRASH reason=poweron boots=1 uptime_s=${Math.floor((Date.now() - started) / 1000)} last=- crumbs=0`] : ['ERR unknown'];
+      case 'crash': return none ? [`OK CRASH reason=${reason} boots=1 uptime_s=${Math.floor((Date.now() - started) / 1000)} last=- crumbs=0`] : ['ERR unknown'];
       case 'perf': return none ? [`OK PERF build_ms=21.9 render_ms=72.2 flush_ms=29.8 strips=6 page=${api.page()}`] : ['ERR unknown'];
       case 'sd': return none ? ['OK SD present=0 (a browser has no SD card)'] : ['ERR unknown'];
       case 'fn': {
