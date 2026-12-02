@@ -37,13 +37,13 @@ export const SCREEN_H = 240;
 /** The grid of a key page: the same arithmetic as the page builder of the firmware (src/ui.cpp). */
 export const GAP = 3;
 export const BODY_H = 202;
-/** The index of the Locks page of the demo: pages 0 to 22 are its key layers (Calm Franken; keymap.js, a test checks the count). */
-export const LOCKS = 23;
-/** The pages of the demo: the 23 key layers, the Locks page and the three pages of the lamps (the Disk page, the lamp screen and the bar lamps). */
-export const PAGES = 27;
+/** The index of the Locks page of the demo: pages 0 to 15 are its key layers (Calm Franken; keymap.js, a test checks the count). */
+export const LOCKS = 16;
+/** The pages of the demo: the 16 key layers, the Locks page and the three pages of the lamps (the Disk page, the lamp screen and the bar lamps). */
+export const PAGES = 20;
 /** The key layers of the normal images: the demo's without its last three (Intl, Language, Hard Locks; demo: true in keymap.js). */
-export const PAD_LOCKS = 20;
-/** The titles of the pages after the Locks page: pages 24 to 26. */
+export const PAD_LOCKS = 13;
+/** The titles of the pages after the Locks page: pages 17 to 19. */
 export const LAMP_PAGES = ['Disk', 'Lamp grid', 'Lamp bar'];
 /** The same pages as the shell calls them in `state` (src/ui.cpp). */
 export const LAMP_STATE_TITLES = ['Disk', 'Lamps-screen', 'Lamps-bar'];

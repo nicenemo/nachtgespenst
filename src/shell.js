@@ -77,6 +77,8 @@ export function createShell({ board, help, api, image }) {
   let reason = 'poweron';
 
   const usb = presenter ? 0 : 1;
+  /** The modifiers of the modifier row that are held (Calm Franken): mask -> armed or locked. @type {Map<number, 'armed' | 'locked'>} */
+  const mods = new Map();
   const summary = () => Object.entries(settings).map(([k, v]) => `${k}=${v}`).join(' ');
   const flag = (/** @type {number} */ v) => (v ? 1 : 0);
 
@@ -371,6 +373,31 @@ export function createShell({ board, help, api, image }) {
         if (!none) return ['ERR unknown'];
         const list = api.layout ? api.layout() : [{ group: 'other', title: api.title() }];
         return [`OK LAYERS count=${list.length}`, ...list.map((p, i) => `LAYER ${i} ${p.group} ${p.title}`)];
+      }
+      case 'group': {    // a layer button of Calm Franken: the first page of the group (the levels and the choosers of the board are not drawn here)
+        const list = api.layout ? api.layout() : [];
+        const names = ['apps', 'nav', 'num', 'media'];
+        const [name, how] = a;
+        if (!name || !names.includes(name) || (how !== undefined && how !== 'long') || a.length > 2 || list.length === 0) return ['ERR group'];
+        if (how === 'long') return name === 'nav' ? ['ERR group'] : [`OK GROUP page=${api.page()} chooser=1`];
+        const first = list.findIndex((p) => p.group === name);
+        if (first < 0) return ['ERR group'];
+        api.go(first);
+        return [`OK GROUP page=${api.page()} chooser=0`];
+      }
+      case 'mods': {     // the modifier row: one-shot on the first press, locked on the second, released on the third; off lets go of all
+        const masks = /** @type {Record<string, number>} */ ({ ctrl: 1, shift: 2, alt: 4, win: 8, meh: 7, hyper: 15 });
+        const [which] = a;
+        if (!which || a.length > 1 || (which !== 'off' && masks[which] === undefined) || !api.layout) return ['ERR mods'];
+        if (which === 'off') mods.clear();
+        else {
+          const m = masks[which] ?? 0;
+          const state = mods.get(m);
+          if (state === 'locked') mods.delete(m); else mods.set(m, state === 'armed' ? 'locked' : 'armed');
+        }
+        let held = 0;
+        for (const m of mods.keys()) held |= m;
+        return [`OK MODS held=0x${held.toString(16)}`];
       }
       case 'usbsense':   // the CoreS3 only; a browser enumerates no USB device, so the record is empty
         if (board !== 'S3') return ['ERR unknown'];

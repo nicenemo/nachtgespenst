@@ -50,6 +50,8 @@
 <tr><td><a href="#cmd-info"><code>info</code></a></td><td><code>info</code></td><td>Board, name, firmware build time, screen size, number of pages, unit.</td></tr>
 <tr><td><a href="#cmd-state"><code>state</code></a></td><td><code>state</code></td><td>The current page, the host lock LEDs, the last key, the connections.</td></tr>
 <tr><td><a href="#cmd-layer"><code>layer</code></a></td><td><code>layer &lt;n&gt;</code></td><td>Show page n (0 is the first key layer).</td></tr>
+<tr><td><a href="#cmd-group"><code>group</code></a></td><td><code>group &lt;apps|nav|num|media&gt; [long]</code></td><td>Press a layer button of the bar at the bottom: go to a layer, turn its level, or open its chooser.</td></tr>
+<tr><td><a href="#cmd-mods"><code>mods</code></a></td><td><code>mods &lt;ctrl|shift|alt|win|meh|hyper|off&gt;</code></td><td>Press a button of the modifier row: arm a modifier for the next key, lock it, or let go of all.</td></tr>
 <tr><td><a href="#cmd-layers"><code>layers</code></a></td><td><code>layers</code></td><td>List every page: its number, group and title.</td></tr>
 <tr><td><a href="#cmd-key"><code>key</code></a></td><td><code>key &lt;layer&gt; &lt;tile&gt;</code></td><td>Press a tile as if it was touched. It really types on the host!</td></tr>
 <tr><td><a href="#cmd-tap"><code>tap</code></a></td><td><code>tap &lt;x&gt; &lt;y&gt;</code></td><td>Touch the screen at x, y (a key page or the Locks page).</td></tr>
@@ -124,10 +126,22 @@
 <p>The pages are the key layers, then the Locks page, then the pages of the optional components of the image. Their numbers differ per image: the tools find a page by its title with layers. Changes in a burst are merged: only the last page is built.</p>
 <p>Reply:</p><ul><li><code>OK LAYER n | ERR range</code></li></ul>
 <pre>layer 26</pre>
+<h2 id="cmd-group">group</h2>
+<p><code>group &lt;apps|nav|num|media&gt; [long]</code></p>
+<p>Press a layer button of the bar at the bottom: go to a layer, turn its level, or open its chooser.</p>
+<p>A tap on a button of another layer goes to its first level and stays there (apps goes home, to the Office page). A tap on the active button turns to its next level: Num, Sym, Fun and back to Num; Media and Launch; on Apps the Office page and its chooser. With long the button opens its chooser: big tiles for its levels and its other pages (Apps: the app pages, Locks, Settings and the demo's extra pages). Nav has no levels and no chooser. Not on the clicker.</p>
+<p>Reply:</p><ul><li><code>OK GROUP page=&lt;n&gt; chooser=&lt;0|1&gt; | ERR group</code></li></ul>
+<pre>group num</pre>
+<h2 id="cmd-mods">mods</h2>
+<p><code>mods &lt;ctrl|shift|alt|win|meh|hyper|off&gt;</code></p>
+<p>Press a button of the modifier row: arm a modifier for the next key, lock it, or let go of all.</p>
+<p>The first press holds the modifier for the next key tile (a single shot, which lets go after 5 s unused); a second press within 400 ms locks it; a press on a locked one releases it; off lets go of every modifier (a long press on the row does the same). Meh is Ctrl+Shift+Alt, Hyper adds Win. The held modifiers are part of the keyboard report at once, so the host sees them. Not on the clicker (its own command mod holds modifiers for the mouse).</p>
+<p>Reply:</p><ul><li><code>OK MODS held=0x&lt;held&gt; (as held= of state) | ERR mods</code></li></ul>
+<pre>mods hyper</pre>
 <h2 id="cmd-layers">layers</h2>
 <p><code>layers</code></p>
 <p>List every page: its number, group and title.</p>
-<p>One line per page, in the order of layer. The group is the layer button the page will come under in the new layout: apps, nav, num or media; other for the pages that leave the main paths. Every page has its group fixed in the firmware, the pages of optional components too (the clicker page is apps). The title is the rest of the line and may contain spaces. Tools use it to find a page by its title instead of by its number.</p>
+<p>One line per page, in the order of layer. The group is the layer button the page comes under (Calm Franken): apps, nav, num or media; other for the pages outside the four buttons (the demo's extra pages). Every page has its group fixed in the firmware, the pages of optional components too (the clicker page is apps). The title is the rest of the line and may contain spaces. Tools use it to find a page by its title instead of by its number.</p>
 <p>Reply:</p><ul><li><code>OK LAYERS count=n, then LAYER &lt;n&gt; &lt;group&gt; &lt;title&gt; per page</code></li></ul>
 <pre>layers</pre>
 <h2 id="cmd-key">key</h2>
