@@ -138,7 +138,7 @@ export function createShell({ board, help, api, image }) {
         settings.dim = n;
         if (settings.off <= n) settings.off = n + 10;
         break;
-      case 'off': if (!within(15, 86400) || n === null || n <= settings.dim) return ['ERR set']; settings.off = n; break;
+      case 'off': if (!within(15, 65535) || n === null || n <= settings.dim) return ['ERR set']; settings.off = n; break;
       case 'defaults':
         Object.assign(settings, { led: 'on', bright: 40, ledidle: 0, bl: 128, dim: 60, off: 300, prefer: 'usb', effect: 'none', smooth: 'off' });
         preferred = 0;
