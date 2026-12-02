@@ -315,7 +315,7 @@ export function createShell({ board, help, api, image }) {
       case 'state': return none ? [state()] : ['ERR unknown'];
       case 'wake': return none ? ['OK WAKE'] : ['ERR unknown'];
       case 'heap':
-        if (none) return ['OK HEAP free=3073680 min=71616 largest=2949108 internal=74044 internal_min=72344 psram=3000408'];
+        if (none) return ['OK HEAP free=3073680 min=71616 largest=2949108 internal=74044 internal_min=72344 psram=3000408 lv_free=357520 lv_frag=1'];
         return a.length === 1 && a[0] === 'check' ? ['OK HEAP CHECK ok=1'] : ['ERR unknown'];
       case 'stack': return none ? ['OK STACK loop=1716 bar-fx=3508'] : ['ERR unknown'];
       case 'crash': return none ? [`OK CRASH reason=poweron boots=1 uptime_s=${Math.floor((Date.now() - started) / 1000)} last=- crumbs=0`] : ['ERR unknown'];
