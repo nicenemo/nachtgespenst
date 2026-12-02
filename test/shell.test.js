@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { start } from '../src/mock.js';
 import { start as startClicker } from '../src/clicker.js';
+import { LOCKS } from '../src/keylog.js';
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const data = vm.runInNewContext(`${read('keymap.js')}; ${read('shellhelp.js')}; ({NG_KEYMAP, NG_LOCKKEYS, NG_LEDS, NG_SHELLHELP})`);
@@ -190,29 +191,31 @@ test('S3: hostleds shows a LED state of the host: state, the dots of the tiles a
 
 test('S3: Fn is a single shot for the F keys: without it an F key is the plain key, with it the LED switches too', () => {
   const { type, demo } = page('device');
-  type('layer 10');                                                         // F21-F24: tile 1 is F24, with the Do Not Disturb LED (bit 7)
-  assert.deepEqual(type('key 10 1'), ['OK KEY']);
+  const fun = data.NG_KEYMAP.findIndex((/** @type {{title: string}} */ l) => l.title === 'Fun');
+  type(`layer ${fun}`);                                                     // Fun: tile 23 is F24, with the Do Not Disturb LED (bit 7)
+  assert.deepEqual(type(`key ${fun} 23`), ['OK KEY']);
   assert.equal(demo.leds(), 0n, 'without Fn the key does nothing to the LED');
   assert.deepEqual(type('fn on'), ['OK FN 1']);
   assert.match(type('state')[0] ?? '', / fn=1 /u);
-  assert.deepEqual(type('key 10 1'), ['OK KEY']);
+  assert.deepEqual(type(`key ${fun} 23`), ['OK KEY']);
   assert.equal(demo.leds(), 1n << 7n, 'with Fn the LED switches');
   assert.deepEqual(type('fn'), ['OK FN 0'], 'and Fn let go after the tile');
-  assert.deepEqual(type('key 10 1'), ['OK KEY']);
+  assert.deepEqual(type(`key ${fun} 23`), ['OK KEY']);
   assert.equal(demo.leds(), 1n << 7n, 'the next press is without Fn again: the LED stays');
   assert.deepEqual(type('fn on'), ['OK FN 1']);
-  type('layer 11');
+  type(`layer ${fun + 1}`);
   assert.deepEqual(type('fn'), ['OK FN 0'], 'a page change lets go of Fn');
-  type('layer 27');                                                         // the Locks page has no key tiles
+  type(`layer ${LOCKS}`);                                                   // the Locks page has no key tiles
   assert.deepEqual(type('fn on'), ['ERR fn']);
   assert.deepEqual(type('fn maybe'), ['ERR unknown']);
 });
 
 test('S3: a key whose LED is what it does switches the LED without Fn (Compose), and Fn is used up by any tile', () => {
   const { type, demo } = page('device');
-  type('layer 16');                                                         // Language: tile 6 is Compose
+  const language = data.NG_KEYMAP.findIndex((/** @type {{title: string}} */ l) => l.title === 'Language');
+  type(`layer ${language}`);                                                // Language: tile 6 is Compose
   type('fn on');
-  assert.deepEqual(type('key 16 6'), ['OK KEY']);
+  assert.deepEqual(type(`key ${language} 6`), ['OK KEY']);
   assert.equal(demo.leds(), 1n << 3n, 'Compose is switched by its own key, Fn or not');
   assert.deepEqual(type('fn'), ['OK FN 0'], 'a tile that does not need Fn uses it up as well');
 });

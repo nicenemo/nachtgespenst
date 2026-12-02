@@ -7,6 +7,7 @@ import { DEMOS } from '../src/demos.js';
 import { startDemoPage } from '../src/demopage.js';
 import { createLamps } from '../src/lamps.js';
 import { start } from '../src/mock.js';
+import { LOCKS } from '../src/keylog.js';
 import { createOptional } from '../src/optional.js';
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
@@ -104,7 +105,7 @@ test('the bar on the PC is the LED bar of the board: the colour of the page, the
   const layerColour = device.currentBar();
   assert.ok(layerColour.every((c) => c === layerColour[0]) && (layerColour[0] ?? 0) > 0, 'a key page lights all ten LEDs in the colour of the layer');
   assert.ok(seen.length >= 1);
-  device.go(27);
+  device.go(LOCKS);
   /** @type {HTMLElement} */ (document.querySelector('[data-lock="0"]')).click();
   assert.deepEqual(device.currentBar().slice(0, 2), [0xff5000, 0xff5000]);          // Caps fills lamps 0 and 1
   assert.deepEqual(device.currentBar().slice(2), new Array(8).fill(0));

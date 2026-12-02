@@ -37,11 +37,13 @@ export const SCREEN_H = 240;
 /** The grid of a key page: the same arithmetic as the page builder of the firmware (src/ui.cpp). */
 export const GAP = 3;
 export const BODY_H = 202;
-/** The index of the Locks page: pages 0 to 26 are the key layers. */
-export const LOCKS = 27;
-/** The pages of the board: the 27 key layers, the Locks page and the three pages of the lamps (the Disk page, the lamp screen and the bar lamps). */
-export const PAGES = 31;
-/** The titles of the pages after the Locks page: pages 28 to 30. */
+/** The index of the Locks page of the demo: pages 0 to 22 are its key layers (Calm Franken; keymap.js, a test checks the count). */
+export const LOCKS = 23;
+/** The pages of the demo: the 23 key layers, the Locks page and the three pages of the lamps (the Disk page, the lamp screen and the bar lamps). */
+export const PAGES = 27;
+/** The key layers of the normal images: the demo's without its last three (Intl, Language, Hard Locks; demo: true in keymap.js). */
+export const PAD_LOCKS = 20;
+/** The titles of the pages after the Locks page: pages 24 to 26. */
 export const LAMP_PAGES = ['Disk', 'Lamp grid', 'Lamp bar'];
 /** The same pages as the shell calls them in `state` (src/ui.cpp). */
 export const LAMP_STATE_TITLES = ['Disk', 'Lamps-screen', 'Lamps-bar'];
@@ -75,9 +77,9 @@ export function isLampPage(page) {
 /** @type {Profile} the demo image of the CoreS3: everything */
 export const DEMO_PROFILE = { id: 'demo', board: 'S3', boardName: 'CoreS3', pages: PAGES, locks: LOCKS, lampPages: LAMP_PAGES, lockCount: 5, bodyY: 0, bodyH: BODY_H, img: 'img/lvgl/s3', keyLeds: true };
 /** @type {Profile} the normal macropad on the CoreS3 */
-export const S3_PAD_PROFILE = { id: 's3-pad', board: 'S3', boardName: 'CoreS3', pages: LOCKS + 1, locks: LOCKS, lampPages: [], lockCount: 3, bodyY: 0, bodyH: BODY_H, img: 'img/pad/s3', keyLeds: false };
+export const S3_PAD_PROFILE = { id: 's3-pad', board: 'S3', boardName: 'CoreS3', pages: PAD_LOCKS + 1, locks: PAD_LOCKS, lampPages: [], lockCount: 3, bodyY: 0, bodyH: BODY_H, img: 'img/pad/s3', keyLeds: false };
 /** @type {Profile} the normal macropad on the Core2: the bar on top, the buttons A, B and C under the screen */
-export const C2_PAD_PROFILE = { id: 'c2-pad', board: 'C2', boardName: 'Core2', pages: LOCKS + 1, locks: LOCKS, lampPages: [], lockCount: 3, bodyY: 24, bodyH: 216, img: 'img/pad/c2', keyLeds: false };
+export const C2_PAD_PROFILE = { id: 'c2-pad', board: 'C2', boardName: 'Core2', pages: PAD_LOCKS + 1, locks: PAD_LOCKS, lampPages: [], lockCount: 3, bodyY: 24, bodyH: 216, img: 'img/pad/c2', keyLeds: false };
 export const LOCK_NAMES = ['Caps', 'Num', 'Scroll'];
 
 const MODIFIERS = /** @type {const} */ ([[1, 'Ctrl'], [2, 'Shift'], [4, 'Alt'], [8, 'Win'], [16, 'RCtrl'], [32, 'RShift'], [64, 'RAlt'], [128, 'RWin']]);
