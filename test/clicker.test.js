@@ -99,3 +99,23 @@ test('the gear in the corner of the mode tile opens the settings with a tap', ()
   /** @type {HTMLElement} */ (dom.window.document.querySelector('[aria-label^="Settings (on the board"]')).click();
   assert.equal(demo.screen().settingsOn, true);
 });
+
+test('Re-zero is the table and the summary, and a swipe back from the table does not leave', async () => {
+  const dom = new JSDOM(html);
+  const win = /** @type {any} */ (dom.window);
+  const demo = start({ document: dom.window.document, window: win });
+  assert.ok(demo);
+  const img = /** @type {HTMLImageElement} */ (dom.window.document.getElementById('clicker-img'));
+  /** @type {HTMLElement} */ (dom.window.document.querySelector('[data-settings]')).click();
+  tap(dom, 'Pointer');
+  tap(dom, 'Re-zero');
+  assert.equal(demo.screen().wizard.rezero, true);
+  assert.match(img.src, /wizard-rezero-table\.png/u);
+  tap(dom, 'Next');
+  assert.match(img.src, /wizard-rezero-done\.png/u);
+  tap(dom, 'Previous');
+  assert.match(img.src, /wizard-rezero-table\.png/u);
+  tap(dom, 'Next');
+  tap(dom, 'Save');
+  assert.equal(demo.screen().wizard.active, false);
+});

@@ -33,7 +33,7 @@
  */
 
 /** @typedef {{index: number, x: number, y: number, w: number, h: number, name: string}} Rect */
-/** @typedef {{settingsOn: boolean, tab: string, wizard: {active: boolean, step: number}}} ScreenState */
+/** @typedef {{settingsOn: boolean, tab: string, wizard: {active: boolean, step: number, rezero?: boolean}}} ScreenState */
 /** @typedef {{name: string, usage: string, summary: string, text: string[], replies: string[], examples: string[]}} Help */
 
 const EFFECTS = ['none', 'nightrider', 'breath', 'rainbow', 'comet', 'sparkle', 'vu'];
@@ -469,18 +469,20 @@ export function createShell({ board, help, api, image }) {
       case 'calibrate': {
         if (board !== 'C2' || a.length > 1) return ['ERR unknown'];
         const [word] = a;
-        if (word === 'start') { Object.assign(wizard, { active: true, step: 0 }); ui.settingsOn = true; ui.tab = 'pointer'; }   // the page shows the wizard at once; on the board the screen follows a tap on Calibrate
+        if (word === 'start') { Object.assign(wizard, { active: true, step: 0, rezero: false }); ui.settingsOn = true; ui.tab = 'pointer'; }   // the page shows the wizard at once; on the board the screen follows a tap on Calibrate
+        else if (word === 'rezero') { Object.assign(wizard, { active: true, step: 1, rezero: true }); ui.settingsOn = true; ui.tab = 'pointer'; }   // the short wizard: the table, then the summary
         else if (word === 'next' || word === 'back') {
           if (!wizard.active) return ['ERR calibrate'];
-          if (word === 'back') wizard.step = Math.max(0, wizard.step - 1);
-          else if (wizard.step === WIZARD_STEPS.length - 1) wizard.active = false;      // the summary: save
-          else wizard.step += 1;
+          const last = WIZARD_STEPS.length - 1;
+          if (word === 'back') wizard.step = wizard.rezero ? (wizard.step === last ? 1 : wizard.step) : Math.max(0, wizard.step - 1);
+          else if (wizard.step === last) wizard.active = false;      // the summary: save
+          else wizard.step = wizard.rezero ? last : wizard.step + 1;
         } else if (word === 'cancel') wizard.active = false;
         else if (word === 'reset') {
           wizard.active = false;
           Object.assign(pointer, { upright: 0, flipx: 0, flipy: 0 });
         } else if (word !== undefined) return ['ERR calibrate'];
-        return [`OK CALIBRATE active=${wizard.active ? 1 : 0} step=${WIZARD_STEPS[wizard.step]} progress=100 note=none next=${wizard.active && wizard.step < WIZARD_STEPS.length - 1 ? 1 : 0} back=${wizard.active && wizard.step > 0 ? 1 : 0} upright=${pointer.upright} flipx=${pointer.flipx} flipy=${pointer.flipy} bias=0.00,0.00,0.00 noise=0.00`];
+        return [`OK CALIBRATE active=${wizard.active ? 1 : 0} step=${WIZARD_STEPS[wizard.step]} progress=100 note=none next=${wizard.active && wizard.step < WIZARD_STEPS.length - 1 ? 1 : 0} back=${wizard.active && wizard.step > (wizard.rezero ? 1 : 0) ? 1 : 0} upright=${pointer.upright} flipx=${pointer.flipx} flipy=${pointer.flipy} bias=0.00,0.00,0.00 noise=0.00`];
       }
       case 'imu': {
         const [x, , z] = a.map(Number);

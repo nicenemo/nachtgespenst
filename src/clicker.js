@@ -78,7 +78,7 @@ export const SETTINGS = {
   },
   pointer: {
     image: 'settings-pointer',
-    tiles: [['Back', 'Back to the list', [3, 23, 40, 214]], ['Gain', 'Speed', [46, 23, 271, 36]], ['Sleep', 'Sleep time', [46, 62, 271, 36]], ['FlipX', 'Flip X', [46, 101, 271, 36]], ['FlipY', 'Flip Y', [46, 140, 271, 36]], ['Calibrate', 'Calibrate', [46, 179, 271, 36]]],
+    tiles: [['Back', 'Back to the list', [3, 23, 40, 214]], ['Gain', 'Speed', [46, 23, 271, 33]], ['Sleep', 'Sleep time', [46, 59, 271, 33]], ['FlipX', 'Flip X', [46, 95, 271, 33]], ['FlipY', 'Flip Y', [46, 131, 271, 33]], ['Calibrate', 'Calibrate', [46, 167, 271, 33]], ['Rezero', 'Re-zero', [46, 203, 271, 33]]],
   },
 };
 
@@ -178,7 +178,10 @@ export function start(env) {
   /** Saves or leaves the wizard (the board stores the zero point, the flips and the way of holding it; here nothing is stored). */
   function wizardNext() {
     const w = ui.wizard;
-    if (w.step >= WIZARD.length - 1) {
+    if (w.rezero && w.step < WIZARD.length - 1) {                  // a re-zero: the table, then the summary
+      w.step = WIZARD.length - 1;
+      say('Zero point measured. On the board Next waits until the table step is done.');
+    } else if (w.step >= WIZARD.length - 1) {
       w.active = false;
       say('Saved. On the board this stores the zero point, how you hold it and the two flips; here nothing is stored.');
     } else {
@@ -189,13 +192,22 @@ export function start(env) {
   }
   function wizardBack() {
     const w = ui.wizard;
-    if (w.step === 0) { w.active = false; say('Left the wizard; nothing was stored.'); } else { w.step -= 1; say(WIZARD[w.step]?.note ?? ''); }
+    if (w.rezero) {
+      if (w.step >= WIZARD.length - 1) w.step = 1; else { w.active = false; say('Left the re-zero; nothing was stored.'); }
+    } else if (w.step === 0) { w.active = false; say('Left the wizard; nothing was stored.'); } else { w.step -= 1; say(WIZARD[w.step]?.note ?? ''); }
     render();
   }
   function wizardStart() {
-    Object.assign(ui.wizard, { active: true, step: 0 });
+    Object.assign(ui.wizard, { active: true, step: 0, rezero: false });
     ui.settingsOn = true; ui.tab = 'pointer';
     say('The calibration wizard. The arrows at the sides, or a swipe, go on and back.');
+    render();
+  }
+  /** The short wizard for a chip that has warmed up: the table, then the summary; saving keeps the rest as it was. */
+  function wizardRezero() {
+    Object.assign(ui.wizard, { active: true, step: 1, rezero: true });
+    ui.settingsOn = true; ui.tab = 'pointer';
+    say('Re-zero: put it on the table, then save. Only the zero point changes.');
     render();
   }
   /** The back arrow, button A in the settings: one step back, or out of the settings. */
@@ -215,7 +227,7 @@ export function start(env) {
   function targets() {
     if (ui.wizard.active) {
       return [
-        { name: 'Wizard_back', label: ui.wizard.step === 0 ? 'Leave the wizard' : 'Previous', rect: SIDE_BACK, act: wizardBack },
+        { name: 'Wizard_back', label: ui.wizard.step === (ui.wizard.rezero ? 1 : 0) ? 'Leave the wizard' : 'Previous', rect: SIDE_BACK, act: wizardBack },
         { name: 'Wizard_next', label: ui.wizard.step >= WIZARD.length - 1 ? 'Save' : 'Next', rect: SIDE_NEXT, act: wizardNext },
       ];
     }
@@ -226,6 +238,7 @@ export function start(env) {
         act: () => {
           if (name === 'Close' || name === 'Back') settingsBack();
           else if (name === 'Open_pointer') { ui.tab = 'pointer'; render(); } else if (name === 'Calibrate') wizardStart();
+          else if (name === 'Rezero') wizardRezero();
           else say(`${label}: not drawn in this mock (Pointer, then Calibrate, is).`);
         },
       }));
@@ -239,7 +252,7 @@ export function start(env) {
   }
 
   function render() {
-    const image = ui.wizard.active ? WIZARD[ui.wizard.step]?.image ?? WIZARD[0]?.image
+    const image = ui.wizard.active ? (ui.wizard.rezero ? (ui.wizard.step >= WIZARD.length - 1 ? 'wizard-rezero-done' : 'wizard-rezero-table') : WIZARD[ui.wizard.step]?.image ?? WIZARD[0]?.image)
       : ui.settingsOn ? SETTINGS[ui.tab === 'pointer' ? 'pointer' : 'list'].image : mode;
     img.src = `img/clicker/${image}.png`;
     img.alt = ui.wizard.active ? `Core2 screenshot of the calibration wizard, step ${WIZARD[ui.wizard.step]?.step ?? ''}`
@@ -281,7 +294,7 @@ export function start(env) {
     swiped = true;
     window.setTimeout(() => { swiped = false; }, 400);
     if (dx < 0 && ui.wizard.step < WIZARD.length - 1) wizardNext();
-    else if (dx > 0 && ui.wizard.step > 0) wizardBack();
+    else if (dx > 0 && ui.wizard.step > (ui.wizard.rezero ? 1 : 0)) wizardBack();
   });
 
   // The physical buttons under the screen do what the tile of the same name does on the current page.

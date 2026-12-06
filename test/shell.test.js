@@ -169,6 +169,9 @@ test('C2: the calibration wizard walks its steps and the CoreS3 does not have it
   assert.match(type('calibrate back')[0] ?? '', /step=tiltdown /u);
   assert.match(type('calibrate next')[0] ?? '', /step=done /u);
   assert.match(type('calibrate next')[0] ?? '', /active=0 /u, 'the summary saves and ends');
+  assert.match(type('calibrate rezero')[0] ?? '', /active=1 step=table .* back=0 /u);
+  assert.match(type('calibrate next')[0] ?? '', /step=done .* back=1 /u);
+  assert.match(type('calibrate next')[0] ?? '', /active=0 /u, 'the summary saves and ends');
   assert.deepEqual(type('calibrate fly'), ['ERR calibrate']);
   assert.deepEqual(type('accel 0 1 0'), ['OK ACCEL']);
   assert.deepEqual(type('swipe left'), ['OK SWIPE'], 'the settings stay open after the wizard was saved');
