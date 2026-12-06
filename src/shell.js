@@ -79,6 +79,9 @@ export function createShell({ board, help, api, image }) {
   const usb = presenter ? 0 : 1;
   /** The modifiers of the modifier row that are armed for the next key (Calm Franken): the masks. @type {Set<number>} */
   const mods = new Set();
+  /** The calibration wizard of the clicker (src/Presenter.cpp): a browser has no gyroscope, so every step is complete at once. */
+  const wizard = { active: false, step: 0 };
+  const WIZARD_STEPS = ['intro', 'orientation', 'still', 'turnright', 'tiltup', 'done'];
   const summary = () => Object.entries(settings).map(([k, v]) => `${k}=${v}`).join(' ');
   const flag = (/** @type {number} */ v) => (v ? 1 : 0);
 
@@ -437,6 +440,26 @@ export function createShell({ board, help, api, image }) {
         return [api.clicker?.(a[0]) ? 'OK CLICKER' : 'ERR clicker'];
       }
       case 'pointer': return pointerCommand(a);
+      case 'accel': {
+        if (board !== 'C2' || a.length !== 3 || a.some((v) => Number.isNaN(Number(v)))) return ['ERR unknown'];
+        return ['OK ACCEL'];
+      }
+      case 'calibrate': {
+        if (board !== 'C2' || a.length > 1) return ['ERR unknown'];
+        const [word] = a;
+        if (word === 'start') Object.assign(wizard, { active: true, step: 0 });
+        else if (word === 'next' || word === 'back') {
+          if (!wizard.active) return ['ERR calibrate'];
+          if (word === 'back') wizard.step = Math.max(0, wizard.step - 1);
+          else if (wizard.step === WIZARD_STEPS.length - 1) wizard.active = false;      // the summary: save
+          else wizard.step += 1;
+        } else if (word === 'cancel') wizard.active = false;
+        else if (word === 'reset') {
+          wizard.active = false;
+          Object.assign(pointer, { upright: 0, flipx: 0, flipy: 0 });
+        } else if (word !== undefined) return ['ERR calibrate'];
+        return [`OK CALIBRATE active=${wizard.active ? 1 : 0} step=${WIZARD_STEPS[wizard.step]} progress=100 note=none next=${wizard.active && wizard.step < WIZARD_STEPS.length - 1 ? 1 : 0} back=${wizard.active && wizard.step > 0 ? 1 : 0} upright=${pointer.upright} flipx=${pointer.flipx} flipy=${pointer.flipy} bias=0.00,0.00,0.00 noise=0.00`];
+      }
       case 'imu': {
         const [x, , z] = a.map(Number);
         if (a.length !== 3 || [x, z].some((v) => v === undefined || Number.isNaN(v))) return ['ERR unknown'];

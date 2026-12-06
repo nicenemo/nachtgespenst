@@ -62,6 +62,8 @@
 <tr><td><a href="#cmd-clicker"><code>clicker</code></a></td><td><code>clicker &lt;prev|next|start|blank|end|laser&gt;</code></td><td>Type the key of a presenter button (Core2 only). It really types on the host!</td></tr>
 <tr><td><a href="#cmd-pointer"><code>pointer</code></a></td><td><code>pointer [on|off|toggle|click [left|right|middle]|scroll &lt;n&gt;|&lt;setting&gt; &lt;value&gt;|feed &lt;yaw&gt; &lt;pitch&gt;]</code></td><td>The air mouse of the presenter (Core2 only): switch it, tune it, click.</td></tr>
 <tr><td><a href="#cmd-imu"><code>imu</code></a></td><td><code>imu &lt;x&gt; &lt;y&gt; &lt;z&gt;</code></td><td>Pretend the gyroscope turns around its three axes (degrees per second) for 0.6 s (Core2 only, for tests).</td></tr>
+<tr><td><a href="#cmd-accel"><code>accel</code></a></td><td><code>accel &lt;x&gt; &lt;y&gt; &lt;z&gt;</code></td><td>Pretend the accelerometer reads this (in g) for 0.6 s (Core2 only, for tests).</td></tr>
+<tr><td><a href="#cmd-calibrate"><code>calibrate</code></a></td><td><code>calibrate [start|next|back|cancel|reset]</code></td><td>The pointer calibration wizard of the clicker: start it, go to the next or the previous step, leave it, or put the stored values back.</td></tr>
 <tr><td><a href="#cmd-mod"><code>mod</code></a></td><td><code>mod &lt;ctrl|shift|alt|win|cs|as|meh|hyper|off&gt;</code></td><td>Hold or release a sticky modifier of the mouse page (Core2 only).</td></tr>
 <tr><td><a href="#cmd-shot"><code>shot</code></a></td><td><code>shot</code></td><td>Screenshot of the screen, 24 bits per pixel.</td></tr>
 <tr><td><a href="#cmd-tiles"><code>tiles</code></a></td><td><code>tiles</code></td><td>List the tiles of the current page that can be pressed, with their place on the screen.</td></tr>
@@ -197,6 +199,18 @@
 <p>The pointer uses yaw (z when the board is held flat, y when upright) and pitch (x), so imu 0 0 60 is a turn to the side and imu 40 0 0 a tilt.</p>
 <p>Reply:</p><ul><li><code>OK IMU</code></li></ul>
 <pre>imu 40 0 60</pre>
+<h2 id="cmd-accel">accel</h2>
+<p><code>accel &lt;x&gt; &lt;y&gt; &lt;z&gt;</code></p>
+<p>Pretend the accelerometer reads this (in g) for 0.6 s (Core2 only, for tests).</p>
+<p>The calibration wizard tells flat from upright by the direction of gravity: accel 0 0 1 is a board lying flat with the screen up, accel 0 1 0 a board held like a phone.</p>
+<p>Reply:</p><ul><li><code>OK ACCEL</code></li></ul>
+<pre>accel 0 1 0</pre>
+<h2 id="cmd-calibrate">calibrate</h2>
+<p><code>calibrate [start|next|back|cancel|reset]</code></p>
+<p>The pointer calibration wizard of the clicker: start it, go to the next or the previous step, leave it, or put the stored values back.</p>
+<p>The wizard is in the settings (Pointer, Calibrate) and leads through the steps one by one: how the clicker is held (flat or upright), hold still for three seconds (the zero point of the gyroscope), turn to the right (Flip X), tilt the nose up (Flip Y) and the summary. next goes on once the step is complete; on the summary it saves: the zero point goes to the stored settings and is used from the next start, together with upright and the two flips. cancel leaves without saving; reset sets the stored zero point to 0 and upright and the flips off. While the wizard runs the pointer sends nothing. Without an argument it shows the state: active, step (intro, orientation, still, turnright, tiltup, done), progress in percent, note (none, moved, turned), whether next and back work, what it has found (upright, flipx, flipy, bias, noise). The turns can be fed with imu and the direction of gravity with accel.</p>
+<p>Reply:</p><ul><li><code>OK CALIBRATE active=&lt;0|1&gt; step=&lt;step&gt; progress=&lt;0..100&gt; note=&lt;none|moved|turned&gt; next=&lt;0|1&gt; back=&lt;0|1&gt; upright=&lt;0|1&gt; flipx=&lt;0|1&gt; flipy=&lt;0|1&gt; bias=&lt;x&gt;,&lt;y&gt;,&lt;z&gt; noise=&lt;n&gt; | ERR calibrate</code></li></ul>
+<pre>calibrate start</pre>
 <h2 id="cmd-mod">mod</h2>
 <p><code>mod &lt;ctrl|shift|alt|win|cs|as|meh|hyper|off&gt;</code></p>
 <p>Hold or release a sticky modifier of the mouse page (Core2 only).</p>
