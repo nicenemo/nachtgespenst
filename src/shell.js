@@ -81,7 +81,7 @@ export function createShell({ board, help, api, image }) {
   const mods = new Set();
   /** The calibration wizard of the clicker (src/Presenter.cpp): a browser has no gyroscope, so every step is complete at once. */
   const wizard = { active: false, step: 0 };
-  const WIZARD_STEPS = ['intro', 'still', 'turnright', 'turnleft', 'tiltup', 'tiltdown', 'done'];
+  const WIZARD_STEPS = ['intro', 'table', 'hold', 'turnright', 'turnleft', 'tiltup', 'tiltdown', 'done'];
   const summary = () => Object.entries(settings).map(([k, v]) => `${k}=${v}`).join(' ');
   const flag = (/** @type {number} */ v) => (v ? 1 : 0);
 
@@ -443,6 +443,10 @@ export function createShell({ board, help, api, image }) {
       case 'accel': {
         if (board !== 'C2' || a.length !== 3 || a.some((v) => Number.isNaN(Number(v)))) return ['ERR unknown'];
         return ['OK ACCEL'];
+      }
+      case 'buzz': {
+        if (board !== 'C2' || a.length !== 1) return ['ERR unknown'];
+        return ['tick', 'firm', 'two', 'three', 'long'].includes(a[0] ?? '') ? ['OK BUZZ'] : ['ERR buzz'];
       }
       case 'calibrate': {
         if (board !== 'C2' || a.length > 1) return ['ERR unknown'];

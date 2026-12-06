@@ -165,14 +165,17 @@ test('C2: the calibration wizard walks its steps and the CoreS3 does not have it
   assert.match(type('calibrate')[0] ?? '', /^OK CALIBRATE active=0 step=intro /u);
   assert.deepEqual(type('calibrate next'), ['ERR calibrate'], 'nothing to go on with before it is started');
   assert.match(type('calibrate start')[0] ?? '', /active=1 step=intro .* back=0 /u);
-  for (const step of ['still', 'turnright', 'turnleft', 'tiltup', 'tiltdown', 'done']) assert.match(type('calibrate next')[0] ?? '', new RegExp(`step=${step} `, 'u'));
+  for (const step of ['table', 'hold', 'turnright', 'turnleft', 'tiltup', 'tiltdown', 'done']) assert.match(type('calibrate next')[0] ?? '', new RegExp(`step=${step} `, 'u'));
   assert.match(type('calibrate back')[0] ?? '', /step=tiltdown /u);
   assert.match(type('calibrate next')[0] ?? '', /step=done /u);
   assert.match(type('calibrate next')[0] ?? '', /active=0 /u, 'the summary saves and ends');
   assert.deepEqual(type('calibrate fly'), ['ERR calibrate']);
   assert.deepEqual(type('accel 0 1 0'), ['OK ACCEL']);
+  assert.deepEqual(type('buzz long'), ['OK BUZZ']);
+  assert.deepEqual(type('buzz loud'), ['ERR buzz']);
   const s3 = page('device');
   assert.deepEqual(s3.type('calibrate'), ['ERR unknown']);
+  assert.deepEqual(s3.type('buzz long'), ['ERR unknown']);
 });
 
 test('C2: tiles, tap and the buttons', () => {
