@@ -15,7 +15,7 @@ import { attachShell } from './shellui.js';
  * @typedef {object} Tile
  * @property {string} name the label on the tile
  * @property {[number, number, number, number]} rect x, y, width and height on the 320 x 240 screen
- * @property {Binding | 'click' | 'mode'} action the key it types, the mouse click, or the switch of the page
+ * @property {Binding | 'click' | 'mode' | 'laser'} action the key it types, the mouse click, the switch of the page, or the laser latch
  */
 
 const PAGE_UP = /** @type {Binding} */ ([7, 0x4b, 0, 'PAGEUP', null]);
@@ -33,7 +33,7 @@ export const PAGES = {
   ],
   pointer: [
     { name: 'Click', rect: [3, 23, 155, 89], action: 'click' },
-    { name: 'Laser', rect: [161, 23, 156, 89], action: [7, 0x0f, 1, 'L', null] },
+    { name: 'Laser', rect: [161, 23, 156, 89], action: 'laser' },
     { name: 'Clicker mode', rect: [161, 115, 156, 55], action: 'mode' },
     { name: 'Previous', rect: [3, 173, 155, 64], action: PAGE_UP },
     { name: 'Next', rect: [161, 173, 156, 64], action: PAGE_DOWN },
@@ -48,6 +48,45 @@ export const CLICK = {
   text: 'Left mouse button', kind: 'mouse', down: [12, [1, 0, 0, 0]], up: [12, [0, 0, 0, 0]], detail: 'buttons 0x01, no movement', label: null,
 };
 
+/**
+ * A touch target of the screen that is shown now: its name as the shell command `tiles` says it on the board, a label for the page and what it does.
+ * @typedef {object} Target
+ * @property {string} name
+ * @property {string} label
+ * @property {[number, number, number, number]} rect
+ * @property {() => void} act
+ */
+
+/** The steps of the calibration wizard, with the screenshot of each (src/Presenter.cpp). */
+export const WIZARD = [
+  { step: 'intro', image: 'wizard-1-intro', note: 'Take it in your hand.' },
+  { step: 'table', image: 'wizard-2-table', note: 'On the table or the floor, screen up: the zero point of the gyroscope.' },
+  { step: 'hold', image: 'wizard-3-hold', note: 'Hold it the way you use it: flat or upright.' },
+  { step: 'turnright', image: 'wizard-4-turn', note: 'Turn it to the right (clockwise).' },
+  { step: 'turnleft', image: 'wizard-4b-turn-left', note: 'Turn it to the left (counter-clockwise).' },
+  { step: 'tiltup', image: 'wizard-5-tilt', note: 'Tilt it back: the top goes away from you.' },
+  { step: 'tiltdown', image: 'wizard-5b-tilt-forward', note: 'Tilt it forward: the top comes towards you.' },
+  { step: 'done', image: 'wizard-6-done', note: 'Press Save to keep it.' },
+];
+
+/** The tiles of the settings, as the shell command `tiles` reports them on the board. @type {Record<'list' | 'pointer', {image: string, tiles: [string, string, [number, number, number, number]][]}>} */
+export const SETTINGS = {
+  list: {
+    image: 'settings',
+    tiles: [['Close', 'Close the settings', [3, 23, 40, 214]], ['Open_bluetooth', 'Bluetooth', [46, 23, 271, 36]], ['Open_leds', 'LED bar', [46, 62, 271, 36]], ['Open_screen', 'Screen', [46, 101, 271, 36]], ['Open_pointer', 'Pointer', [46, 140, 271, 36]]],
+  },
+  pointer: {
+    image: 'settings-pointer',
+    tiles: [['Back', 'Back to the list', [3, 23, 40, 214]], ['Gain', 'Speed', [46, 23, 271, 36]], ['Sleep', 'Sleep time', [46, 62, 271, 36]], ['FlipX', 'Flip X', [46, 101, 271, 36]], ['FlipY', 'Flip Y', [46, 140, 271, 36]], ['Calibrate', 'Calibrate', [46, 179, 271, 36]]],
+  },
+};
+
+/** The two side buttons of the wizard (46 px wide, the full height). */
+const SIDE_BACK = /** @type {[number, number, number, number]} */ ([3, 23, 46, 214]);
+const SIDE_NEXT = /** @type {[number, number, number, number]} */ ([271, 23, 46, 214]);
+const HOLD_MS = 2000;
+const LASER_MS = 30000;
+const SWIPE_FRACTION = 0.15;
 const W = 320;
 const H = 240;
 const MAX_LOG_LINES = 200;
@@ -55,7 +94,7 @@ const MAX_LOG_LINES = 200;
 /**
  * Puts the clicker demo on the page.
  * @param {{document: Document, window: Window & typeof globalThis, now?: () => Date, help?: import('./shell.js').Help[]}} env
- * @returns {{mode: () => string} | null} null when the page has no demo
+ * @returns {{mode: () => string, screen: () => import('./shell.js').ScreenState} | null} null when the page has no demo
  */
 export function start(env) {
   const { document, window } = env;
@@ -65,8 +104,11 @@ export function start(env) {
   const [screen, img, logEl, status] = /** @type {[HTMLElement, HTMLImageElement, HTMLElement, HTMLElement]} */ (found);
   /** @type {'clicker' | 'pointer'} */
   let mode = 'clicker';
+  /** The settings and the wizard: the shell changes the same object (the shell commands settings, calibrate and swipe). @type {import('./shell.js').ScreenState} */
+  const ui = { settingsOn: false, tab: 'bluetooth', wizard: { active: false, step: 0 } };
   /** @type {HTMLElement[]} */
   let areas = [];
+  let swiped = false;
   let presses = 0;
   let last = '';
 
@@ -91,6 +133,20 @@ export function start(env) {
     logEl.scrollTop = logEl.scrollHeight;
   }
 
+  let laserOn = false;
+  /** @type {number | undefined} */
+  let laserTimer;
+  /** @param {boolean} on */
+  function laserSet(on) {
+    laserOn = on;
+    if (laserTimer !== undefined) { window.clearTimeout(laserTimer); laserTimer = undefined; }
+    if (on) laserTimer = window.setTimeout(() => laserSet(false), LASER_MS);
+    log({ text: on ? 'Laser on: Ctrl and the left button held' : 'Laser off: released', kind: 'keyboard', down: [1, [on ? 1 : 0, 0, 0, 0, 0, 0, 0, 0]], up: null, detail: `modifiers 0x${hex(on ? 1 : 0, 2)}`, label: null });
+    log({ text: on ? 'Left mouse button held' : 'Left mouse button released', kind: 'mouse', down: [12, [on ? 1 : 0, 0, 0, 0]], up: null, detail: `buttons 0x${hex(on ? 1 : 0, 2)}`, label: null });
+    say(on ? 'Laser on for 30 seconds (or tap again): Ctrl and the left button are held while the pointer moves.' : 'Laser off.');
+    areas.forEach((el) => { if (el.getAttribute('aria-label') === 'Laser') el.classList.toggle('latched', on); });
+  }
+
   /** @param {Tile['action']} action */
   function press(action) {
     if (action === 'mode') {
@@ -99,6 +155,10 @@ export function start(env) {
       status.textContent = mode === 'pointer'
         ? 'Air mouse on: turning the board moves the pointer. Nothing is sent from this page.'
         : 'Air mouse off: back on the clicker page.';
+      return;
+    }
+    if (action === 'laser') {                                  // a latch: Ctrl and the left button held for 30 s, or until the next tap
+      laserSet(!laserOn);
       return;
     }
     if (action === 'click') {
@@ -112,38 +172,143 @@ export function start(env) {
     status.textContent = `${d.text}: the report is in the log; nothing was sent.`;
   }
 
+  /** @param {string} text */
+  function say(text) { status.textContent = text; }
+
+  /** Saves or leaves the wizard (the board stores the zero point, the flips and the way of holding it; here nothing is stored). */
+  function wizardNext() {
+    const w = ui.wizard;
+    if (w.step >= WIZARD.length - 1) {
+      w.active = false;
+      say('Saved. On the board this stores the zero point, how you hold it and the two flips; here nothing is stored.');
+    } else {
+      w.step += 1;
+      say(`${WIZARD[w.step]?.note ?? ''} On the board Next waits until the step is done; here every step is done at once.`);
+    }
+    render();
+  }
+  function wizardBack() {
+    const w = ui.wizard;
+    if (w.step === 0) { w.active = false; say('Left the wizard; nothing was stored.'); } else { w.step -= 1; say(WIZARD[w.step]?.note ?? ''); }
+    render();
+  }
+  function wizardStart() {
+    Object.assign(ui.wizard, { active: true, step: 0 });
+    ui.settingsOn = true; ui.tab = 'pointer';
+    say('The calibration wizard. The arrows at the sides, or a swipe, go on and back.');
+    render();
+  }
+  /** The back arrow, button A in the settings: one step back, or out of the settings. */
+  function settingsBack() {
+    if (ui.wizard.active) ui.wizard.active = false;
+    else if (ui.tab === 'pointer') ui.tab = 'bluetooth';
+    else ui.settingsOn = false;
+    render();
+  }
+  function openSettings() {
+    ui.settingsOn = true; ui.tab = 'bluetooth';
+    say('The settings. Only Pointer, then Calibrate, is drawn in this mock.');
+    render();
+  }
+
+  /** What can be touched on the screen now. @returns {Target[]} */
+  function targets() {
+    if (ui.wizard.active) {
+      return [
+        { name: 'Wizard_back', label: ui.wizard.step === 0 ? 'Leave the wizard' : 'Previous', rect: SIDE_BACK, act: wizardBack },
+        { name: 'Wizard_next', label: ui.wizard.step >= WIZARD.length - 1 ? 'Save' : 'Next', rect: SIDE_NEXT, act: wizardNext },
+      ];
+    }
+    if (ui.settingsOn) {
+      const level = ui.tab === 'pointer' ? 'pointer' : 'list';
+      return SETTINGS[level].tiles.map(([name, label, rect]) => ({
+        name, label, rect,
+        act: () => {
+          if (name === 'Close' || name === 'Back') settingsBack();
+          else if (name === 'Open_pointer') { ui.tab = 'pointer'; render(); } else if (name === 'Calibrate') wizardStart();
+          else say(`${label}: not drawn in this mock (Pointer, then Calibrate, is).`);
+        },
+      }));
+    }
+    return PAGES[mode].map((tile) => ({ name: tile.name.replace(/ /gu, '_'), label: tile.name, rect: tile.rect, act: () => press(tile.action) }));
+  }
+
+  /** The tile of the mode switch gets a two-second hold for the settings, like the board. @param {HTMLElement} el */
+  function holdForSettings(el) {
+    /** @type {number | undefined} */
+    let timer;
+    const cancel = () => { if (timer !== undefined) { window.clearTimeout(timer); timer = undefined; } };
+    el.addEventListener('pointerdown', () => {
+      cancel();
+      timer = window.setTimeout(() => { timer = undefined; swiped = true; window.setTimeout(() => { swiped = false; }, 400); openSettings(); }, HOLD_MS);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((type) => el.addEventListener(type, cancel));
+  }
+
   function render() {
-    img.src = `img/clicker/${mode}.png`;
-    img.alt = mode === 'clicker' ? 'Core2 screenshot of the clicker page' : 'Core2 screenshot of the pointer page';
+    const image = ui.wizard.active ? WIZARD[ui.wizard.step]?.image ?? WIZARD[0]?.image
+      : ui.settingsOn ? SETTINGS[ui.tab === 'pointer' ? 'pointer' : 'list'].image : mode;
+    img.src = `img/clicker/${image}.png`;
+    img.alt = ui.wizard.active ? `Core2 screenshot of the calibration wizard, step ${WIZARD[ui.wizard.step]?.step ?? ''}`
+      : ui.settingsOn ? 'Core2 screenshot of the settings' : mode === 'clicker' ? 'Core2 screenshot of the clicker page' : 'Core2 screenshot of the pointer page';
     areas.forEach((el) => el.remove());
-    areas = PAGES[mode].map((tile) => {
+    areas = targets().map((target) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'hit ktile';
-      button.setAttribute('aria-label', tile.name);
-      const [x, y, w, h] = tile.rect;
+      button.setAttribute('aria-label', target.label);
+      const [x, y, w, h] = target.rect;
       button.style.left = `${x / W * 100}%`;
       button.style.top = `${y / H * 100}%`;
       button.style.width = `${w / W * 100}%`;
       button.style.height = `${h / H * 100}%`;
       button.addEventListener('click', () => {
+        if (swiped) return;                                   // the end of a swipe or of a hold is not a press
         button.classList.add('pressed');
         window.setTimeout(() => button.classList.remove('pressed'), 160);
-        press(tile.action);
+        target.act();
       });
+      if (laserOn && target.name === 'Laser') button.classList.add('latched');
+      if (!ui.settingsOn && !ui.wizard.active && target.name === 'Pointer_mode') holdForSettings(button);
+      if (!ui.settingsOn && !ui.wizard.active && target.name === 'Clicker_mode') holdForSettings(button);
       screen.append(button);
       return button;
     });
   }
 
+  // A swipe across the wizard turns the page like the side buttons: left goes on, right goes back; the ends stay deliberate taps.
+  /** @type {{x: number, y: number} | null} */
+  let from = null;
+  screen.addEventListener('pointerdown', (e) => { from = { x: e.clientX, y: e.clientY }; });
+  screen.addEventListener('pointerup', (e) => {
+    const origin = from;
+    from = null;
+    if (!origin || !ui.wizard.active) return;
+    const width = screen.getBoundingClientRect().width || W;
+    const dx = e.clientX - origin.x;
+    if (Math.abs(dx) < width * SWIPE_FRACTION || Math.abs(e.clientY - origin.y) > Math.abs(dx)) return;
+    swiped = true;
+    window.setTimeout(() => { swiped = false; }, 400);
+    if (dx < 0 && ui.wizard.step < WIZARD.length - 1) wizardNext();
+    else if (dx > 0 && ui.wizard.step > 0) wizardBack();
+  });
+
   // The physical buttons under the screen do what the tile of the same name does on the current page.
   document.querySelectorAll('[data-button]').forEach((el) => {
+    if (el.getAttribute('data-button') === 'B') holdForSettings(/** @type {HTMLElement} */ (el));
     el.addEventListener('click', () => {
-      const name = BUTTONS[/** @type {keyof typeof BUTTONS} */ (el.getAttribute('data-button'))];
+      if (swiped) return;
+      const letter = el.getAttribute('data-button');
+      if (ui.settingsOn || ui.wizard.active) {                // in the settings A is the back arrow (the board), B and C do nothing there
+        if (letter === 'A') settingsBack();
+        return;
+      }
+      const name = BUTTONS[/** @type {keyof typeof BUTTONS} */ (letter)];
       const tile = PAGES[mode].find((t) => t.name === name || (name === 'Pointer mode' && t.action === 'mode'));
       if (tile) press(tile.action);
     });
   });
+  document.querySelector('[data-settings]')?.addEventListener('click', openSettings);
   document.getElementById('keylog-clear')?.addEventListener('click', () => logEl.replaceChildren());
 
   /** @param {boolean} on */
@@ -159,9 +324,9 @@ export function start(env) {
    * @returns {'ok' | 'none'}
    */
   function tapAt(x, y, touch) {
-    const tile = PAGES[mode].find(({ rect: [rx, ry, rw, rh] }) => x >= rx && x < rx + rw && y >= ry && y < ry + rh);
+    const tile = targets().find(({ rect: [rx, ry, rw, rh] }) => x >= rx && x < rx + rw && y >= ry && y < ry + rh);
     if (!tile) return 'none';
-    if (touch) press(tile.action);
+    if (touch) tile.act();
     return 'ok';
   }
 
@@ -178,7 +343,8 @@ export function start(env) {
 
   /** @param {string} action @returns {boolean} */
   function clicker(action) {
-    const binding = { prev: PAGE_UP, next: PAGE_DOWN, start: PAGES.clicker[2]?.action, blank: PAGES.clicker[3]?.action, end: PAGES.clicker[4]?.action, laser: PAGES.pointer[1]?.action }[action];
+    const binding = { prev: PAGE_UP, next: PAGE_DOWN, start: PAGES.clicker[2]?.action, blank: PAGES.clicker[3]?.action, end: PAGES.clicker[4]?.action, laser: 'laser' }[action];
+    if (binding === 'laser') { press('laser'); return true; }
     if (!binding || typeof binding === 'string') return false;
     press(binding);
     return true;
@@ -196,7 +362,9 @@ export function start(env) {
         go: () => undefined,
         mask: () => 0,
         stats: () => ({ presses, last }),
-        rects: () => PAGES[mode].map((t, index) => ({ index, x: t.rect[0], y: t.rect[1], w: t.rect[2], h: t.rect[3], name: t.name })),
+        rects: () => targets().map((t, index) => ({ index, x: t.rect[0], y: t.rect[1], w: t.rect[2], h: t.rect[3], name: t.name })),
+        screen: ui,
+        refresh: render,
         tap: tapAt,
         press: (layer, tile) => {
           const t = layer === 0 ? PAGES[mode][tile] : undefined;
@@ -219,5 +387,5 @@ export function start(env) {
   }
 
   render();
-  return { mode: () => mode };
+  return { mode: () => mode, screen: () => ui };
 }

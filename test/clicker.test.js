@@ -5,7 +5,7 @@ import { CLICK, PAGES, start } from '../src/clicker.js';
 
 const html = `<div id="mock"><div id="clicker-screen"><img id="clicker-img"></div></div><p id="mockstatus"></p>
 <button id="keylog-clear"></button><div id="keylog"><p class="keylog-empty"></p></div>
-<button data-button="A"></button><button data-button="B"></button><button data-button="C"></button>`;
+<button data-button="A"></button><button data-button="B"></button><button data-button="C"></button><button data-settings></button><p id="x"></p>`;
 
 /** @param {{window: Window}} dom @param {string} name */
 const tap = (dom, name) => /** @type {HTMLElement} */ (dom.window.document.querySelector(`[aria-label="${name}"]`)).click();
@@ -26,7 +26,10 @@ test('Next types Page Down, Click is mouse report 12', () => {
   assert.match(lines(dom)[2] ?? '', /Left mouse button.*report 0C: 01 00 00 00/u);
   assert.deepEqual(CLICK.up, [12, [0, 0, 0, 0]]);
   tap(dom, 'Laser');
-  assert.match(lines(dom)[4] ?? '', /Ctrl\+L.*report 01: 01 00 0F/u);
+  assert.match(lines(dom)[4] ?? '', /Laser on.*report 01: 01 00 00/u);
+  assert.match(lines(dom)[5] ?? '', /Left mouse button held.*report 0C: 01 00 00 00/u);
+  tap(dom, 'Laser');
+  assert.match(lines(dom)[6] ?? '', /Laser off.*report 01: 00 00 00/u);
 });
 test('the physical buttons A, B and C', () => {
   const dom = new JSDOM(html);
@@ -38,4 +41,66 @@ test('the physical buttons A, B and C', () => {
   assert.equal(demo?.mode(), 'pointer');
   button('C');
   assert.match(lines(dom).at(-2) ?? '', /Page Down/u);
+});
+
+const pause = () => new Promise((resolve) => { setTimeout(resolve, 450); });   // the click that ends a swipe is ignored for a moment
+
+test('the settings and the calibration wizard: the arrows, a swipe, button A and Save', async () => {
+  const dom = new JSDOM(html);
+  const win = /** @type {any} */ (dom.window);
+  const demo = start({ document: dom.window.document, window: win });
+  assert.ok(demo);
+  const doc = dom.window.document;
+  const img = /** @type {HTMLImageElement} */ (doc.getElementById('clicker-img'));
+  const step = () => demo.screen().wizard.step;
+  /** @type {HTMLElement} */ (doc.querySelector('[data-settings]')).click();
+  assert.match(img.src, /settings\.png/u);
+  tap(dom, 'Pointer');
+  assert.match(img.src, /settings-pointer\.png/u);
+  tap(dom, 'Calibrate');
+  assert.equal(demo.screen().wizard.active, true);
+  assert.match(img.src, /wizard-1-intro\.png/u);
+  tap(dom, 'Next');
+  assert.match(img.src, /wizard-2-table\.png/u);
+  tap(dom, 'Previous');
+  assert.equal(step(), 0);
+  const screen = /** @type {HTMLElement} */ (doc.getElementById('clicker-screen'));
+  const drag = (/** @type {number} */ from, /** @type {number} */ to) => {
+    screen.dispatchEvent(new win.MouseEvent('pointerdown', { clientX: from, clientY: 100, bubbles: true }));
+    screen.dispatchEvent(new win.MouseEvent('pointerup', { clientX: to, clientY: 100, bubbles: true }));
+  };
+  drag(250, 100);                                           // a swipe to the left goes on
+  assert.equal(step(), 1);
+  drag(100, 250);                                           // a swipe to the right goes back
+  assert.equal(step(), 0);
+  drag(100, 250);                                           // the first page does not leave on a swipe
+  assert.equal(demo.screen().wizard.active, true);
+  await pause();
+  for (let i = 0; i < 7; i++) tap(dom, 'Next');
+  assert.match(img.src, /wizard-6-done\.png/u);
+  drag(250, 100);                                           // the last page does not save on a swipe
+  assert.equal(demo.screen().wizard.active, true);
+  await pause();
+  tap(dom, 'Save');
+  assert.equal(demo.screen().wizard.active, false);
+  assert.match(img.src, /settings-pointer\.png/u);
+  /** @type {HTMLElement} */ (doc.querySelector('[data-button=A]')).click();   // A goes back: to the list
+  assert.match(img.src, /settings\.png/u);
+  /** @type {HTMLElement} */ (doc.querySelector('[data-button=A]')).click();   // and out of the settings
+  assert.equal(demo.screen().settingsOn, false);
+  assert.match(img.src, /clicker\.png/u);
+});
+
+test('holding the mode tile for two seconds opens the settings', async () => {
+  const dom = new JSDOM(html);
+  const win = /** @type {any} */ (dom.window);
+  const demo = start({ document: dom.window.document, window: win });
+  assert.ok(demo);
+  const button = /** @type {HTMLElement} */ (dom.window.document.querySelector('[aria-label="Pointer mode"]'));
+  button.dispatchEvent(new win.MouseEvent('pointerdown', { bubbles: true }));
+  button.dispatchEvent(new win.MouseEvent('pointerup', { bubbles: true }));
+  assert.equal(demo.screen().settingsOn, false, 'a short press does not');
+  button.dispatchEvent(new win.MouseEvent('pointerdown', { bubbles: true }));
+  await new Promise((resolve) => { setTimeout(resolve, 2100); });
+  assert.equal(demo.screen().settingsOn, true);
 });

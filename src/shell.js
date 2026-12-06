@@ -27,10 +27,13 @@
  * @property {() => boolean} [pointerOn] whether the air mouse is on
  * @property {(buttons: number, dx: number, dy: number, wheel: number) => void} [mouse] writes a mouse report
  * @property {(mods: number) => void} [mods] writes the report of the held modifiers
+ * @property {ScreenState} [screen] the state of the settings and of the calibration wizard when the page draws them (the clicker): the shell changes it and calls refresh
+ * @property {() => void} [refresh] the page redraws after a command
  * @property {((command: string, args: string[]) => string[] | null) | undefined} [extra] the commands of optional components that the page has; null when the command is not one of them
  */
 
 /** @typedef {{index: number, x: number, y: number, w: number, h: number, name: string}} Rect */
+/** @typedef {{settingsOn: boolean, tab: string, wizard: {active: boolean, step: number}}} ScreenState */
 /** @typedef {{name: string, usage: string, summary: string, text: string[], replies: string[], examples: string[]}} Help */
 
 const EFFECTS = ['none', 'nightrider', 'breath', 'rainbow', 'comet', 'sparkle', 'vu'];
@@ -80,7 +83,8 @@ export function createShell({ board, help, api, image }) {
   /** The modifiers of the modifier row that are armed for the next key (Calm Franken): the masks. @type {Set<number>} */
   const mods = new Set();
   /** The calibration wizard of the clicker (src/Presenter.cpp): a browser has no gyroscope, so every step is complete at once. */
-  const wizard = { active: false, step: 0 };
+  const ui = api.screen ?? { settingsOn: false, tab: 'bluetooth', wizard: { active: false, step: 0 } };
+  const wizard = ui.wizard;
   const WIZARD_STEPS = ['intro', 'table', 'hold', 'turnright', 'turnleft', 'tiltup', 'tiltdown', 'done'];
   const summary = () => Object.entries(settings).map(([k, v]) => `${k}=${v}`).join(' ');
   const flag = (/** @type {number} */ v) => (v ? 1 : 0);
@@ -238,8 +242,6 @@ export function createShell({ board, help, api, image }) {
 
   // The Bluetooth slots (ADR 0026 of the firmware): three slots, the browser is the host of slot 1; pairing and forgetting only change what the page says.
   const ble = { on: true, slot: 1, hosts: ['00:24:d6:e3:22:67', '-', '-'], pairing: false };
-  let settingsTab = 'bluetooth';
-  let settingsOn = false;
 
   /**
    * The ble command: slots, pairing, forgetting, on and off, as src/SerialCmd.cpp answers them.
@@ -294,11 +296,11 @@ export function createShell({ board, help, api, image }) {
    */
   function settingsCommand(a) {
     const tabs = presenter ? ['bluetooth', 'leds', 'screen', 'pointer'] : ['bluetooth', 'leds', 'screen'];
-    if (a.length === 0) return [`OK SETTINGS ${settingsOn ? 'on' : 'off'} tab=${settingsTab}`];
+    if (a.length === 0) return [`OK SETTINGS ${ui.settingsOn ? 'on' : 'off'} tab=${ui.tab}`];
     if (a.length !== 1 || a[0] === undefined) return ['ERR unknown'];
-    if (a[0] === 'on' || a[0] === 'off') { settingsOn = a[0] === 'on'; return [`OK SETTINGS ${a[0].toUpperCase()}`]; }
+    if (a[0] === 'on' || a[0] === 'off') { ui.settingsOn = a[0] === 'on'; if (!ui.settingsOn) wizard.active = false; return [`OK SETTINGS ${a[0].toUpperCase()}`]; }
     if (!tabs.includes(a[0])) return ['ERR settings'];
-    settingsTab = a[0]; settingsOn = true;
+    ui.tab = a[0]; ui.settingsOn = true;
     return ['OK SETTINGS ON'];
   }
 
@@ -308,6 +310,13 @@ export function createShell({ board, help, api, image }) {
    * @returns {string[]} the lines of the reply
    */
   function run(line) {
+    const reply = runLine(line);
+    api.refresh?.();
+    return reply;
+  }
+
+  /** @param {string} line @returns {string[]} */
+  function runLine(line) {
     const words = line.trim().split(/\s+/u).filter(Boolean);
     const [command, ...a] = words;
     if (command === undefined) return [];
@@ -417,7 +426,7 @@ export function createShell({ board, help, api, image }) {
         return n !== null && whole(a[1]) !== null && a.length === 2 ? [api.press(n, Number(a[1])) ? 'OK KEY' : 'ERR key'] : ['ERR unknown'];
       case 'swipe': {
         if (!['left', 'right'].includes(a[0] ?? '') || a.length > 2) return ['ERR unknown'];
-        if (!settingsOn) return ['ERR swipe'];
+        if (!ui.settingsOn) return ['ERR swipe'];
         if (wizard.active && board === 'C2') {                                           // in the wizard a swipe turns the page; the ends are deliberate taps
           if (a[0] === 'left' && wizard.step < WIZARD_STEPS.length - 2) wizard.step += 1;
           else if (a[0] === 'right' && wizard.step > 0) wizard.step -= 1;
@@ -460,7 +469,7 @@ export function createShell({ board, help, api, image }) {
       case 'calibrate': {
         if (board !== 'C2' || a.length > 1) return ['ERR unknown'];
         const [word] = a;
-        if (word === 'start') Object.assign(wizard, { active: true, step: 0 });
+        if (word === 'start') { Object.assign(wizard, { active: true, step: 0 }); ui.settingsOn = true; ui.tab = 'pointer'; }   // the page shows the wizard at once; on the board the screen follows a tap on Calibrate
         else if (word === 'next' || word === 'back') {
           if (!wizard.active) return ['ERR calibrate'];
           if (word === 'back') wizard.step = Math.max(0, wizard.step - 1);
