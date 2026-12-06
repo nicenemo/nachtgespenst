@@ -55,6 +55,7 @@
 <tr><td><a href="#cmd-layers"><code>layers</code></a></td><td><code>layers</code></td><td>List every page: its number, group and title.</td></tr>
 <tr><td><a href="#cmd-key"><code>key</code></a></td><td><code>key &lt;layer&gt; &lt;tile&gt;</code></td><td>Press a tile as if it was touched. It really types on the host!</td></tr>
 <tr><td><a href="#cmd-tap"><code>tap</code></a></td><td><code>tap &lt;x&gt; &lt;y&gt;</code></td><td>Touch the screen at x, y (a key page or the Locks page).</td></tr>
+<tr><td><a href="#cmd-swipe"><code>swipe</code></a></td><td><code>swipe &lt;left|right&gt; [&lt;x&gt;]</code></td><td>Swipe across the screen along y 120, 140 pixels, starting at x (settings only).</td></tr>
 <tr><td><a href="#cmd-tapok"><code>tapok</code></a></td><td><code>tapok &lt;x&gt; &lt;y&gt;</code></td><td>Say whether tap would accept the point; nothing is touched.</td></tr>
 <tr><td><a href="#cmd-down"><code>down</code></a></td><td><code>down &lt;x&gt; &lt;y&gt;</code></td><td>Hold a touch at x, y until up (Locks page or the header bar only).</td></tr>
 <tr><td><a href="#cmd-up"><code>up</code></a></td><td><code>up</code></td><td>Release the touch that down is holding.</td></tr>
@@ -159,6 +160,12 @@
 <p>The tile at that point is pressed, so the key really types on the host: grab the keyboard device of the board first if a test must not reach the desktop. Refused (ERR tap) when the point is on, or within 2 pixels of, a Power Down or Sleep tile (they power down or suspend the computer), and on the pages after the Locks page. Use tapok to ask without touching.</p>
 <p>Reply:</p><ul><li><code>OK TAP | ERR tap</code></li></ul>
 <pre>tap 160 120</pre>
+<h2 id="cmd-swipe">swipe</h2>
+<p><code>swipe &lt;left|right&gt; [&lt;x&gt;]</code></p>
+<p>Swipe across the screen along y 120, 140 pixels, starting at x (settings only).</p>
+<p>Only while the settings are open (nothing on a key page is touched, so nothing is typed on the host). In the calibration wizard a swipe to the left goes to the next page and a swipe to the right to the previous one, like the side buttons; the first page does not leave and the last does not save on a swipe. A swipe that starts on a button does not press it. The default start is x 250 for left and x 70 for right.</p>
+<p>Reply:</p><ul><li><code>OK SWIPE | ERR swipe</code></li></ul>
+<pre>swipe left</pre>
 <h2 id="cmd-tapok">tapok</h2>
 <p><code>tapok &lt;x&gt; &lt;y&gt;</code></p>
 <p>Say whether tap would accept the point; nothing is touched.</p>

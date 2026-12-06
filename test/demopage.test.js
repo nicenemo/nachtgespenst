@@ -176,7 +176,7 @@ test('every command of the manual answers on the page, as on the board', (t) => 
   const refused = [];
   for (const h of data.NG_SHELLHELP_FULL) {
     for (const example of h.examples) {
-      if (/^(tap|key|down) /u.test(example)) continue;     // these type on a host: they have their own tests
+      if (/^(tap|key|down|swipe) /u.test(example)) continue;     // these type on a host: they have their own tests
       const reply = run(example)[0] ?? '';
       if (presenterOnly.has(h.name)) assert.match(reply, /^ERR /u, example);
       else if (!reply.startsWith('OK')) refused.push(`${example} -> ${reply}`);

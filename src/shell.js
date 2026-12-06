@@ -415,6 +415,15 @@ export function createShell({ board, help, api, image }) {
         return [`OK LAYER ${api.page()}`];
       case 'key':
         return n !== null && whole(a[1]) !== null && a.length === 2 ? [api.press(n, Number(a[1])) ? 'OK KEY' : 'ERR key'] : ['ERR unknown'];
+      case 'swipe': {
+        if (!['left', 'right'].includes(a[0] ?? '') || a.length > 2) return ['ERR unknown'];
+        if (!settingsOn) return ['ERR swipe'];
+        if (wizard.active && board === 'C2') {                                           // in the wizard a swipe turns the page; the ends are deliberate taps
+          if (a[0] === 'left' && wizard.step < WIZARD_STEPS.length - 2) wizard.step += 1;
+          else if (a[0] === 'right' && wizard.step > 0) wizard.step -= 1;
+        }
+        return ['OK SWIPE'];
+      }
       case 'tap':
       case 'tapok':
       case 'down':
