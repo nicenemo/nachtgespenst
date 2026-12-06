@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The LEDs of the demo · Nachtgespenst</title>
+<meta name="description" content="What every LED on the keys of the demo means, explained with the LED page of the HID Usage Tables.">
+<link rel="canonical" href="https://hanskruse.eu/nachtgespenst/leds.html">
+<meta name="theme-color" content="#0b0e14" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f7fb" media="(prefers-color-scheme: light)">
+<!-- icons: the ICO for old browsers and tools, the SVG for modern ones, PNGs for iOS, Android and Windows tiles -->
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+<link rel="mask-icon" href="safari-pinned-tab.svg" color="#8ea2ff">
+<link rel="manifest" href="site.webmanifest">
+<meta name="msapplication-config" content="browserconfig.xml">
+<meta name="msapplication-TileColor" content="#0b0e14">
+<!-- link previews -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="The LEDs of the demo · Nachtgespenst">
+<meta property="og:description" content="What every LED on the keys of the demo means, explained with the LED page of the HID Usage Tables.">
+<meta property="og:url" content="https://hanskruse.eu/nachtgespenst/leds.html">
+<meta property="og:image" content="https://hanskruse.eu/nachtgespenst/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A ghost with its hands on its cheeks, screaming under a crescent moon">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css">
+<link rel="prev" href="demos.html">
+<link rel="next" href="camera.html">
+<link rel="index" href="index.html">
+<script src="menu.js" defer></script>
+</head>
+<body>
+<nav class="sitenav" aria-label="Site"><div class="wrap"><a class="brand" href="index.html"><img src="favicon.svg" width="28" height="28" alt="">Nachtgespenst</a><a class="key" href="device.html">Try it</a><a class="key" href="setup.html">Set-up</a><details class="menu"><summary aria-label="Menu"><span class="burger" aria-hidden="true"></span><span class="label">Menu</span></summary><div class="panel"><div class="col"><h2>Project</h2><ul><li><a href="index.html">Home</a></li><li><a href="device.html">Try it</a></li><li><a href="clicker.html">Clicker</a></li><li><a href="shell.html">Shell manual</a></li><li><a href="setup.html">Set it up</a></li><li><a href="story.html">The story</a></li><li><a href="repositories.html">Repositories</a></li></ul></div><div class="col"><h2>Demos</h2><ul><li><a href="demo.html">The demo</a></li><li><a href="demos.html" aria-current="page">About the demos</a></li><li><a href="lamps.html">LampArray bench</a></li><li><a href="camera.html">Camera tests</a></li></ul></div><div class="col"><h2>History</h2><ul><li><a href="interfaces.html">Two interfaces</a></li><li><a href="classic.html">The classic interface</a></li><li><a href="classic-work.html">Classic: Work and editing</a></li><li><a href="classic-function.html">Classic: Function keys</a></li><li><a href="classic-typing.html">Classic: Typing and layout</a></li><li><a href="classic-media.html">Classic: Media and applications</a></li></ul></div></div></details></div></nav>
+<header class="hero compact"><div class="wrap">
+<h1><img class="logo" src="favicon.svg" width="56" height="56" alt="">The LEDs of the demo</h1>
+<p class="tag">Every LED on the keys of the demo, explained with the LED page of the HID Usage Tables.</p>
+</div></header>
+<main class="wrap">
+<section id="leds">
+<p>The demo image shows a small LED in the top right corner of every key that has one: the locks, Shift, the media keys, the two system keys and the keys F13 to F24. This page says what each of them means, on the basis of the <b>HID Usage Tables 1.7, chapter 11, the LED page (0x08)</b> of the USB Implementers Forum. The names, numbers, types and sections are the specification's; the explanations are in our own words.</p>
+<h2>How an LED works in HID</h2>
+<ul>
+<li>An LED of the LED page is an <b>On/Off Control (OOC)</b>: the host sends a 1 to switch it on and a 0 to switch it off, in the output report of the keyboard, the same report that carries Caps Lock. The demo uses the usages 1 to 56 of the page, all of that type.</li>
+<li>The specification numbers the usages in hex (<code>0x01</code> is Num Lock). In the output report the number of the LED is the usage minus one: Num Lock is LED 0, Caps Lock LED 1, and High Cut Filter (<code>0x0B</code>) LED 10. A tile shows its LED lit when that bit is 1, and the LED bar lights the lamps beside the tile.</li>
+<li>The locks, Shift and the LEDs of the media keys, Power and Stand-by are set by the host, or by a small program on the host that reads the report. The keys F13 to F24 have no function of their own: with <b>Fn</b> on, a tap on one of them also switches its LED, through a marker in the reserved byte of the keyboard report; without Fn it is the plain function key. The icon or the letters on such a tile are the function of its LED.</li>
+<li>The normal images know only Num Lock, Caps Lock and Scroll Lock; everything below belongs to the demo.</li>
+</ul>
+<h2>The table</h2>
+<div class="tablewrap"><table>
+<thead><tr><th scope="col">Tile</th><th scope="col">LED</th><th scope="col">Usage</th><th scope="col">HUT name</th><th scope="col">Section</th><th scope="col">Colour</th><th scope="col">Meaning</th></tr></thead>
+<tbody>
+<tr><td>Num Lock (Num page)</td><td>0</td><td><code>0x01</code></td><td>Num Lock</td><td>11.1</td><td><code>#E0FFBF</code></td><td>Number Lock is on.</td></tr>
+<tr><td>Num Lock (Hard Locks page, latching)</td><td>0</td><td><code>0x01</code></td><td>Num Lock</td><td>11.1</td><td><code>#E0FFBF</code></td><td>Number Lock is on.</td></tr>
+<tr><td>Caps Lock</td><td>1</td><td><code>0x02</code></td><td>Caps Lock</td><td>11.1</td><td><code>#FFAA64</code></td><td>Capital letters are locked on.</td></tr>
+<tr><td>Caps Lock (Hard Locks page, latching)</td><td>1</td><td><code>0x02</code></td><td>Caps Lock</td><td>11.1</td><td><code>#FFAA64</code></td><td>Capital letters are locked on.</td></tr>
+<tr><td>Scroll Lock</td><td>2</td><td><code>0x03</code></td><td>Scroll Lock</td><td>11.1</td><td><code>#96D2FF</code></td><td>Scroll Lock is on.</td></tr>
+<tr><td>Scroll Lock (Hard Locks page, latching)</td><td>2</td><td><code>0x03</code></td><td>Scroll Lock</td><td>11.1</td><td><code>#96D2FF</code></td><td>Scroll Lock is on.</td></tr>
+<tr><td>Menu key (Compose)</td><td>3</td><td><code>0x04</code></td><td>Compose</td><td>11.1</td><td><code>#FFAAD7</code></td><td>The host is in composition mode (a key sequence builds one character).</td></tr>
+<tr><td>International 2 (Kana)</td><td>4</td><td><code>0x05</code></td><td>Kana</td><td>11.1</td><td><code>#A5FFE4</code></td><td>Kana input mode is on (Japanese keyboards).</td></tr>
+<tr><td>Left Shift</td><td>6</td><td><code>0x07</code></td><td>Shift</td><td>11.1</td><td><code>#FFFFFF</code></td><td>The Shift function is active.</td></tr>
+<tr><td>Right Shift</td><td>6</td><td><code>0x07</code></td><td>Shift</td><td>11.1</td><td><code>#FFFFFF</code></td><td>The Shift function is active.</td></tr>
+<tr><td>Mute</td><td>8</td><td><code>0x09</code></td><td>Mute</td><td>11.3</td><td><code>#FF9E9E</code></td><td>The audio output of an amplifier is shut off.</td></tr>
+<tr><td>Stop</td><td>50</td><td><code>0x33</code></td><td>Stop</td><td>11.4</td><td><code>#FFBE91</code></td><td>The transport mechanism of a device is disengaged.</td></tr>
+<tr><td>Rewind</td><td>51</td><td><code>0x34</code></td><td>Rewind</td><td>11.4</td><td><code>#A0B9FF</code></td><td>The transport mechanism is rewinding.</td></tr>
+<tr><td>Fast Forward</td><td>52</td><td><code>0x35</code></td><td>Fast Forward</td><td>11.4</td><td><code>#BEA0FF</code></td><td>The transport mechanism is in fast forward.</td></tr>
+<tr><td>Play/Pause</td><td>53</td><td><code>0x36</code></td><td>Play</td><td>11.4</td><td><code>#CEFFCE</code></td><td>The transport mechanism is playing (it may also be true while recording).</td></tr>
+<tr><td>Record</td><td>55</td><td><code>0x38</code></td><td>Record</td><td>11.4</td><td><code>#FFA2A2</code></td><td>Listed under the media transport indicators; the HUT gives no text of its own for it, so by its name: a recording is running.</td></tr>
+<tr><td>Power Down</td><td>5</td><td><code>0x06</code></td><td>Power</td><td>11.6</td><td><code>#FF9E9E</code></td><td>The device is powered. Here it is what the Power Down key stands for: the tile shows the LED while the host reports it.</td></tr>
+<tr><td>Sleep</td><td>38</td><td><code>0x27</code></td><td>Stand-by</td><td>11.6</td><td><code>#CDC3FF</code></td><td>The device is in standby. Here it is what the Sleep key stands for.</td></tr>
+<tr><td>F24</td><td>7</td><td><code>0x08</code></td><td>Do Not Disturb</td><td>11.2</td><td><code>#FFF08C</code></td><td>A telephone is not taking incoming calls.</td></tr>
+<tr><td>F23</td><td>10</td><td><code>0x0B</code></td><td>High Cut Filter</td><td>11.3</td><td><code>#FFCD96</code></td><td>The high cut filter is on (it takes the highest frequencies out).</td></tr>
+<tr><td>F22</td><td>11</td><td><code>0x0C</code></td><td>Low Cut Filter</td><td>11.3</td><td><code>#EBFFB3</code></td><td>The low cut filter is on (it takes the lowest frequencies out).</td></tr>
+<tr><td>F21</td><td>12</td><td><code>0x0D</code></td><td>Equalizer Enable</td><td>11.3</td><td><code>#C0FFD7</code></td><td>Tone shaping (the equalizer) is working.</td></tr>
+<tr><td>F20</td><td>13</td><td><code>0x0E</code></td><td>Sound Field On</td><td>11.3</td><td><code>#96F5F5</code></td><td>Digital sound processing (a sound field) is working.</td></tr>
+<tr><td>F19</td><td>16</td><td><code>0x11</code></td><td>Stereo</td><td>11.3</td><td><code>#AAE1FF</code></td><td>The signal that a tuner receives is in stereo.</td></tr>
+<tr><td>F18</td><td>17</td><td><code>0x12</code></td><td>Sampling Rate Detect</td><td>11.3</td><td><code>#AAAAFF</code></td><td>A digital audio signal has been detected.</td></tr>
+<tr><td>F17</td><td>18</td><td><code>0x13</code></td><td>Spinning</td><td>11.4</td><td><code>#D2AAFF</code></td><td>The disc has reached the speed that playback or reading needs.</td></tr>
+<tr><td>F16</td><td>19</td><td><code>0x14</code></td><td>CAV</td><td>11.3</td><td><code>#F0AAFF</code></td><td>The video disc in the player is recorded as Constant Angular Velocity: it turns at one fixed speed. The HUT names video disc media here; CD players use the other method.</td></tr>
+<tr><td>F15</td><td>20</td><td><code>0x15</code></td><td>CLV</td><td>11.3</td><td><code>#FFAAC8</code></td><td>The video disc is recorded as Constant Linear Velocity: the speed under the laser stays the same, so the disc turns slower towards the edge.</td></tr>
+<tr><td>F14</td><td>21</td><td><code>0x16</code></td><td>Recording Format Detect</td><td>11.4</td><td><code>#FFC3C3</code></td><td>A valid recording format has been detected on the media.</td></tr>
+<tr><td>F13</td><td>24</td><td><code>0x19</code></td><td>Message Waiting</td><td>11.2</td><td><code>#FFE1BE</code></td><td>An answering machine has recorded a message that nobody has heard yet.</td></tr>
+</tbody>
+</table></div>
+<p>The sections are those of the HUT 1.7: 11.1 Keyboard Indicators, 11.2 Telephony Indicators, 11.3 Consumer Indicators, 11.4 Media Transport Indicators and 11.6 General Device Indicators. Several of these LEDs belong to equipment that a macro pad is not: an amplifier, a video disc player, a telephone. That is why they are in the demo: they show that the whole LED page works, and a host can light any of them.</p>
+<h2>Notes</h2>
+<ul>
+<li><b>CAV and CLV</b> are the two ways a video disc is recorded: at a fixed turning speed (Constant Angular Velocity) or at a fixed speed under the laser (Constant Linear Velocity). The specification names them for video disc media, so they are not about CDs.</li>
+<li><b>Spinning</b> and <b>Recording Format Detect</b> are in the media transport section; Sampling Rate Detect, Stereo, CAV and CLV in the consumer section.</li>
+<li><b>Power</b> and <b>Stand-by</b> are general device indicators. On the pad they are the LEDs of the Power Down and Sleep keys of the System Control report. Those two keys really switch off or suspend the computer that the board is attached to.</li>
+<li>For <b>Record</b> the specification lists the usage under the media transport indicators but gives no text of its own; the meaning here follows its name.</li>
+<li>The usages beyond 56 (blink modes, colours, RGB channels, player indicators) are not used: the lamps of the LampArray do that work.</li>
+<li>The colours are light pastel tints, so that a lit LED stands out on the LED bar and is not taken for the colour of a layer; the tile draws the same hue vivid.</li>
+</ul>
+</section>
+<nav class="pager" aria-label="Previous and next page"><a class="prev" href="demos.html"><small>&larr; Previous</small><br>Demos</a><a class="next" href="camera.html"><small>Next &rarr;</small><br>Camera tests</a></nav>
+
+</main>
+<footer><div class="wrap">
+<p>MIT licence. Third-party components are listed in the <a href="https://github.com/nicenemo/nachtgespenst/blob/main/THIRD-PARTY-NOTICES.md">third-party notices</a>.</p>
+<p class="copyright">&copy; 2026 <a href="https://hanskruse.eu">Hans Kruse</a></p>
+</div></footer>
+</body>
+</html>

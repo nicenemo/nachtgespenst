@@ -51,7 +51,7 @@
 <tr><td><a href="#cmd-state"><code>state</code></a></td><td><code>state</code></td><td>The current page, the host lock LEDs, the last key, the connections.</td></tr>
 <tr><td><a href="#cmd-layer"><code>layer</code></a></td><td><code>layer &lt;n&gt;</code></td><td>Show page n (0 is the first key layer).</td></tr>
 <tr><td><a href="#cmd-group"><code>group</code></a></td><td><code>group &lt;apps|nav|num|media&gt; [long]</code></td><td>Press a layer button of the bar at the bottom: go to a layer, turn its level, or open its chooser.</td></tr>
-<tr><td><a href="#cmd-mods"><code>mods</code></a></td><td><code>mods &lt;ctrl|shift|alt|win|meh|hyper|off&gt;</code></td><td>Press a button of the modifier row: arm a modifier for the next key, lock it, or let go of all.</td></tr>
+<tr><td><a href="#cmd-mods"><code>mods</code></a></td><td><code>mods &lt;ctrl|shift|alt|win|meh|hyper|off&gt;</code></td><td>Press a button of the modifier row: arm a modifier for the next key, undo it, or undo all.</td></tr>
 <tr><td><a href="#cmd-layers"><code>layers</code></a></td><td><code>layers</code></td><td>List every page: its number, group and title.</td></tr>
 <tr><td><a href="#cmd-key"><code>key</code></a></td><td><code>key &lt;layer&gt; &lt;tile&gt;</code></td><td>Press a tile as if it was touched. It really types on the host!</td></tr>
 <tr><td><a href="#cmd-tap"><code>tap</code></a></td><td><code>tap &lt;x&gt; &lt;y&gt;</code></td><td>Touch the screen at x, y (a key page or the Locks page).</td></tr>
@@ -74,7 +74,7 @@
 <tr><td><a href="#cmd-bl"><code>bl</code></a></td><td><code>bl &lt;16..255|auto&gt;</code></td><td>Fixed backlight, or auto for the stored dim and off times.</td></tr>
 <tr><td><a href="#cmd-leds"><code>leds</code></a></td><td><code>leds [off|locks|on]</code></td><td>The LED bar: off (also cuts the 5 V rail of the base), only the host lock state, or the layer colours.</td></tr>
 <tr><td><a href="#cmd-ble"><code>ble</code></a></td><td><code>ble [slot &lt;n&gt;|pair [&lt;n&gt;|off]|forget [&lt;n&gt;|all]|on|off|log]</code></td><td>The three Bluetooth slots: show them, select one, pair a new host, forget a host, switch Bluetooth on or off.</td></tr>
-<tr><td><a href="#cmd-settings"><code>settings</code></a></td><td><code>settings [on|off|bluetooth|leds|screen|pointer]</code></td><td>The settings page: open it, close it or open it on a tab.</td></tr>
+<tr><td><a href="#cmd-settings"><code>settings</code></a></td><td><code>settings [on|off|bluetooth|leds|screen|pointer]</code></td><td>The settings: open them on their list, close them, or open the screen of a topic.</td></tr>
 <tr><td><a href="#cmd-fn"><code>fn</code></a></td><td><code>fn [on|off]</code></td><td>The Fn button of the bottom bar: arm or release the single shot (CoreS3).</td></tr>
 <tr><td><a href="#cmd-hostleds"><code>hostleds</code></a></td><td><code>hostleds &lt;mask&gt;</code></td><td>Show a LED state as if the host had sent it (a test and demo command).</td></tr>
 <tr><td><a href="#cmd-set"><code>set</code></a></td><td><code>set [&lt;key&gt; &lt;value&gt;]</code></td><td>Show or change the stored settings.</td></tr>
@@ -134,8 +134,8 @@
 <pre>group num</pre>
 <h2 id="cmd-mods">mods</h2>
 <p><code>mods &lt;ctrl|shift|alt|win|meh|hyper|off&gt;</code></p>
-<p>Press a button of the modifier row: arm a modifier for the next key, lock it, or let go of all.</p>
-<p>The first press holds the modifier for the next key tile (a single shot, which lets go after 5 s unused); a second press within 400 ms locks it; a press on a locked one releases it; off lets go of every modifier (a long press on the row does the same). Meh is Ctrl+Shift+Alt, Hyper adds Win. The held modifiers are part of the keyboard report at once, so the host sees them. Not on the clicker (its own command mod holds modifiers for the mouse).</p>
+<p>Press a button of the modifier row: arm a modifier for the next key, undo it, or undo all.</p>
+<p>The first press arms the modifier for the next key tile (a single shot, dropped after 5 s unused); nothing is sent until that key: it goes out in the same report as the key. A second press undoes it; off undoes every armed modifier (a long press on the row does the same). Meh is Ctrl+Shift+Alt, Hyper adds Win. Meh, Hyper and the single modifiers exclude each other: a press that is not allowed (the button is greyed) changes nothing. Not on the clicker (its own command mod holds modifiers for the mouse).</p>
 <p>Reply:</p><ul><li><code>OK MODS held=0x&lt;held&gt; (as held= of state) | ERR mods</code></li></ul>
 <pre>mods hyper</pre>
 <h2 id="cmd-layers">layers</h2>
@@ -176,7 +176,7 @@
 <h2 id="cmd-btn">btn</h2>
 <p><code>btn &lt;a|b|c&gt; &lt;down|up&gt;</code></p>
 <p>Press or release a button of the Core2 (A previous page, B Locks, C next page).</p>
-<p>down does what the button does and lights its indicator in the header; up puts the indicator out. state shows btn=&lt;bit mask&gt; while held. The CoreS3 has no buttons (ERR btn).</p>
+<p>down does what the button does; on the clicker A and C held together for 2 s open the settings (the second one does nothing on its own). state shows btn=&lt;bit mask&gt; while held. The CoreS3 has no buttons (ERR btn).</p>
 <p>Reply:</p><ul><li><code>OK BTN DOWN | OK BTN UP | ERR btn</code></li></ul>
 <pre>btn b down</pre>
 <h2 id="cmd-clicker">clicker</h2>
@@ -268,8 +268,8 @@
 <pre>ble pair 2</pre>
 <h2 id="cmd-settings">settings</h2>
 <p><code>settings [on|off|bluetooth|leds|screen|pointer]</code></p>
-<p>The settings page: open it, close it or open it on a tab.</p>
-<p>The page is opened by tapping the title of the bar as well (the bottom bar on the CoreS3, the top bar on the Core2) and closed by its Close tab or a page change. Tabs: bluetooth (the three slots with Pair and Forget, Bluetooth on or off, on the CoreS3 which link carries the keys), leds (the bar: off, locks or on, brightness, effect, idle time), screen (backlight, dim and off times, smooth lamp grid) and, on the Core2, pointer (speed, sleep time, flips of the air mouse). Forget asks once: a second tap within three seconds forgets. The buttons can be found with tiles and pressed with tap. Without an argument it shows whether the page is open and its tab.</p>
+<p>The settings: open them on their list, close them, or open the screen of a topic.</p>
+<p>On the pad they open from the Apps chooser (a long press on Apps, then Settings), on the clicker by holding A and C together for 2 s, or the mode tile for 2 s; the back arrow of the list or a page change closes them. First a list of the topics with their values, then one topic per screen: bluetooth (the three slots, each opening its own screen with Use, Pair again and Forget; Bluetooth on or off; on the CoreS3 which link carries the keys), leds (the bar: mode off, locks or on, brightness, effect, off after), screen (light, dim after, off after, smooth lamp grid) and, on the clicker, pointer (speed, sleep time, flips of the air mouse). A tap on a row opens its controls in place. Forget asks once: a second tap within three seconds forgets. The rows and buttons can be found with tiles and pressed with tap. Without an argument it shows whether the settings are open and the last topic.</p>
 <p>Reply:</p><ul><li><code>OK SETTINGS on tab=bluetooth | OK SETTINGS ON | OK SETTINGS OFF | ERR settings</code></li></ul>
 <pre>settings bluetooth</pre>
 <h2 id="cmd-fn">fn</h2>

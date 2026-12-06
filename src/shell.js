@@ -77,8 +77,8 @@ export function createShell({ board, help, api, image }) {
   let reason = 'poweron';
 
   const usb = presenter ? 0 : 1;
-  /** The modifiers of the modifier row that are held (Calm Franken): mask -> armed or locked. @type {Map<number, 'armed' | 'locked'>} */
-  const mods = new Map();
+  /** The modifiers of the modifier row that are armed for the next key (Calm Franken): the masks. @type {Set<number>} */
+  const mods = new Set();
   const summary = () => Object.entries(settings).map(([k, v]) => `${k}=${v}`).join(' ');
   const flag = (/** @type {number} */ v) => (v ? 1 : 0);
 
@@ -385,18 +385,20 @@ export function createShell({ board, help, api, image }) {
         api.go(first);
         return [`OK GROUP page=${api.page()} chooser=0`];
       }
-      case 'mods': {     // the modifier row: one-shot on the first press, locked on the second, released on the third; off lets go of all
+      case 'mods': {     // the modifier row: armed for the next key, a second press undoes it; Meh and Hyper exclude the others; off undoes all
         const masks = /** @type {Record<string, number>} */ ({ ctrl: 1, shift: 2, alt: 4, win: 8, meh: 7, hyper: 15 });
         const [which] = a;
         if (!which || a.length > 1 || (which !== 'off' && masks[which] === undefined) || !api.layout) return ['ERR mods'];
         if (which === 'off') mods.clear();
         else {
           const m = masks[which] ?? 0;
-          const state = mods.get(m);
-          if (state === 'locked') mods.delete(m); else mods.set(m, state === 'armed' ? 'locked' : 'armed');
+          const isChord = (/** @type {number} */ mask) => (mask & (mask - 1)) !== 0;
+          const chordArmed = [...mods].some(isChord);
+          if (mods.has(m)) mods.delete(m);                           // undone by a second press
+          else if (!chordArmed && !(isChord(m) && mods.size > 0)) mods.add(m);   // a chord needs nothing else armed; nothing is armed beside a chord
         }
         let held = 0;
-        for (const m of mods.keys()) held |= m;
+        for (const m of mods) held |= m;
         return [`OK MODS held=0x${held.toString(16)}`];
       }
       case 'usbsense':   // the CoreS3 only; a browser enumerates no USB device, so the record is empty

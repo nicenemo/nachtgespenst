@@ -47,6 +47,10 @@ code, pre { font: .9em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
 code { padding: 1px 5px; }
 pre { padding: 12px 14px; overflow-x: auto; max-width: 52rem; }
 table { border-collapse: collapse; width: 100%; max-width: 52rem; background: var(--panel); }
+
+/* a wide table (the LEDs of the demo) scrolls inside its own box on a narrow screen instead of widening the page */
+.tablewrap { overflow-x: auto; max-width: 100%; margin: 12px 0; }
+.tablewrap table { min-width: 46rem; max-width: none; }
 th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
 th { background: var(--code); }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
