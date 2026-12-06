@@ -81,7 +81,7 @@ export function createShell({ board, help, api, image }) {
   const mods = new Set();
   /** The calibration wizard of the clicker (src/Presenter.cpp): a browser has no gyroscope, so every step is complete at once. */
   const wizard = { active: false, step: 0 };
-  const WIZARD_STEPS = ['intro', 'orientation', 'still', 'turnright', 'tiltup', 'done'];
+  const WIZARD_STEPS = ['intro', 'orientation', 'still', 'turnright', 'turnleft', 'tiltup', 'tiltdown', 'done'];
   const summary = () => Object.entries(settings).map(([k, v]) => `${k}=${v}`).join(' ');
   const flag = (/** @type {number} */ v) => (v ? 1 : 0);
 
@@ -105,7 +105,7 @@ export function createShell({ board, help, api, image }) {
     return `OK STATE page=${api.page()}/${api.pages} title=${api.title()} caps=${mask & 1 ? 1 : 0} num=${mask & 2 ? 1 : 0} scroll=${mask & 4 ? 1 : 0} compose=0 kana=0 leds=0x${(api.ledMask ? api.ledMask() : BigInt((mask & 2 ? 1 : 0) | (mask & 1 ? 2 : 0) | (mask & 4 ? 4 : 0))).toString(16)} held=0x0 fn=${api.fn?.() ? 1 : 0} last=${last || '-'} presses=${presses} conn=1 usb=${usb} ble=1 touch=${flag(touching ? 1 : 0)} btn=0 ptr=${ptr} clicks=${pointer.clicks}`;
   }
 
-  const pointerStatus = () => `OK PRESENTER pointer=${api.pointerOn?.() ? pointer.state : 'off'} gain=${pointer.gain} idle=${pointer.idle.toFixed(1)} upright=${pointer.upright} flipx=${pointer.flipx} flipy=${pointer.flipy} reports=${pointer.reports} clicks=${pointer.clicks} scrolls=${pointer.scrolls} mods=${pointer.mods} ble=1`;
+  const pointerStatus = () => `OK PRESENTER pointer=${api.pointerOn?.() ? pointer.state : 'off'} gain=${pointer.gain} idle=${pointer.idle.toFixed(1)} upright=${pointer.upright} flipx=${pointer.flipx} flipy=${pointer.flipy} reports=${pointer.reports} clicks=${pointer.clicks} scrolls=${pointer.scrolls} mods=${pointer.mods} ble=1 laser=0`;
 
   /** @param {string[]} a @returns {string[]} */
   function set(a) {

@@ -87,7 +87,7 @@
 <tr><td>Blank</td><td>B (black screen, again to come back)</td><td></td></tr>
 <tr><td>End</td><td>Esc</td><td></td></tr>
 <tr><td>Pointer</td><td>switches the air mouse on and off</td><td>B</td></tr>
-<tr><td>Laser</td><td>Ctrl+L (the laser pointer of PowerPoint)</td><td></td></tr>
+<tr><td>Laser</td><td>a latch: holds Ctrl and the left mouse button for 30 s (the laser pointer of PowerPoint); tap again to switch it off</td><td></td></tr>
 <tr><td>Click</td><td>left mouse button</td><td></td></tr>
 </tbody>
 </table>
@@ -101,7 +101,7 @@
 <li>The speed, the idle time, an upright holding position and the direction of both axes can be tuned over the serial shell (see the <a href="shell.html">shell manual</a>).</li>
 </ul>
 <h2>Pairing</h2>
-<p>Hold the buttons A and C together for two seconds (or the mode tile for two seconds) to open the settings, open Bluetooth and a slot, tap Pair again, and pair the board from the computer's Bluetooth settings within a minute; at any other time the board refuses a new computer. It remembers up to three computers, one per slot, and advertises as <code>NG-C2-clicker-</code> followed by four characters that tell two boards apart. A computer that knew the Core2 before the slots came (2026-11-29) has to forget it and pair again.</p>
+<p>Hold the button B for two seconds (or the mode tile for two seconds) to open the settings, open Bluetooth and a slot, tap Pair again, and pair the board from the computer's Bluetooth settings within a minute; at any other time the board refuses a new computer. It remembers up to three computers, one per slot, and advertises as <code>NG-C2-clicker-</code> followed by four characters that tell two boards apart. A computer that knew the Core2 before the slots came (2026-11-29) has to forget it and pair again.</p>
 <h2>Tested</h2>
 <p>An automated test taps the tiles through the serial shell and reads the keys on the host: Next arrives as Page Down, Previous as Page Up and Blank as B, each as a press and a release; the air mouse is switched on and off through its tile and the page is rebuilt each time. The movement of the pointer itself is tested with a pretend rotation fed into the firmware.</p>
 <p>The firmware of the clicker is meant to be delivered on its own, on a shared library; see <a href="repositories.html">Repositories</a>.</p>

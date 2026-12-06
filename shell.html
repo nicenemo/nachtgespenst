@@ -178,20 +178,20 @@
 <h2 id="cmd-btn">btn</h2>
 <p><code>btn &lt;a|b|c&gt; &lt;down|up&gt;</code></p>
 <p>Press or release a button of the Core2 (A previous page, B Locks, C next page).</p>
-<p>down does what the button does; on the clicker A and C held together for 2 s open the settings (the second one does nothing on its own). state shows btn=&lt;bit mask&gt; while held. The CoreS3 has no buttons (ERR btn).</p>
+<p>down does what the button does; on the clicker B acts when it is released, and held for 2 s it opens the settings. state shows btn=&lt;bit mask&gt; while held. The CoreS3 has no buttons (ERR btn).</p>
 <p>Reply:</p><ul><li><code>OK BTN DOWN | OK BTN UP | ERR btn</code></li></ul>
 <pre>btn b down</pre>
 <h2 id="cmd-clicker">clicker</h2>
 <p><code>clicker &lt;prev|next|start|blank|end|laser&gt;</code></p>
 <p>Type the key of a presenter button (Core2 only). It really types on the host!</p>
-<p>prev is Page Up, next Page Down, start F5, blank B, end Esc and laser Ctrl+L: the keys of every presentation program and every third-party clicker. Needs a Bluetooth host.</p>
+<p>prev is Page Up, next Page Down, start F5, blank B and end Esc: the keys of every presentation program and every third-party clicker. laser is a latch, not a key: it holds Ctrl and the left mouse button (the laser pointer of PowerPoint) for 30 s while the pointer moves, or until the next laser; pointer shows laser=1 while it is on. Needs a Bluetooth host.</p>
 <p>Reply:</p><ul><li><code>OK CLICKER | ERR clicker</code></li></ul>
 <pre>clicker next</pre>
 <h2 id="cmd-pointer">pointer</h2>
 <p><code>pointer [on|off|toggle|click [left|right|middle]|scroll &lt;n&gt;|&lt;setting&gt; &lt;value&gt;|feed &lt;yaw&gt; &lt;pitch&gt;]</code></p>
 <p>The air mouse of the presenter (Core2 only): switch it, tune it, click.</p>
 <p>Without arguments it prints the state. The pointer is off until it is switched on. While on, it moves the mouse pointer of the host when the board is turned, and falls asleep by itself after a few seconds of holding still, until it is moved again. Settings: gain 1 to 100 (pixels per degree), idle 0.5 to 30 (seconds still before it sleeps), upright on|off (hold the board upright instead of flat), flipx on|off, flipy on|off. feed pretends the board turns at yaw and pitch degrees per second for 0.6 s (for tests). click presses a mouse button (left by default). scroll turns the vertical wheel n ticks (positive up, negative down).</p>
-<p>Reply:</p><ul><li><code>OK PRESENTER pointer=off|still|moving gain=.. idle=.. | OK POINTER SET | ERR pointer</code></li></ul>
+<p>Reply:</p><ul><li><code>OK PRESENTER pointer=off|still|moving gain=.. idle=.. laser=0|1 .. | OK POINTER SET | ERR pointer</code></li></ul>
 <pre>pointer on</pre>
 <h2 id="cmd-imu">imu</h2>
 <p><code>imu &lt;x&gt; &lt;y&gt; &lt;z&gt;</code></p>
@@ -208,7 +208,7 @@
 <h2 id="cmd-calibrate">calibrate</h2>
 <p><code>calibrate [start|next|back|cancel|reset]</code></p>
 <p>The pointer calibration wizard of the clicker: start it, go to the next or the previous step, leave it, or put the stored values back.</p>
-<p>The wizard is in the settings (Pointer, Calibrate) and leads through the steps one by one: how the clicker is held (flat or upright), hold still for three seconds (the zero point of the gyroscope), turn to the right (Flip X), tilt the nose up (Flip Y) and the summary. next goes on once the step is complete; on the summary it saves: the zero point goes to the stored settings and is used from the next start, together with upright and the two flips. cancel leaves without saving; reset sets the stored zero point to 0 and upright and the flips off. While the wizard runs the pointer sends nothing. Without an argument it shows the state: active, step (intro, orientation, still, turnright, tiltup, done), progress in percent, note (none, moved, turned), whether next and back work, what it has found (upright, flipx, flipy, bias, noise). The turns can be fed with imu and the direction of gravity with accel.</p>
+<p>The wizard is in the settings (Pointer, Calibrate) and leads through the steps one by one: how the clicker is held (flat or upright), hold still for three seconds (the zero point of the gyroscope), turn to the right and back to the left (Flip X), tilt the nose up and down (Flip Y) and the summary. A gesture only counts after the board has been calm for about half a second, and only when it is mostly about its own axis; if the two opposite gestures give the same sign, both are asked again and nothing is set. next goes on once the step is complete; on the summary it saves: the zero point goes to the stored settings and is used from the next start, together with upright and the two flips. cancel leaves without saving; reset sets the stored zero point to 0 and upright and the flips off. While the wizard runs the pointer sends nothing. Without an argument it shows the state: active, step (intro, orientation, still, turnright, turnleft, tiltup, tiltdown, done), progress in percent, note (none, moved, turned, wrongaxis, disagree), whether next and back work, what it has found (upright, flipx, flipy, bias, noise). The turns can be fed with imu and the direction of gravity with accel.</p>
 <p>Reply:</p><ul><li><code>OK CALIBRATE active=&lt;0|1&gt; step=&lt;step&gt; progress=&lt;0..100&gt; note=&lt;none|moved|turned&gt; next=&lt;0|1&gt; back=&lt;0|1&gt; upright=&lt;0|1&gt; flipx=&lt;0|1&gt; flipy=&lt;0|1&gt; bias=&lt;x&gt;,&lt;y&gt;,&lt;z&gt; noise=&lt;n&gt; | ERR calibrate</code></li></ul>
 <pre>calibrate start</pre>
 <h2 id="cmd-mod">mod</h2>
@@ -283,7 +283,7 @@
 <h2 id="cmd-settings">settings</h2>
 <p><code>settings [on|off|bluetooth|leds|screen|pointer]</code></p>
 <p>The settings: open them on their list, close them, or open the screen of a topic.</p>
-<p>On the pad they open from the Apps chooser (a long press on Apps, then Settings), on the clicker by holding A and C together for 2 s, or the mode tile for 2 s; the back arrow of the list or a page change closes them. First a list of the topics with their values, then one topic per screen: bluetooth (the three slots, each opening its own screen with Use, Pair again and Forget; Bluetooth on or off; on the CoreS3 which link carries the keys), leds (the bar: mode off, locks or on, brightness, effect, off after), screen (light, dim after, off after, smooth lamp grid) and, on the clicker, pointer (speed, sleep time, flips of the air mouse). A tap on a row opens its controls in place. Forget asks once: a second tap within three seconds forgets. The rows and buttons can be found with tiles and pressed with tap. Without an argument it shows whether the settings are open and the last topic.</p>
+<p>On the pad they open from the Apps chooser (a long press on Apps, then Settings), on the clicker by holding B for 2 s, or the mode tile for 2 s; the back arrow of the list or a page change closes them. First a list of the topics with their values, then one topic per screen: bluetooth (the three slots, each opening its own screen with Use, Pair again and Forget; Bluetooth on or off; on the CoreS3 which link carries the keys), leds (the bar: mode off, locks or on, brightness, effect, off after), screen (light, dim after, off after, smooth lamp grid) and, on the clicker, pointer (speed, sleep time, flips of the air mouse). A tap on a row opens its controls in place. Forget asks once: a second tap within three seconds forgets. The rows and buttons can be found with tiles and pressed with tap. Without an argument it shows whether the settings are open and the last topic.</p>
 <p>Reply:</p><ul><li><code>OK SETTINGS on tab=bluetooth | OK SETTINGS ON | OK SETTINGS OFF | ERR settings</code></li></ul>
 <pre>settings bluetooth</pre>
 <h2 id="cmd-fn">fn</h2>
