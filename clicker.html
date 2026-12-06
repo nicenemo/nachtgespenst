@@ -100,6 +100,16 @@
 <li>The gyroscope learns its own zero point while the board is held still.</li>
 <li>The speed, the idle time, an upright holding position and the direction of both axes can be tuned over the serial shell (see the <a href="shell.html">shell manual</a>).</li>
 </ul>
+<h2>Calibrate the pointer</h2>
+<p>Hold the mode tile for two seconds, open Pointer, then Calibrate. Five short steps, one picture each; the dots at the left show where you are, and the arrows at the sides go back and on. Nothing is stored until you press Save.</p>
+<div class="shots">
+<figure><img src="img/clicker/wizard-1-intro.png" width="320" height="240" alt="Take it in your hand. It takes one minute."><figcaption>Start</figcaption></figure>
+<figure><img src="img/clicker/wizard-2-hold.png" width="320" height="240" alt="Hold it like you use it. Keep it still."><figcaption>1. Hold it still: flat or upright, and the zero point of the gyroscope</figcaption></figure>
+<figure><img src="img/clicker/wizard-3-turn.png" width="320" height="240" alt="Turn it to the right (clockwise), then to the left (counter-clockwise)."><figcaption>2 and 3. Turn right, then left</figcaption></figure>
+<figure><img src="img/clicker/wizard-4-tilt.png" width="320" height="240" alt="Tilt it back, then forward."><figcaption>4 and 5. Tilt back, then forward</figcaption></figure>
+<figure><img src="img/clicker/wizard-5-done.png" width="320" height="240" alt="All steps done. Press Save to keep it."><figcaption>Save</figcaption></figure>
+</div>
+<p>A gesture only counts after the board was calm for half a second. If the two opposite gestures give the same direction the wizard asks again and changes nothing.</p>
 <h2>Pairing</h2>
 <p>Hold the button B for two seconds (or the mode tile for two seconds) to open the settings, open Bluetooth and a slot, tap Pair again, and pair the board from the computer's Bluetooth settings within a minute; at any other time the board refuses a new computer. It remembers up to three computers, one per slot, and advertises as <code>NG-C2-clicker-</code> followed by four characters that tell two boards apart. A computer that knew the Core2 before the slots came (2026-11-29) has to forget it and pair again.</p>
 <h2>Tested</h2>
