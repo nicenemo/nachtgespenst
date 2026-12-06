@@ -81,7 +81,7 @@ export function createShell({ board, help, api, image }) {
   const mods = new Set();
   /** The calibration wizard of the clicker (src/Presenter.cpp): a browser has no gyroscope, so every step is complete at once. */
   const wizard = { active: false, step: 0 };
-  const WIZARD_STEPS = ['intro', 'orientation', 'still', 'turnright', 'turnleft', 'tiltup', 'tiltdown', 'done'];
+  const WIZARD_STEPS = ['intro', 'still', 'turnright', 'turnleft', 'tiltup', 'tiltdown', 'done'];
   const summary = () => Object.entries(settings).map(([k, v]) => `${k}=${v}`).join(' ');
   const flag = (/** @type {number} */ v) => (v ? 1 : 0);
 
