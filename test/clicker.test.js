@@ -91,16 +91,11 @@ test('the settings and the calibration wizard: the arrows, a swipe, button A and
   assert.match(img.src, /clicker\.png/u);
 });
 
-test('holding the mode tile for two seconds opens the settings', async () => {
+test('the gear in the corner of the mode tile opens the settings with a tap', () => {
   const dom = new JSDOM(html);
-  const win = /** @type {any} */ (dom.window);
-  const demo = start({ document: dom.window.document, window: win });
+  const demo = start({ document: dom.window.document, window: /** @type {any} */ (dom.window) });
   assert.ok(demo);
-  const button = /** @type {HTMLElement} */ (dom.window.document.querySelector('[aria-label="Pointer mode"]'));
-  button.dispatchEvent(new win.MouseEvent('pointerdown', { bubbles: true }));
-  button.dispatchEvent(new win.MouseEvent('pointerup', { bubbles: true }));
-  assert.equal(demo.screen().settingsOn, false, 'a short press does not');
-  button.dispatchEvent(new win.MouseEvent('pointerdown', { bubbles: true }));
-  await new Promise((resolve) => { setTimeout(resolve, 2100); });
+  assert.equal(demo.screen().settingsOn, false);
+  /** @type {HTMLElement} */ (dom.window.document.querySelector('[aria-label^="Settings (on the board"]')).click();
   assert.equal(demo.screen().settingsOn, true);
 });

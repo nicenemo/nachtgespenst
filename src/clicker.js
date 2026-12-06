@@ -55,6 +55,7 @@ export const CLICK = {
  * @property {string} label
  * @property {[number, number, number, number]} rect
  * @property {() => void} act
+ * @property {boolean} [extra] a target of the page that the board has no tile for (the shell command tiles does not list it)
  */
 
 /** The steps of the calibration wizard, with the screenshot of each (src/Presenter.cpp). */
@@ -66,7 +67,7 @@ export const WIZARD = [
   { step: 'turnleft', image: 'wizard-4b-turn-left', note: 'Turn it to the left (counter-clockwise).' },
   { step: 'tiltup', image: 'wizard-5-tilt', note: 'Tilt it back: the top goes away from you.' },
   { step: 'tiltdown', image: 'wizard-5b-tilt-forward', note: 'Tilt it forward: the top comes towards you.' },
-  { step: 'done', image: 'wizard-6-done', note: 'Press Save to keep it.' },
+  { step: 'done', image: 'wizard-6-done', note: 'Press the disk (Save) to keep it.' },
 ];
 
 /** The tiles of the settings, as the shell command `tiles` reports them on the board. @type {Record<'list' | 'pointer', {image: string, tiles: [string, string, [number, number, number, number]][]}>} */
@@ -84,7 +85,6 @@ export const SETTINGS = {
 /** The two side buttons of the wizard (46 px wide, the full height). */
 const SIDE_BACK = /** @type {[number, number, number, number]} */ ([3, 23, 46, 214]);
 const SIDE_NEXT = /** @type {[number, number, number, number]} */ ([271, 23, 46, 214]);
-const HOLD_MS = 2000;
 const LASER_MS = 30000;
 const SWIPE_FRACTION = 0.15;
 const W = 320;
@@ -230,19 +230,12 @@ export function start(env) {
         },
       }));
     }
-    return PAGES[mode].map((tile) => ({ name: tile.name.replace(/ /gu, '_'), label: tile.name, rect: tile.rect, act: () => press(tile.action) }));
-  }
-
-  /** The tile of the mode switch gets a two-second hold for the settings, like the board. @param {HTMLElement} el */
-  function holdForSettings(el) {
-    /** @type {number | undefined} */
-    let timer;
-    const cancel = () => { if (timer !== undefined) { window.clearTimeout(timer); timer = undefined; } };
-    el.addEventListener('pointerdown', () => {
-      cancel();
-      timer = window.setTimeout(() => { timer = undefined; swiped = true; window.setTimeout(() => { swiped = false; }, 400); openSettings(); }, HOLD_MS);
-    });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach((type) => el.addEventListener(type, cancel));
+    const gear = /** @type {[number, number, number, number]} */ (mode === 'clicker' ? [84, 177, 22, 22] : [163, 117, 22, 22]);
+    return [
+      ...PAGES[mode].map((tile) => ({ name: tile.name.replace(/ /gu, '_'), label: tile.name, rect: tile.rect, act: () => press(tile.action) })),
+      // On the board a hold of two seconds on the mode tile (or on B) opens the settings; a hold does not work on a page, so the gear in the corner of the tile is a tap here
+      { name: 'Settings', label: 'Settings (on the board: hold the mode tile for two seconds)', rect: gear, act: openSettings, extra: true },
+    ];
   }
 
   function render() {
@@ -269,8 +262,6 @@ export function start(env) {
         target.act();
       });
       if (laserOn && target.name === 'Laser') button.classList.add('latched');
-      if (!ui.settingsOn && !ui.wizard.active && target.name === 'Pointer_mode') holdForSettings(button);
-      if (!ui.settingsOn && !ui.wizard.active && target.name === 'Clicker_mode') holdForSettings(button);
       screen.append(button);
       return button;
     });
@@ -295,7 +286,6 @@ export function start(env) {
 
   // The physical buttons under the screen do what the tile of the same name does on the current page.
   document.querySelectorAll('[data-button]').forEach((el) => {
-    if (el.getAttribute('data-button') === 'B') holdForSettings(/** @type {HTMLElement} */ (el));
     el.addEventListener('click', () => {
       if (swiped) return;
       const letter = el.getAttribute('data-button');
@@ -324,7 +314,7 @@ export function start(env) {
    * @returns {'ok' | 'none'}
    */
   function tapAt(x, y, touch) {
-    const tile = targets().find(({ rect: [rx, ry, rw, rh] }) => x >= rx && x < rx + rw && y >= ry && y < ry + rh);
+    const tile = targets().filter((t) => !t.extra).find(({ rect: [rx, ry, rw, rh] }) => x >= rx && x < rx + rw && y >= ry && y < ry + rh);
     if (!tile) return 'none';
     if (touch) tile.act();
     return 'ok';
@@ -362,7 +352,7 @@ export function start(env) {
         go: () => undefined,
         mask: () => 0,
         stats: () => ({ presses, last }),
-        rects: () => targets().map((t, index) => ({ index, x: t.rect[0], y: t.rect[1], w: t.rect[2], h: t.rect[3], name: t.name })),
+        rects: () => targets().filter((t) => !t.extra).map((t, index) => ({ index, x: t.rect[0], y: t.rect[1], w: t.rect[2], h: t.rect[3], name: t.name })),
         screen: ui,
         refresh: render,
         tap: tapAt,
