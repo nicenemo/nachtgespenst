@@ -4,7 +4,7 @@
 // the device would send into a log. Nothing is sent and nothing here simulates the firmware: the reports come from the keymap it is built from.
 import { attachShell } from './shellui.js';
 import { createShell } from './shell.js';
-import { LAMP_STATE_TITLES, DEMO_PROFILE, LOCK_NAMES, SCREEN_H, SCREEN_W, barColours, bytes, vivid, describe, hex, lockText, pageImage, parseColor, tileLamps, tileRects } from './keylog.js';
+import { BAR_H, BAR_ZONE, GROUP_NAMES, LAMP_STATE_TITLES, DEMO_PROFILE, LOCK_NAMES, MOD_BUTTONS, MOD_H, MOD_ZONE, SCREEN_H, SCREEN_W, barColours, bytes, canArm, cell, vivid, describe, groupPage, hasModRow, hex, lockText, pageImage, parseColor, tileLamps, tileRects } from './keylog.js';
 
 /**
  * @typedef {import('./keylog.js').Binding} Binding
@@ -32,19 +32,60 @@ const FLASH_MS = 160;
 const SWIPE_PX = 50;
 
 /**
- * The navigation of a board, for a page whose markup has none: on the CoreS3 the previous, Locks and next buttons of the bottom bar (the normal image has no
- * Fn), on the Core2 the buttons A, B and C under the screen.
+ * The click areas of the chrome of the screen (the layer bar, the modifier row, Fn) and the buttons outside it (A, B and C of the Core2; previous, Locks and
+ * next for the CoreS3, which has no buttons: the pages of the choosers are reached page by page here).
  * @param {Document} document
  * @param {HTMLElement} mock
  * @param {HTMLElement} screen
  * @param {import('./keylog.js').Profile} profile
  */
 function addNavigation(document, mock, screen, profile) {
+  /**
+   * @param {string} attribute the data attribute that names the button
+   * @param {string} value
+   * @param {string} label
+   * @param {number} y
+   * @param {number} h
+   * @returns {HTMLButtonElement}
+   */
+  const hit = (attribute, value, label, y, h) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hit';
+    b.setAttribute(attribute, value);
+    b.setAttribute('data-y', String(y));
+    b.setAttribute('data-h', String(h));
+    b.setAttribute('data-x', '0');
+    b.setAttribute('data-w', '0');
+    b.setAttribute('aria-label', label);
+    screen.appendChild(b);
+    return b;
+  };
+  // on the screen of both boards (Calm Franken): the layer bar at the bottom and, on Nav, Num, Sym and Fun, the modifier row above it
+  if (!screen.querySelector('[data-group]')) {
+    const names = { apps: 'Apps', nav: 'Navigation', num: 'Numbers and symbols', media: 'Media' };
+    GROUP_NAMES.forEach((name, i) => {
+      const c = cell(SCREEN_W, GROUP_NAMES.length, i);
+      const b = hit('data-group', name, names[name], SCREEN_H - 2 - BAR_H, BAR_H);
+      b.setAttribute('data-x', String(c.pos));
+      b.setAttribute('data-w', String(c.size));
+    });
+    for (const [mask, label] of MOD_BUTTONS) {
+      const b = hit('data-mod', String(mask), `${label}: armed for the next key, a second tap undoes it`, SCREEN_H - BAR_ZONE - MOD_ZONE, MOD_H);
+      b.hidden = true;
+    }
+    if (profile.keyLeds) {
+      const b = hit('data-act', 'fn', 'Fn: the next key with a LED switches that LED too', SCREEN_H - BAR_ZONE - MOD_ZONE, MOD_H);
+      b.setAttribute('aria-pressed', 'false');
+      b.hidden = true;
+    }
+  }
+  // outside the screen: the way to every page, as the serial command layer does it (the pages of the choosers are not on the screen of this demo)
+  if (mock.querySelector('.abc, .paging')) return;
+  const group = document.createElement('div');
+  group.setAttribute('role', 'group');
   if (profile.board === 'C2') {
-    if (mock.querySelector('.abc')) return;
-    const group = document.createElement('div');
     group.className = 'abc';
-    group.setAttribute('role', 'group');
     group.setAttribute('aria-label', 'The three buttons under the screen: A previous page, B the Locks page, C next page');
     for (const name of ['A', 'B', 'C']) {
       const b = document.createElement('button');
@@ -53,20 +94,19 @@ function addNavigation(document, mock, screen, profile) {
       b.textContent = name;
       group.appendChild(b);
     }
-    mock.appendChild(group);
-    return;
+  } else {
+    group.className = 'abc paging';
+    group.setAttribute('aria-label', 'Page by page: previous page, the Locks page, next page');
+    for (const [act, text, label] of /** @type {Array<[string, string, string]>} */ ([['prev', '\u2039', 'Previous page'], ['locks', 'Locks', 'Open or close the Locks page'], ['next', '\u203A', 'Next page']])) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-act', act);
+      b.setAttribute('aria-label', label);
+      b.textContent = text;
+      group.appendChild(b);
+    }
   }
-  if (mock.querySelector('[data-act="prev"]')) return;
-  const y = profile.bodyH;
-  for (const [act, x, label] of /** @type {Array<[string, number, string]>} */ ([['prev', 0, 'Previous page'], ['locks', 44, 'Open or close the Locks page'], ['next', 276, 'Next page']])) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'hit';
-    b.setAttribute('data-act', act);
-    for (const [k, v] of /** @type {Array<[string, number]>} */ ([['data-x', x], ['data-y', y], ['data-w', 44], ['data-h', 240 - y]])) b.setAttribute(k, String(v));
-    b.setAttribute('aria-label', label);
-    screen.appendChild(b);
-  }
+  mock.appendChild(group);
 }
 
 /**
@@ -261,12 +301,64 @@ export function start(env) {
   /** @type {number | undefined} */
   let fnTimer;
   const fnButton = /** @type {HTMLElement | null} */ (mock.querySelector('[data-act="fn"]'));
+  /** The modifiers of the modifier row that are armed for the next key tile (KeyLatch of include/HidReports.h): nothing is sent before that key. @type {Set<number>} */
+  const armedMods = new Set();
+  const modButtons = /** @type {HTMLElement[]} */ ([...mock.querySelectorAll('[data-mod]')]);
+  const groupButtons = /** @type {HTMLElement[]} */ ([...mock.querySelectorAll('[data-group]')]);
+
+  /**
+   * The modifiers go out with the next key tile and are done then, as in the firmware (a modifier key itself is not a key tile of this kind).
+   * @param {Binding} tile
+   * @returns {Binding} the tile with the armed modifiers added
+   */
+  function withArmedMods(tile) {
+    let extra = 0;
+    for (const armed of armedMods) extra |= armed;
+    const isKeyboardKey = tile[0] === 7 && !(tile[1] >= 0xE0 && tile[1] <= 0xE7);
+    if (extra === 0 || !isKeyboardKey) return tile;
+    armedMods.clear();
+    refreshChrome();
+    return [tile[0], tile[1], tile[2] | extra, tile[3], tile[4]];
+  }
+
+  /**
+   * The chrome follows the page: the modifier row only on Nav, Num, Sym and Fun, with an Fn button only where a key has a Fn function (the F keys); the
+   * buttons share the width like the tiles above them; armed ones are amber, the ones that Meh, Hyper or a single modifier exclude are greyed.
+   */
+  function refreshChrome() {
+    const layer = page < LOCKS ? keymap[page] : undefined;
+    const row = layer !== undefined && hasModRow(layer);
+    const withFn = row && fnButton !== null && (layer?.tiles ?? []).some((tile) => ledOfTile(tile)?.differs);
+    const count = MOD_BUTTONS.length + (withFn ? 1 : 0);
+    modButtons.forEach((el, i) => {
+      const bit = Number(el.getAttribute('data-mod'));
+      const c = cell(SCREEN_W, count, i);
+      el.setAttribute('data-x', String(c.pos));
+      el.setAttribute('data-w', String(c.size));
+      place(el);
+      el.hidden = !row;
+      const usable = canArm(armedMods, bit);
+      el.classList.toggle('armed', armedMods.has(bit));
+      el.classList.toggle('greyed', !usable);
+      /** @type {HTMLButtonElement} */ (el).disabled = !usable;
+      el.setAttribute('aria-pressed', String(armedMods.has(bit)));
+    });
+    if (fnButton) {
+      const c = cell(SCREEN_W, count, count - 1);
+      fnButton.setAttribute('data-x', String(c.pos));
+      fnButton.setAttribute('data-w', String(c.size));
+      place(fnButton);
+      fnButton.hidden = !withFn;
+    }
+    const here = layer?.group;
+    groupButtons.forEach((el) => { el.classList.toggle('current', el.getAttribute('data-group') === here); });
+  }
   /**
    * @param {boolean} on
    * @returns {boolean} false when this page has no key tiles to use it
    */
   function setFn(on) {
-    if (on && (!profile.keyLeds || page >= LOCKS)) return false;      // Fn is in the demo image only
+    if (on && (!profile.keyLeds || page >= LOCKS)) return false;      // Fn is in the demo image only (the board arms it on any key page; its button is only in the row of a page with F keys)
     fnArmed = on;
     fnButton?.classList.toggle('armed', on);
     fnButton?.setAttribute('aria-pressed', String(on));
@@ -387,22 +479,23 @@ export function start(env) {
         const tint = vivid(own.colour);       // vivid on the tile; the pastel tint is for the LED bar
         dot.style.background = tint;
         dot.style.boxShadow = `0 0 6px 1px ${tint}`;
-        dot.style.width = `${14 / rect.w * 100}%`;
-        dot.style.height = `${14 / rect.h * 100}%`;
-        dot.style.top = `${2 / rect.h * 100}%`;
-        dot.style.right = `${2 / rect.w * 100}%`;
+        dot.style.width = `${8 / rect.w * 100}%`;
+        dot.style.height = `${8 / rect.h * 100}%`;
+        dot.style.top = `${3 / rect.h * 100}%`;
+        dot.style.right = `${3 / rect.w * 100}%`;
         dot.hidden = !ledOn(own.led);
         button.append(dot);
         tileDots.push({ el: dot, led: own.led });
       }
       button.addEventListener('click', () => {
         flash(button);
-        log(description);
+        const sent = tile ? describe(withArmedMods(tile)) ?? description : description;
+        log(sent);
         const fn = takeFn();
         if (!description.blocked) pressedLed(tile, fn);
         const led = ledOfTile(tile);
         const marker = fn && led?.differs ? ` Fn was on: the report carries the marker ${led.led + 1} for the LED, so the host program switched it.` : '';
-        status.textContent = `Tile: ${description.text}. The report is in the log; nothing was sent.${led ? ` LED ${led.name} is ${ledOn(led.led) ? 'on' : 'off'}.` : ''}${marker}`;
+        status.textContent = `Tile: ${sent.text}. The report is in the log; nothing was sent.${led ? ` LED ${led.name} is ${ledOn(led.led) ? 'on' : 'off'}.` : ''}${marker}`;
       });
       screen.append(button);
       keyTiles.push(button);
@@ -433,6 +526,7 @@ export function start(env) {
         : `Page ${page + 1} of ${PAGES}: ${title}. The lamps are drawn by the PC: start a demo to see them.`;
     drawBar();
     buildTiles();
+    refreshChrome();
     pageListeners.forEach((listener) => listener(page));
     try {
       window.history.replaceState(null, '', `#${page}`);
@@ -464,6 +558,23 @@ export function start(env) {
   mock.querySelector('[data-act="next"]')?.addEventListener('click', next);
   mock.querySelector('[data-act="locks"]')?.addEventListener('click', title);
   fnButton?.addEventListener('click', () => { setFn(!fnArmed); });
+  modButtons.forEach((el) => {
+    el.addEventListener('click', () => {
+      const bit = Number(el.getAttribute('data-mod'));
+      if (!canArm(armedMods, bit)) return;
+      if (armedMods.has(bit)) armedMods.delete(bit);
+      else armedMods.add(bit);
+      refreshChrome();
+      const names = MOD_BUTTONS.filter(([m]) => armedMods.has(m)).map(([, name]) => name);
+      status.textContent = names.length ? `Armed for the next key: ${names.join(', ')}. Nothing is sent before that key; a second tap undoes it.` : 'No modifier is armed.';
+    });
+  });
+  groupButtons.forEach((el) => {
+    el.addEventListener('click', () => {
+      const target = groupPage(keymap, page, el.getAttribute('data-group') ?? '');
+      if (target >= 0) go(target);
+    });
+  });
   /** @type {Record<string, () => void>} */
   const buttonActions = { A: prev, B: title, C: next };
   mock.querySelectorAll('.abc [data-button]').forEach((el) => {
@@ -551,8 +662,9 @@ export function start(env) {
       return true;
     }
     const binding = keymap[layer]?.tiles[tile];
-    const d = binding ? describe(binding) : null;
-    if (!d || d.blocked) return false;
+    const probe = binding ? describe(binding) : null;
+    if (!binding || !probe || probe.blocked) return false;
+    const d = describe(withArmedMods(binding)) ?? probe;
     log(d);
     pressedLed(binding, takeFn());
     return true;

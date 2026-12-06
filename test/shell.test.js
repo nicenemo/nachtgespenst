@@ -42,7 +42,7 @@ test('the help covers the standard commands only', () => {
 test('S3: ping, info, help', () => {
   const { type } = page('device');
   assert.deepEqual(type('ping'), ['OK PONG']);
-  assert.match(type('info')[0] ?? '', /^OK INFO board=S3 name=NG-S3 fw=\S+ w=320 h=240 pages=31 locks=27 presenter=0 build=demo features=barlamps,lamps,disk,locks5,fnleds,telemetry$/u);
+  assert.match(type('info')[0] ?? '', /^OK INFO board=S3 name=NG-S3 fw=\S+ w=320 h=240 pages=20 locks=16 presenter=0 build=demo features=barlamps,lamps,disk,locks5,fnleds,telemetry$/u);
   assert.equal(type('help')[0], 'OK HELP');
   assert.match(type('help layer').join('\n'), /usage: layer <n>/u);
   assert.deepEqual(type('help nonsense'), ['ERR help unknown']);
@@ -54,27 +54,27 @@ test('S3: layer, state and tiles follow the page', () => {
   const { type, demo } = page('device');
   assert.deepEqual(type('layer 3'), ['OK LAYER 3']);
   assert.equal(demo.state().page, 3);
-  assert.match(type('state')[0] ?? '', /^OK STATE page=3\/31 title=.+ caps=0 num=0 scroll=0 .* presses=0 /u);
+  assert.match(type('state')[0] ?? '', /^OK STATE page=3\/20 title=.+ caps=0 num=0 scroll=0 .* presses=0 /u);
   const tiles = type('tiles');
   assert.match(tiles[0] ?? '', /^OK TILES page=3 count=\d+$/u);
   assert.equal(tiles.length, Number(/count=(\d+)/u.exec(tiles[0] ?? '')?.[1]) + 1);
-  assert.deepEqual(type('layer 30'), ['OK LAYER 30']);
-  assert.match(type('state')[0] ?? '', /page=30\/31 title=Lamps-bar /u);
-  assert.deepEqual(type('tiles'), ['OK TILES page=30 count=0']);
-  assert.deepEqual(type('layer 31'), ['ERR range']);
+  assert.deepEqual(type('layer 19'), ['OK LAYER 19']);
+  assert.match(type('state')[0] ?? '', /page=19\/20 title=Lamps-bar /u);
+  assert.deepEqual(type('tiles'), ['OK TILES page=19 count=0']);
+  assert.deepEqual(type('layer 20'), ['ERR range']);
   assert.deepEqual(type('layer x'), ['ERR unknown']);
 });
 
 test('S3: the Locks page, key and tap write reports and switch the locks', () => {
   const { type, demo, log } = page('device');
-  type('layer 27');
-  assert.deepEqual(type('key 27 2'), ['OK KEY']);          // Scroll Lock
+  type('layer 16');
+  assert.deepEqual(type('key 16 2'), ['OK KEY']);          // Scroll Lock
   assert.equal(demo.state().mask, 4);
   assert.match(type('state')[0] ?? '', /scroll=1 .* presses=1 /u);
   assert.ok(log.textContent?.includes('report 01'));
-  assert.deepEqual(type('tap 10 10'), ['OK TAP']);          // the Caps tile
+  assert.deepEqual(type('tap 10 30'), ['OK TAP']);          // the Caps tile (below the strip of 20 px)
   assert.equal(demo.state().mask, 5);
-  assert.deepEqual(type('tap 300 235'), ['ERR tap']);       // the bottom bar is not a tile
+  assert.deepEqual(type('tap 300 235'), ['ERR tap']);       // the layer bar is not a tile
 });
 
 test('S3: Power Down and Sleep are refused by key, tap and tapok', () => {
@@ -162,7 +162,7 @@ test('C2: mod toggles a sticky modifier', () => {
 
 test('C2: tiles, tap and the buttons', () => {
   const { type, demo, log } = page('clicker');
-  assert.match(type('tiles').join('\n'), /OK TILES page=0 count=6\nTILE 0 161 27 156 210 Next\nTILE 1 3 27 155 84 Previous/u);
+  assert.match(type('tiles').join('\n'), /OK TILES page=0 count=6\nTILE 0 161 23 156 214 Next\nTILE 1 3 23 155 85 Previous/u);
   assert.deepEqual(type('tap 240 130'), ['OK TAP']);       // Next
   assert.match(log.textContent ?? '', /Page Down/u);
   assert.deepEqual(type('tap 120 205'), ['OK TAP']);       // Pointer mode

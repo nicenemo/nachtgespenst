@@ -24,19 +24,19 @@ const PAGE_DOWN = /** @type {Binding} */ ([7, 0x4e, 0, 'PAGEDOWN', null]);
 /** The tiles of the clicker page and of the pointer page (src/Presenter.cpp; the rectangles are those of the shell command `tiles`). @type {Record<'clicker' | 'pointer', Tile[]>} */
 export const PAGES = {
   clicker: [
-    { name: 'Next', rect: [161, 27, 156, 210], action: PAGE_DOWN },
-    { name: 'Previous', rect: [3, 27, 155, 84], action: PAGE_UP },
-    { name: 'Start', rect: [3, 114, 76, 60], action: [7, 0x3e, 0, 'F5', null] },
-    { name: 'Blank', rect: [82, 114, 76, 60], action: [7, 0x05, 0, 'B', null] },
-    { name: 'End', rect: [3, 177, 76, 60], action: [7, 0x29, 0, 'ESCAPE', null] },
-    { name: 'Pointer mode', rect: [82, 177, 76, 60], action: 'mode' },
+    { name: 'Next', rect: [161, 23, 156, 214], action: PAGE_DOWN },
+    { name: 'Previous', rect: [3, 23, 155, 85], action: PAGE_UP },
+    { name: 'Start', rect: [3, 111, 76, 61], action: [7, 0x3e, 0, 'F5', null] },
+    { name: 'Blank', rect: [82, 111, 76, 61], action: [7, 0x05, 0, 'B', null] },
+    { name: 'End', rect: [3, 175, 76, 61], action: [7, 0x29, 0, 'ESCAPE', null] },
+    { name: 'Pointer mode', rect: [82, 175, 76, 61], action: 'mode' },
   ],
   pointer: [
-    { name: 'Click', rect: [3, 27, 186, 88], action: 'click' },
-    { name: 'Laser', rect: [192, 27, 125, 88], action: [7, 0x0f, 1, 'L', null] },
-    { name: 'Clicker mode', rect: [161, 118, 156, 54], action: 'mode' },
-    { name: 'Previous', rect: [3, 175, 155, 62], action: PAGE_UP },
-    { name: 'Next', rect: [161, 175, 156, 62], action: PAGE_DOWN },
+    { name: 'Click', rect: [3, 23, 155, 89], action: 'click' },
+    { name: 'Laser', rect: [161, 23, 156, 89], action: [7, 0x0f, 1, 'L', null] },
+    { name: 'Clicker mode', rect: [161, 115, 156, 55], action: 'mode' },
+    { name: 'Previous', rect: [3, 173, 155, 64], action: PAGE_UP },
+    { name: 'Next', rect: [161, 173, 156, 64], action: PAGE_DOWN },
   ],
 };
 

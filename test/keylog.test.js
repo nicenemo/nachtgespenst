@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { barColours, bytes, describe, modText, pageImage, pretty, tileLamps, tileRects } from '../src/keylog.js';
+import { LOCKS, barColours, bytes, describe, modText, pageImage, pretty, tileLamps, tileRects } from '../src/keylog.js';
 
 test('hex bytes', () => assert.equal(bytes([1, 255, 0]), '01 FF 00'));
 test('pretty names', () => {
@@ -26,7 +26,7 @@ test('tiles stay inside the screen and do not overlap', () => {
   const layer = { title: 't', rows: 3, cols: 4, color: '#112233', tiles: Array.from({ length: 12 }, () => /** @type {any} */ ([7, 4, 0, 'A', null])) };
   const rects = tileRects(layer);
   assert.equal(rects.length, 12);
-  for (const r of rects) assert.ok(r.x + r.w <= 320 && r.y + r.h <= 202);
+  for (const r of rects) assert.ok(r.x + r.w <= 320 && r.y + r.h <= 240 - 34);
   for (const a of rects) {for (const b of rects) {
     if (a !== b) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
   }}
@@ -34,14 +34,14 @@ test('tiles stay inside the screen and do not overlap', () => {
 test('LED bar follows the rule of the firmware', () => {
   const colours = [[255, 80, 0], [0, 220, 60], [40, 80, 255]];
   assert.deepEqual(barColours(3, 0, '#102030', colours)[7], [16, 32, 48]);
-  assert.deepEqual(barColours(27, 0, '#000000', colours).flat().filter(Boolean), []);
-  const caps = barColours(27, 1, '#000000', colours);
+  assert.deepEqual(barColours(LOCKS, 0, '#000000', colours).flat().filter(Boolean), []);
+  const caps = barColours(LOCKS, 1, '#000000', colours);
   assert.deepEqual([caps[0], caps[1], caps[2]], [[255, 80, 0], [255, 80, 0], [0, 0, 0]]);
-  assert.deepEqual(barColours(27, 5, '#000000', colours)[9], [255, 160, 255]);
+  assert.deepEqual(barColours(LOCKS, 5, '#000000', colours)[9], [255, 160, 255]);
 });
 test('page images', () => {
   assert.equal(pageImage(3, 0), 'img/lvgl/s3-03.png');
-  assert.equal(pageImage(27, 5), 'img/lvgl/s3-27-101.png');
+  assert.equal(pageImage(LOCKS, 5), `img/lvgl/s3-${LOCKS}-101.png`);
 });
 
 test('the lit LED of a tile lights the lamps beside its row (overlayTileLeds in src/ui.cpp)', () => {

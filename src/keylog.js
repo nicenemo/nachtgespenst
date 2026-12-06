@@ -12,6 +12,7 @@
  * @typedef {object} Layer
  * @property {string} title
  * @property {string} [group] the Calm Franken layer button it comes under: apps, nav, num, media or other (LAYER_GROUPS in include/Keymap.h)
+ * @property {number} [level] its place in the cycle of its layer button, 1, 2, 3; 0 for a page outside the cycle (the app pages, the demo's extra pages)
  * @property {number} rows
  * @property {number} cols
  * @property {string} color the colour of the LED bar on this page, as #RRGGBB
@@ -36,7 +37,14 @@ export const SCREEN_W = 320;
 export const SCREEN_H = 240;
 /** The grid of a key page: the same arithmetic as the page builder of the firmware (src/ui.cpp). */
 export const GAP = 3;
-export const BODY_H = 202;
+/** The bands of the screen (Calm Franken, src/ui.cpp): the strip on top, the layer bar at the bottom, the modifier row above it on Nav, Num, Sym and Fun. */
+export const STRIP_H = 20;
+export const BAR_H = 32;
+export const BAR_ZONE = BAR_H + 2;
+export const MOD_H = 32;
+export const MOD_ZONE = MOD_H + 3;
+/** The height of the body of a page without a modifier row: the Locks page, the Office page, the app pages, Media. */
+export const BODY_H = SCREEN_H - STRIP_H - BAR_ZONE;
 /** The index of the Locks page of the demo: pages 0 to 15 are its key layers (Calm Franken; keymap.js, a test checks the count). */
 export const LOCKS = 16;
 /** The pages of the demo: the 16 key layers, the Locks page and the three pages of the lamps (the Disk page, the lamp screen and the bar lamps). */
@@ -68,18 +76,18 @@ export function isLampPage(page) {
  * @property {number} locks the index of the Locks page
  * @property {string[]} lampPages the titles of the pages after the Locks page
  * @property {number} lockCount the lock tiles: 5 in the demo, 3 in the normal builds
- * @property {number} bodyY where the body of the screen starts: 0 below a top bar of 0 px (CoreS3), 24 below the top bar of the Core2
- * @property {number} bodyH the height of the body
+ * @property {number} bodyY where the body of the screen starts: below the strip, on both boards
+ * @property {number} bodyH the height of the body of a page without a modifier row
  * @property {string} img the screenshots: <img>-NN.png per key page, <img>-<locks>-CNS.png per state of the locks
  * @property {boolean} keyLeds whether the tiles of keys other than the locks show a LED, and the bottom bar has Fn
  */
 
 /** @type {Profile} the demo image of the CoreS3: everything */
-export const DEMO_PROFILE = { id: 'demo', board: 'S3', boardName: 'CoreS3', pages: PAGES, locks: LOCKS, lampPages: LAMP_PAGES, lockCount: 5, bodyY: 0, bodyH: BODY_H, img: 'img/lvgl/s3', keyLeds: true };
+export const DEMO_PROFILE = { id: 'demo', board: 'S3', boardName: 'CoreS3', pages: PAGES, locks: LOCKS, lampPages: LAMP_PAGES, lockCount: 5, bodyY: STRIP_H, bodyH: BODY_H, img: 'img/lvgl/s3', keyLeds: true };
 /** @type {Profile} the normal macropad on the CoreS3 */
-export const S3_PAD_PROFILE = { id: 's3-pad', board: 'S3', boardName: 'CoreS3', pages: PAD_LOCKS + 1, locks: PAD_LOCKS, lampPages: [], lockCount: 3, bodyY: 0, bodyH: BODY_H, img: 'img/pad/s3', keyLeds: false };
+export const S3_PAD_PROFILE = { id: 's3-pad', board: 'S3', boardName: 'CoreS3', pages: PAD_LOCKS + 1, locks: PAD_LOCKS, lampPages: [], lockCount: 3, bodyY: STRIP_H, bodyH: BODY_H, img: 'img/pad/s3', keyLeds: false };
 /** @type {Profile} the normal macropad on the Core2: the bar on top, the buttons A, B and C under the screen */
-export const C2_PAD_PROFILE = { id: 'c2-pad', board: 'C2', boardName: 'Core2', pages: PAD_LOCKS + 1, locks: PAD_LOCKS, lampPages: [], lockCount: 3, bodyY: 24, bodyH: 216, img: 'img/pad/c2', keyLeds: false };
+export const C2_PAD_PROFILE = { id: 'c2-pad', board: 'C2', boardName: 'Core2', pages: PAD_LOCKS + 1, locks: PAD_LOCKS, lampPages: [], lockCount: 3, bodyY: STRIP_H, bodyH: BODY_H, img: 'img/pad/c2', keyLeds: false };
 export const LOCK_NAMES = ['Caps', 'Num', 'Scroll'];
 
 const MODIFIERS = /** @type {const} */ ([[1, 'Ctrl'], [2, 'Shift'], [4, 'Alt'], [8, 'Win'], [16, 'RCtrl'], [32, 'RShift'], [64, 'RAlt'], [128, 'RWin']]);
@@ -197,21 +205,91 @@ export function describe(binding) {
 }
 
 /**
+ * Whether a key page has the modifier row above the layer bar: the pages of the Nav and the Num button (Nav, Num, Sym, Fun).
+ * @param {Layer} layer
+ * @returns {boolean}
+ */
+export function hasModRow(layer) {
+  return layer.group === 'nav' || layer.group === 'num';
+}
+
+/**
+ * Where cell i of n cells goes in a span: n cells and n + 1 gaps share `total` pixels; the pixels that the division leaves are given, one each, to the last
+ * cells (cellPos and cellSize of include/TileGeometry.h). The tiles, the modifier row and the layer bar are split in the same way, so that their edges line up.
+ * @param {number} total
+ * @param {number} n
+ * @param {number} i
+ * @returns {{pos: number, size: number}}
+ */
+export function cell(total, n, i) {
+  const base = Math.floor((total - (n + 1) * GAP) / n);
+  const left = total - (n + 1) * GAP - n * base;
+  const extra = i - (n - left);
+  return { pos: GAP + i * (base + GAP) + (extra > 0 ? extra : 0), size: base + (i >= n - left ? 1 : 0) };
+}
+
+/**
+ * The body of a key page: below the strip, above the modifier row where there is one, else above the layer bar.
+ * @param {Layer} layer
+ * @returns {{y: number, h: number}}
+ */
+export function bodyOf(layer) {
+  return { y: STRIP_H, h: SCREEN_H - STRIP_H - BAR_ZONE - (hasModRow(layer) ? MOD_ZONE : 0) };
+}
+
+/**
  * The click areas of the non-empty tiles of a key page, from the grid arithmetic of the firmware.
  * @param {Layer} layer
- * @param {Profile} [profile] the image (the Core2 has its body lower and taller than the CoreS3)
+ * @param {Profile} [_profile] the image; both boards draw the same bands now, so it no longer changes the answer
  * @returns {TileRect[]}
  */
-export function tileRects(layer, profile = DEMO_PROFILE) {
-  const w = Math.floor((SCREEN_W - (layer.cols + 1) * GAP) / layer.cols);
-  const h = Math.floor((profile.bodyH - (layer.rows + 1) * GAP) / layer.rows);
+export function tileRects(layer, _profile = DEMO_PROFILE) {
+  const body = bodyOf(layer);
   /** @type {TileRect[]} */
   const rects = [];
   layer.tiles.forEach((tile, index) => {
     if (tile[0] === 0) return;     // an empty tile
-    rects.push({ index, x: GAP + (index % layer.cols) * (w + GAP), y: profile.bodyY + GAP + Math.floor(index / layer.cols) * (h + GAP), w, h });
+    const col = cell(SCREEN_W, layer.cols, index % layer.cols);
+    const row = cell(body.h, layer.rows, Math.floor(index / layer.cols));
+    rects.push({ index, x: col.pos, y: body.y + row.pos, w: col.size, h: row.size });
   });
   return rects;
+}
+
+/** The four layer buttons of the bar, left to right (Calm Franken). */
+export const GROUP_NAMES = /** @type {const} */ (['apps', 'nav', 'num', 'media']);
+/** The buttons of the modifier row: the mask each one arms and its name; Meh and Hyper are masks of several bits. */
+export const MOD_BUTTONS = /** @type {const} */ ([[1, 'Ctrl'], [2, 'Shift'], [4, 'Alt'], [8, 'Win'], [7, 'Meh'], [15, 'Hyper']]);
+
+/**
+ * Where a layer button goes (ui_group in src/ui.cpp): from another group to the first level of its group (the Office page for Apps); a second tap on the
+ * active button turns the level of the group (Num, Sym, Fun; Media, Launch; Office, then the Apps pages).
+ * @param {Layer[]} keymap
+ * @param {number} page the page that is shown (a page after the key layers belongs to no group)
+ * @param {string} name apps, nav, num or media
+ * @returns {number} the page to go to, or -1 when the group has no page
+ */
+export function groupPage(keymap, page, name) {
+  const levels = keymap.map((layer, index) => ({ layer, index })).filter((entry) => entry.layer.group === name && (entry.layer.level ?? 0) > 0).sort((a, b) => (a.layer.level ?? 0) - (b.layer.level ?? 0));
+  if (levels.length === 0) return -1;
+  const here = levels.findIndex((entry) => entry.index === page);
+  const first = levels[0];
+  return here < 0 || levels.length === 1 ? first?.index ?? -1 : levels[(here + 1) % levels.length]?.index ?? -1;
+}
+
+/**
+ * Whether a tap on a modifier button does something now (KeyLatch::canArm of include/HidReports.h): it undoes an armed one or arms a free one; a chord (Meh,
+ * Hyper) only when nothing else is armed, a single modifier only when no chord is.
+ * @param {Iterable<number>} armed the masks that are armed
+ * @param {number} mask
+ * @returns {boolean}
+ */
+export function canArm(armed, mask) {
+  const list = [...armed];
+  if (list.includes(mask)) return true;
+  const isChord = (/** @type {number} */ m) => (m & (m - 1)) !== 0;
+  if (list.some(isChord)) return false;
+  return !(isChord(mask) && list.length > 0);
 }
 
 /**

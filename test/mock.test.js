@@ -89,19 +89,80 @@ test('a key with a LED: the tile shows it, a press switches it and the LED bar l
   assert.equal(demo.leds(), 0n);
 });
 
-test('a Shift is a single shot: the next key that is not a modifier switches its LED off', () => {
+/** The demo on its own page, as the first tests start it. @returns {{document: Document, demo: NonNullable<ReturnType<typeof start>>}} */
+function startDemo() {
   const dom = new JSDOM(device, { url: 'http://localhost/demo.html' });
   const { document } = dom.window;
   const demo = start({ document, window: /** @type {any} */ (dom.window), keymap: data.NG_KEYMAP, lockKeys: data.NG_LOCKKEYS, ledMap: data.NG_LEDS, lockColors: [[255, 80, 0], [0, 220, 60], [40, 80, 255]] });
   assert.ok(demo);
-  demo.go(pageOf('Modifiers'));                                   // Modifiers: L Shift L Ctrl L Alt / R Shift ...
-  /** @type {HTMLElement} */ (document.querySelectorAll('.ktile')[0]).click();
-  assert.equal(demo.leds(), 1n << 6n, 'the Shift LED is usage 7: bit 6');
-  /** @type {HTMLElement} */ (document.querySelectorAll('.ktile')[1]).click();
-  assert.equal(demo.leds(), 1n << 6n, 'a Ctrl is a modifier: Shift stays');
-  demo.go(0);
-  /** @type {HTMLElement} */ (document.querySelectorAll('.ktile')[0]).click();
-  assert.equal(demo.leds(), 0n, 'a key tile used the single shot');
+  return { document, demo };
+}
+
+test('the layer bar: a tap goes to the first level of a group, a second tap turns its levels', () => {
+  const { document, demo } = startDemo();
+  const click = (/** @type {string} */ group) => /** @type {HTMLElement} */ (document.querySelector(`[data-group=${group}]`)).click();
+  click('nav');
+  assert.equal(demo.state().page, pageOf('Nav'));
+  click('num');
+  assert.equal(demo.state().page, pageOf('Num'));
+  click('num');
+  assert.equal(demo.state().page, pageOf('Sym'), 'a second tap on the active button: the next level');
+  click('num');
+  assert.equal(demo.state().page, pageOf('Fun'));
+  click('num');
+  assert.equal(demo.state().page, pageOf('Num'), 'and round again');
+  click('apps');
+  assert.equal(demo.state().page, 0, 'Apps: the Office page, the home of the pad');
+  assert.equal(document.querySelectorAll('[data-group]').length, 4);
+});
+
+test('the modifier row is on Nav, Num, Sym and Fun only; a tap arms a modifier for the next key and a second tap undoes it', () => {
+  const { document, demo } = startDemo();
+  const mod = (/** @type {number} */ mask) => /** @type {HTMLButtonElement} */ (document.querySelector(`[data-mod="${mask}"]`));
+  demo.go(0);                                                      // Office: no modifier row
+  assert.ok(mod(2).hidden);
+  demo.go(pageOf('Nav'));
+  assert.equal(mod(2).hidden, false);
+  mod(2).click();                                                  // Shift
+  assert.ok(mod(2).classList.contains('armed'));
+  assert.equal(document.querySelectorAll('#keylog .kl').length, 0, 'nothing is sent by arming it');
+  mod(2).click();
+  assert.equal(mod(2).classList.contains('armed'), false, 'a second tap undoes it, quickly or slowly');
+  mod(2).click();
+  /** @type {HTMLElement} */ (document.querySelectorAll('.ktile')[0]).click();      // the Esc tile of Nav
+  assert.match(document.getElementById('keylog')?.textContent ?? '', /Shift\+/u, 'the next key tile goes out with the armed modifier');
+  assert.equal(mod(2).classList.contains('armed'), false, 'and the single shot is done');
+});
+
+test('Meh and Hyper exclude the other modifiers and each other, in both directions', () => {
+  const { document, demo } = startDemo();
+  demo.go(pageOf('Num'));
+  const mod = (/** @type {number} */ mask) => /** @type {HTMLButtonElement} */ (document.querySelector(`[data-mod="${mask}"]`));
+  mod(15).click();                                                 // Hyper
+  for (const other of [1, 2, 4, 8, 7]) {
+    assert.ok(mod(other).classList.contains('greyed'), `${other} is greyed while Hyper is armed`);
+    assert.ok(mod(other).disabled);
+  }
+  mod(15).click();                                                 // undone: everything usable again
+  for (const m of [1, 2, 4, 8, 7, 15]) assert.equal(mod(m).classList.contains('greyed'), false);
+  mod(1).click();                                                  // Ctrl: Meh and Hyper are greyed, the other single modifiers are not
+  assert.ok(mod(7).classList.contains('greyed'));
+  assert.ok(mod(15).classList.contains('greyed'));
+  assert.equal(mod(2).classList.contains('greyed'), false);
+});
+
+test('the Fn button is in the row only on a page that has keys with a Fn function', () => {
+  const { document, demo } = startDemo();
+  const fn = /** @type {HTMLElement} */ (document.querySelector('[data-act=fn]'));
+  demo.go(pageOf('Nav'));
+  assert.ok(fn.hidden, 'no F keys on Nav: the six modifiers take the width');
+  demo.go(pageOf('Fun'));
+  assert.equal(fn.hidden, false);
+  const widths = [...document.querySelectorAll('[data-mod]')].map((el) => Number(el.getAttribute('data-w')));
+  assert.ok(widths.every((w) => w >= 40 && w <= 47), 'seven buttons of 40 to 47 px on Fun');
+  demo.go(pageOf('Num'));
+  const six = [...document.querySelectorAll('[data-mod]')].map((el) => Number(el.getAttribute('data-w')));
+  assert.ok(six.every((w) => w >= 49 && w <= 52), `six buttons of 49 to 52 px: ${six.join(' ')}`);
 });
 
 test('the Fn button arms a single shot: an F key then switches its LED, and the button lets go', () => {

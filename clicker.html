@@ -77,7 +77,7 @@
 <noscript><p class="notice">This page needs JavaScript. Without it you see the clicker page only.</p></noscript>
 <figure class="photo"><img src="img/core2-photo.jpg" width="900" height="810" alt="The Core2 in its orange case on a desk, showing the clicker page: Previous, Next, Start, Blank, End and Pointer mode, with the BLE indicator and the buttons A, B and C."><figcaption>The real Core2 with the clicker page.</figcaption></figure>
 <h2>The page</h2>
-<p>The header shows the title, whether a host is connected (<code>BLE</code> or <code>no BLE</code>) and three indicators A, B and C that light up while the physical buttons are held. A tile you hold turns amber.</p>
+<p>The strip at the top shows the three Bluetooth slots (the selected one is lit while its computer is connected, and has a ring while the computer is gone) and the title: Clicker, Pointer or Settings. The tiles are icons only: a key is peach, the switch between the two modes is lavender, and the tile of the pointer turns amber while the pointer moves. A tile you hold turns amber.</p>
 <table>
 <thead><tr><th scope="col">Tile</th><th scope="col">Key it types</th><th scope="col">Button</th></tr></thead>
 <tbody>
@@ -101,7 +101,7 @@
 <li>The speed, the idle time, an upright holding position and the direction of both axes can be tuned over the serial shell (see the <a href="shell.html">shell manual</a>).</li>
 </ul>
 <h2>Pairing</h2>
-<p>Tap the title at the top of the screen to open the settings, tap Pair on a free slot of the Bluetooth tab, and pair the board from the computer's Bluetooth settings within a minute; at any other time the board refuses a new computer. It remembers up to three computers, one per slot, and advertises as <code>NG-C2-clicker-</code> followed by four characters that tell two boards apart. A computer that knew the Core2 before the slots came (2026-11-29) has to forget it and pair again.</p>
+<p>Hold the buttons A and C together for two seconds (or the mode tile for two seconds) to open the settings, open Bluetooth and a slot, tap Pair again, and pair the board from the computer's Bluetooth settings within a minute; at any other time the board refuses a new computer. It remembers up to three computers, one per slot, and advertises as <code>NG-C2-clicker-</code> followed by four characters that tell two boards apart. A computer that knew the Core2 before the slots came (2026-11-29) has to forget it and pair again.</p>
 <h2>Tested</h2>
 <p>An automated test taps the tiles through the serial shell and reads the keys on the host: Next arrives as Page Down, Previous as Page Up and Blank as B, each as a press and a release; the air mouse is switched on and off through its tile and the page is rebuilt each time. The movement of the pointer itself is tested with a pretend rotation fed into the firmware.</p>
 <p>The firmware of the clicker is meant to be delivered on its own, on a shared library; see <a href="repositories.html">Repositories</a>.</p>
