@@ -538,6 +538,7 @@ export function start(env) {
 
   /** @param {number} p */
   function go(p) {
+    closeChooser();
     page = (p + PAGES) % PAGES;
     setFn(false);
     render();
@@ -575,6 +576,56 @@ export function start(env) {
       if (target >= 0) go(target);
     });
   });
+  // The choosers: on the board a long press on a layer button lists the other pages of its group (Apps: Maven Tools, MS Teams, ... and Locks). A long press does not
+  // work on a web page, so a small button at the corner of the layer button opens the same list.
+  /** @type {HTMLElement | undefined} */
+  let chooser;
+  const closeChooser = () => { chooser?.remove(); chooser = undefined; };
+  const screenEl = /** @type {HTMLElement | null} */ (mock.querySelector('.screen'));
+  const groupLabels = /** @type {Record<string, string>} */ ({ apps: 'Apps', nav: 'Navigation', num: 'Numbers and symbols', media: 'Media' });
+  if (screenEl) {
+    GROUP_NAMES.forEach((name, i) => {
+      const entries = keymap.map((l, index) => ({ title: l.title, index, group: l.group, level: l.level ?? 0 })).filter((e) => e.group === name && e.level === 0);
+      if (name === 'apps') entries.push({ title: 'Locks', index: LOCKS, group: name, level: 0 });
+      if (entries.length === 0) return;
+      const c = cell(SCREEN_W, GROUP_NAMES.length, i);
+      const opener = document.createElement('button');
+      opener.type = 'button';
+      opener.className = 'hit chooser-open';
+      opener.textContent = '\u22EF';
+      opener.setAttribute('aria-label', `${groupLabels[name] ?? name} chooser: the other pages of the group (on the board a long press on the layer button)`);
+      opener.setAttribute('aria-expanded', 'false');
+      opener.style.left = `${(c.pos + c.size - 26) / SCREEN_W * 100}%`;
+      opener.style.top = `${(SCREEN_H - 2 - BAR_H) / SCREEN_H * 100}%`;
+      opener.style.width = `${24 / SCREEN_W * 100}%`;
+      opener.style.height = `${BAR_H / SCREEN_H * 100}%`;
+      opener.addEventListener('click', () => {
+        const open = chooser?.getAttribute('data-for') === name;
+        closeChooser();
+        document.querySelectorAll('.chooser-open').forEach((el) => el.setAttribute('aria-expanded', 'false'));
+        if (open) return;
+        opener.setAttribute('aria-expanded', 'true');
+        chooser = document.createElement('div');
+        chooser.className = 'chooser';
+        chooser.setAttribute('role', 'menu');
+        chooser.setAttribute('data-for', name);
+        chooser.setAttribute('aria-label', `${groupLabels[name] ?? name} pages`);
+        chooser.style.left = `${Math.max(1, c.pos / SCREEN_W * 100 - 4)}%`;
+        chooser.style.bottom = `${(BAR_ZONE + 2) / SCREEN_H * 100}%`;
+        for (const entry of entries) {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.setAttribute('role', 'menuitem');
+          item.textContent = entry.title;
+          item.addEventListener('click', () => { closeChooser(); opener.setAttribute('aria-expanded', 'false'); go(entry.index); });
+          chooser.appendChild(item);
+        }
+        screenEl.appendChild(chooser);
+        status.textContent = `${groupLabels[name] ?? name}: the other pages of the group. Tap a page to go there; tap the dots again to close.`;
+      });
+      screenEl.appendChild(opener);
+    });
+  }
   /** @type {Record<string, () => void>} */
   const buttonActions = { A: prev, B: title, C: next };
   mock.querySelectorAll('.abc [data-button]').forEach((el) => {
