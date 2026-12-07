@@ -92,6 +92,7 @@ export function createShell({ board, help, api, image }) {
   const talkLeft = () => (talk.startedAt ? talk.minutes * 60 - Math.floor((Date.now() - talk.startedAt) / 1000) : talk.minutes * 60);
   const talkBar = () => (talk.bar !== 'auto' ? talk.bar : talk.startedAt ? 'timer' : api.pointerOn?.() ? 'pointer' : 'off');
   const talkStatus = () => `OK TALK minutes=${talk.minutes} running=${talk.startedAt ? 1 : 0} left_s=${talkLeft()} total_s=${talk.minutes * 60} over=${talk.startedAt && talkLeft() < 0 ? 1 : 0} haptics=${talk.haptics} flash=${talk.flash} bar=${talkBar()} mode=${talk.mode} slide=${pace.run ? pace.slide : 0}`;
+  let unicodeMode = 'linux';
   let preferred = 0;
   let touching = false;
   let started = Date.now();
@@ -442,6 +443,21 @@ export function createShell({ board, help, api, image }) {
         return [`OK LAYER ${api.page()}`];
       case 'key':
         return n !== null && whole(a[1]) !== null && a.length === 2 ? [api.press(n, Number(a[1])) ? 'OK KEY' : 'ERR key'] : ['ERR unknown'];
+      case 'unicode': {
+        const modes = ['linux', 'macos', 'wincompose', 'winhex', 'emacs'];
+        if (a.length === 0) return [`OK UNICODE mode=${unicodeMode} busy=0`];
+        if (a[0] === 'mode') {
+          if (a.length === 1) return [`OK UNICODE mode=${unicodeMode} busy=0`];
+          const wanted = a[1] ?? '';
+          if (a.length !== 2 || !modes.includes(wanted)) return ['ERR unicode'];
+          unicodeMode = wanted;
+          return [`OK UNICODE mode=${unicodeMode} busy=0`];
+        }
+        const hex = (a[0] ?? '').replace(/^u\+/iu, '');
+        const code = /^[0-9a-f]{1,6}$/iu.test(hex) ? Number.parseInt(hex, 16) : 0;
+        const typed = a.length === 1 && code >= 1 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) && (unicodeMode !== 'winhex' || code <= 0xffff);
+        return [typed ? `OK UNICODE ${code.toString(16).toUpperCase()} ${unicodeMode}` : 'ERR unicode'];
+      }
       case 'swipe': {
         if (!['left', 'right'].includes(a[0] ?? '') || a.length > 2) return ['ERR unknown'];
         if (!ui.settingsOn) return ['ERR swipe'];

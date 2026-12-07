@@ -260,3 +260,16 @@ test('S3: a key whose LED is what it does switches the LED without Fn (Compose),
   assert.equal(demo.leds(), 1n << 3n, 'Compose is switched by its own key, Fn or not');
   assert.deepEqual(type('fn'), ['OK FN 0'], 'a tile that does not need Fn uses it up as well');
 });
+
+test('unicode shows and sets the method and types a code point', () => {
+  const { type } = page('device');
+  assert.deepEqual(type('unicode'), ['OK UNICODE mode=linux busy=0']);
+  assert.deepEqual(type('unicode mode macos'), ['OK UNICODE mode=macos busy=0']);
+  assert.deepEqual(type('unicode 2014'), ['OK UNICODE 2014 macos']);
+  assert.deepEqual(type('unicode U+1F600'), ['OK UNICODE 1F600 macos']);
+  assert.deepEqual(type('unicode mode dos'), ['ERR unicode']);
+  assert.deepEqual(type('unicode D800'), ['ERR unicode']);
+  assert.deepEqual(type('unicode 0'), ['ERR unicode']);
+  assert.deepEqual(type('unicode 110000'), ['ERR unicode']);
+  assert.deepEqual(type('unicode mode linux'), ['OK UNICODE mode=linux busy=0']);
+});

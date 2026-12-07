@@ -54,6 +54,7 @@
 <tr><td><a href="#cmd-mods"><code>mods</code></a></td><td><code>mods &lt;ctrl|shift|alt|win|meh|hyper|off&gt;</code></td><td>Press a button of the modifier row: arm a modifier for the next key, undo it, or undo all.</td></tr>
 <tr><td><a href="#cmd-layers"><code>layers</code></a></td><td><code>layers</code></td><td>List every page: its number, group and title.</td></tr>
 <tr><td><a href="#cmd-key"><code>key</code></a></td><td><code>key &lt;layer&gt; &lt;tile&gt;</code></td><td>Press a tile as if it was touched. It really types on the host!</td></tr>
+<tr><td><a href="#cmd-unicode"><code>unicode</code></a></td><td><code>unicode [mode [&lt;name&gt;] | &lt;hex&gt;]</code></td><td>Type one Unicode character with the method of the host, or show or set that method.</td></tr>
 <tr><td><a href="#cmd-tap"><code>tap</code></a></td><td><code>tap &lt;x&gt; &lt;y&gt;</code></td><td>Touch the screen at x, y (a key page or the Locks page).</td></tr>
 <tr><td><a href="#cmd-swipe"><code>swipe</code></a></td><td><code>swipe &lt;left|right&gt; [&lt;x&gt;]</code></td><td>Swipe across the screen along y 120, 140 pixels, starting at x (settings only).</td></tr>
 <tr><td><a href="#cmd-tapok"><code>tapok</code></a></td><td><code>tapok &lt;x&gt; &lt;y&gt;</code></td><td>Say whether tap would accept the point; nothing is touched.</td></tr>
@@ -155,6 +156,12 @@
 <p>The tile is sent to the host like a touch would. Power Down and Sleep (tiles of the System and Media pages) are refused (ERR key). Only use it on the Locks page (Scroll Lock) and on the Wake Up tile of the Media page; never script a loop over a whole page.</p>
 <p>Reply:</p><ul><li><code>OK KEY | ERR key</code></li></ul>
 <pre>key 16 2</pre>
+<h2 id="cmd-unicode">unicode</h2>
+<p><code>unicode [mode [&lt;name&gt;] | &lt;hex&gt;]</code></p>
+<p>Type one Unicode character with the method of the host, or show or set that method.</p>
+<p>Without an argument the current method and whether the board is still typing are shown. mode alone shows the method, mode &lt;name&gt; sets it and stores it (linux, macos, wincompose, winhex or emacs). A hex code point (203D or U+203D, 1 to 10FFFF, no surrogates) types that character: linux is Ctrl+Shift+U, the digits and Space; macos holds Option for four digits (a surrogate pair above FFFF); wincompose taps Right Alt, U, the digits and Enter; winhex holds Alt on the keypad (up to FFFF); emacs is Ctrl+X 8 Enter, the digits and Enter. The reports go out 10 ms apart, so the call returns at once and the typing goes on in the background. It really types on the host: grab the keyboard device of the board first if a test must not reach the desktop.</p>
+<p>Reply:</p><ul><li><code>OK UNICODE mode=&lt;name&gt; busy=&lt;0|1&gt; | OK UNICODE &lt;HEX&gt; &lt;name&gt; | ERR unicode</code></li></ul>
+<pre>unicode mode macos</pre>
 <h2 id="cmd-tap">tap</h2>
 <p><code>tap &lt;x&gt; &lt;y&gt;</code></p>
 <p>Touch the screen at x, y (a key page or the Locks page).</p>
