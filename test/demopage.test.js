@@ -172,7 +172,7 @@ test('every command of the manual answers on the page, as on the board', (t) => 
     return [...out.children].slice(before + 1).map((e) => e.textContent ?? '');
   };
   // the commands of the Core2 build only: the CoreS3 answers them with ERR unknown (or ERR btn)
-  const presenterOnly = new Set(['clicker', 'pointer', 'imu', 'accel', 'calibrate', 'buzz', 'mod', 'btn']);
+  const presenterOnly = new Set(['clicker', 'pointer', 'imu', 'accel', 'calibrate', 'buzz', 'talk', 'mod', 'btn']);
   const refused = [];
   for (const h of data.NG_SHELLHELP_FULL) {
     for (const example of h.examples) {

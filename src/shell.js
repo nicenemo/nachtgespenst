@@ -73,7 +73,12 @@ export function createShell({ board, help, api, image }) {
   const features = presenter ? 'pointer' : build === 'demo' ? 'barlamps,lamps,disk,locks5,fnleds,telemetry' : 'barlamps';
   const locksPage = presenter ? 255 : build === 'demo' ? api.pages - 4 : api.pages - 1;
   const settings = { led: 'on', bright: 40, ledidle: 0, bl: 128, dim: 60, off: 300, prefer: 'usb', effect: 'none', smooth: 'off' };
-  const pointer = { gain: 20, idle: 2, upright: 0, flipx: 0, flipy: 0, fusion: 0, reports: 0, clicks: 0, scrolls: 0, mods: 0, state: 'still' };
+  const pointer = { gain: 20, idle: 2, upright: 0, flipx: 0, flipy: 0, fusion: 1, reports: 0, clicks: 0, scrolls: 0, mods: 0, state: 'still' };
+  /** The talk timer of the clicker (src/Presenter.cpp): the page has no vibration motor and no LED bar to show it, the shell keeps the numbers. */
+  const talk = { minutes: 0, startedAt: 0, haptics: 0, flash: 0, bar: 'auto' };
+  const talkLeft = () => (talk.startedAt ? talk.minutes * 60 - Math.floor((Date.now() - talk.startedAt) / 1000) : talk.minutes * 60);
+  const talkBar = () => (talk.bar !== 'auto' ? talk.bar : talk.startedAt ? 'timer' : api.pointerOn?.() ? 'pointer' : 'off');
+  const talkStatus = () => `OK TALK minutes=${talk.minutes} running=${talk.startedAt ? 1 : 0} left_s=${talkLeft()} total_s=${talk.minutes * 60} over=${talk.startedAt && talkLeft() < 0 ? 1 : 0} haptics=${talk.haptics} flash=${talk.flash} bar=${talkBar()}`;
   let preferred = 0;
   let touching = false;
   let started = Date.now();
@@ -106,7 +111,7 @@ export function createShell({ board, help, api, image }) {
     const { presses, last } = api.stats();
     const mask = api.mask();
     const ptr = presenter ? (api.pointerOn?.() ? pointer.state : 'off') : '-';
-    return `OK STATE page=${api.page()}/${api.pages} title=${api.title()} caps=${mask & 1 ? 1 : 0} num=${mask & 2 ? 1 : 0} scroll=${mask & 4 ? 1 : 0} compose=0 kana=0 leds=0x${(api.ledMask ? api.ledMask() : BigInt((mask & 2 ? 1 : 0) | (mask & 1 ? 2 : 0) | (mask & 4 ? 4 : 0))).toString(16)} held=0x0 fn=${api.fn?.() ? 1 : 0} last=${last || '-'} presses=${presses} conn=1 usb=${usb} ble=1 touch=${flag(touching ? 1 : 0)} btn=0 ptr=${ptr} clicks=${pointer.clicks}`;
+    return `OK STATE page=${api.page()}/${api.pages} title=${api.title()} caps=${mask & 1 ? 1 : 0} num=${mask & 2 ? 1 : 0} scroll=${mask & 4 ? 1 : 0} compose=0 kana=0 leds=0x${(api.ledMask ? api.ledMask() : BigInt((mask & 2 ? 1 : 0) | (mask & 1 ? 2 : 0) | (mask & 4 ? 4 : 0))).toString(16)} held=0x0 fn=${api.fn?.() ? 1 : 0} last=${last || '-'} presses=${presses} conn=1 usb=${usb} ble=1 touch=${flag(touching ? 1 : 0)} btn=0 ptr=${ptr} clicks=${pointer.clicks} bar=${presenter ? talkBar() : '-'}`;
   }
 
   const pointerStatus = () => `OK PRESENTER pointer=${api.pointerOn?.() ? pointer.state : 'off'} gain=${pointer.gain} idle=${pointer.idle.toFixed(1)} upright=${pointer.upright} flipx=${pointer.flipx} flipy=${pointer.flipy} reports=${pointer.reports} clicks=${pointer.clicks} scrolls=${pointer.scrolls} mods=${pointer.mods} ble=1 laser=0 bias=0.00,0.00,0.00 fusion=${pointer.fusion} moved=0,0 path=0,0`;
@@ -465,6 +470,23 @@ export function createShell({ board, help, api, image }) {
       case 'buzz': {
         if (board !== 'C2' || a.length !== 1) return ['ERR unknown'];
         return ['tick', 'firm', 'two', 'three', 'long'].includes(a[0] ?? '') ? ['OK BUZZ'] : ['ERR buzz'];
+      }
+      case 'talk': {
+        if (board !== 'C2') return ['ERR unknown'];
+        const [word, value] = a;
+        const onOff = (/** @type {string | undefined} */ v) => (v === 'on' ? 1 : v === 'off' ? 0 : null);
+        if (word === undefined && a.length === 0) return [talkStatus()];
+        if (word === 'start' && a.length === 1) { if (talk.minutes === 0) return ['ERR talk']; if (!talk.startedAt) talk.startedAt = Date.now(); return [talkStatus()]; }
+        if (word === 'stop' && a.length === 1) { talk.startedAt = 0; return [talkStatus()]; }
+        const minutes = whole(value);
+        if (word === 'minutes' && a.length === 2 && minutes !== null && minutes >= 0 && minutes <= 90) {
+          talk.minutes = minutes <= 0 ? 0 : Math.max(5, Math.floor(minutes / 5) * 5);
+          if (talk.minutes === 0) talk.startedAt = 0;
+          return [talkStatus()];
+        }
+        if ((word === 'haptics' || word === 'flash') && a.length === 2 && onOff(value) !== null) { talk[word] = onOff(value) ?? 0; return [talkStatus()]; }
+        if (word === 'bar' && a.length === 2 && ['auto', 'off', 'host', 'battery', 'flash', 'timer', 'pointer'].includes(value ?? '')) { talk.bar = value ?? 'auto'; return [talkStatus()]; }
+        return ['ERR talk'];
       }
       case 'calibrate': {
         if (board !== 'C2' || a.length > 1) return ['ERR unknown'];

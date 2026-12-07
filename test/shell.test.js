@@ -173,6 +173,15 @@ test('C2: the calibration wizard walks its steps and the CoreS3 does not have it
   assert.match(type('calibrate next')[0] ?? '', /step=done .* back=1 /u);
   assert.match(type('calibrate next')[0] ?? '', /active=0 /u, 'the summary saves and ends');
   assert.deepEqual(type('calibrate fly'), ['ERR calibrate']);
+  assert.match(type('talk')[0] ?? '', /^OK TALK minutes=0 running=0 .* bar=off$/u);
+  assert.deepEqual(type('talk start'), ['ERR talk']);
+  assert.match(type('talk minutes 17')[0] ?? '', /minutes=15 .* total_s=900/u);
+  assert.match(type('talk start')[0] ?? '', /running=1 left_s=(899|900) /u);
+  assert.match(type('state')[0] ?? '', /bar=timer$/u);
+  assert.match(type('talk bar host')[0] ?? '', /bar=host$/u);
+  assert.deepEqual(type('talk bar purple'), ['ERR talk']);
+  assert.match(type('talk stop')[0] ?? '', /running=0 /u);
+  assert.deepEqual(type('talk minutes 95'), ['ERR talk']);
   assert.deepEqual(type('accel 0 1 0'), ['OK ACCEL']);
   assert.deepEqual(type('swipe left'), ['OK SWIPE'], 'the settings stay open after the wizard was saved');
   assert.deepEqual(type('settings off'), ['OK SETTINGS OFF']);
