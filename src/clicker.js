@@ -78,7 +78,7 @@ export const SETTINGS = {
   },
   pointer: {
     image: 'settings-pointer',
-    tiles: [['Back', 'Back to the list', [3, 23, 40, 214]], ['Gain', 'Speed', [46, 23, 271, 33]], ['Sleep', 'Sleep time', [46, 59, 271, 33]], ['FlipX', 'Flip X', [46, 95, 271, 33]], ['FlipY', 'Flip Y', [46, 131, 271, 33]], ['Calibrate', 'Calibrate', [46, 167, 271, 33]], ['Rezero', 'Re-zero', [46, 203, 271, 33]]],
+    tiles: [['Back', 'Back to the list', [3, 23, 40, 214]], ['Gain', 'Speed', [46, 23, 271, 28]], ['Sleep', 'Sleep time', [46, 54, 271, 28]], ['FlipX', 'Flip X', [46, 85, 271, 28]], ['FlipY', 'Flip Y', [46, 116, 271, 28]], ['Fusion', 'Fusion', [46, 147, 271, 28]], ['Calibrate', 'Calibrate', [46, 178, 271, 28]], ['Rezero', 'Re-zero', [46, 209, 271, 28]]],
   },
 };
 

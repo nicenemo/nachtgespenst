@@ -73,7 +73,7 @@ export function createShell({ board, help, api, image }) {
   const features = presenter ? 'pointer' : build === 'demo' ? 'barlamps,lamps,disk,locks5,fnleds,telemetry' : 'barlamps';
   const locksPage = presenter ? 255 : build === 'demo' ? api.pages - 4 : api.pages - 1;
   const settings = { led: 'on', bright: 40, ledidle: 0, bl: 128, dim: 60, off: 300, prefer: 'usb', effect: 'none', smooth: 'off' };
-  const pointer = { gain: 20, idle: 2, upright: 0, flipx: 0, flipy: 0, reports: 0, clicks: 0, scrolls: 0, mods: 0, state: 'still' };
+  const pointer = { gain: 20, idle: 2, upright: 0, flipx: 0, flipy: 0, fusion: 0, reports: 0, clicks: 0, scrolls: 0, mods: 0, state: 'still' };
   let preferred = 0;
   let touching = false;
   let started = Date.now();
@@ -109,7 +109,7 @@ export function createShell({ board, help, api, image }) {
     return `OK STATE page=${api.page()}/${api.pages} title=${api.title()} caps=${mask & 1 ? 1 : 0} num=${mask & 2 ? 1 : 0} scroll=${mask & 4 ? 1 : 0} compose=0 kana=0 leds=0x${(api.ledMask ? api.ledMask() : BigInt((mask & 2 ? 1 : 0) | (mask & 1 ? 2 : 0) | (mask & 4 ? 4 : 0))).toString(16)} held=0x0 fn=${api.fn?.() ? 1 : 0} last=${last || '-'} presses=${presses} conn=1 usb=${usb} ble=1 touch=${flag(touching ? 1 : 0)} btn=0 ptr=${ptr} clicks=${pointer.clicks}`;
   }
 
-  const pointerStatus = () => `OK PRESENTER pointer=${api.pointerOn?.() ? pointer.state : 'off'} gain=${pointer.gain} idle=${pointer.idle.toFixed(1)} upright=${pointer.upright} flipx=${pointer.flipx} flipy=${pointer.flipy} reports=${pointer.reports} clicks=${pointer.clicks} scrolls=${pointer.scrolls} mods=${pointer.mods} ble=1 laser=0`;
+  const pointerStatus = () => `OK PRESENTER pointer=${api.pointerOn?.() ? pointer.state : 'off'} gain=${pointer.gain} idle=${pointer.idle.toFixed(1)} upright=${pointer.upright} flipx=${pointer.flipx} flipy=${pointer.flipy} reports=${pointer.reports} clicks=${pointer.clicks} scrolls=${pointer.scrolls} mods=${pointer.mods} ble=1 laser=0 bias=0.00,0.00,0.00 fusion=${pointer.fusion} moved=0,0 path=0,0`;
 
   /** @param {string[]} a @returns {string[]} */
   function set(a) {
@@ -218,7 +218,7 @@ export function createShell({ board, help, api, image }) {
     if (key === 'idle' && f >= 0.5 && f <= 30) { pointer.idle = f; return true; }
     if (value !== 'on' && value !== 'off') return false;
     const on = value === 'on' ? 1 : 0;
-    if (key === 'upright' || key === 'flipx' || key === 'flipy') { pointer[key] = on; return true; }
+    if (key === 'upright' || key === 'flipx' || key === 'flipy' || key === 'fusion') { pointer[key] = on; return true; }
     return false;
   }
 
