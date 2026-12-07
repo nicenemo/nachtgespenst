@@ -75,10 +75,23 @@ export function createShell({ board, help, api, image }) {
   const settings = { led: 'on', bright: 40, ledidle: 0, bl: 128, dim: 60, off: 300, prefer: 'usb', effect: 'none', smooth: 'off' };
   const pointer = { gain: 20, idle: 2, upright: 0, flipx: 0, flipy: 0, fusion: 1, reports: 0, clicks: 0, scrolls: 0, mods: 0, state: 'still' };
   /** The talk timer of the clicker (src/Presenter.cpp): the page has no vibration motor and no LED bar to show it, the shell keeps the numbers. */
-  const talk = { minutes: 0, startedAt: 0, haptics: 0, flash: 0, bar: 'auto' };
+  const talk = { minutes: 0, startedAt: 0, haptics: 0, flash: 0, bar: 'auto', mode: 'stage' };
+  /** The pace per slide of a rehearsal (include/PaceLog.h): milliseconds per slide of this run and of the last finished one. @type {{run: boolean, slide: number, since: number, cur: Map<number, number>, ref: Map<number, number>}} */
+  const pace = { run: false, slide: 1, since: 0, cur: new Map(), ref: new Map() };
+  const paceClose = () => { pace.cur.set(pace.slide, (pace.cur.get(pace.slide) ?? 0) + Date.now() - pace.since); pace.since = Date.now(); };
+  const paceSeconds = (/** @type {number} */ n) => Math.floor(((pace.cur.get(n) ?? 0) + (pace.run && n === pace.slide ? Date.now() - pace.since : 0)) / 1000);
+  const paceRun = (/** @type {string} */ what) => {
+    if (talk.mode !== 'rehearse') return;
+    if (what === 's') { pace.cur = new Map(); pace.run = true; pace.slide = 1; pace.since = Date.now(); return; }
+    if (!pace.run) return;
+    paceClose();
+    if (what === 'n') pace.slide = Math.min(100, pace.slide + 1);
+    else if (what === 'p') pace.slide = Math.max(1, pace.slide - 1);
+    else if (what === 'e') { pace.run = false; if ([...pace.cur.values()].some((v) => v > 0)) pace.ref = new Map(pace.cur); }
+  };
   const talkLeft = () => (talk.startedAt ? talk.minutes * 60 - Math.floor((Date.now() - talk.startedAt) / 1000) : talk.minutes * 60);
   const talkBar = () => (talk.bar !== 'auto' ? talk.bar : talk.startedAt ? 'timer' : api.pointerOn?.() ? 'pointer' : 'off');
-  const talkStatus = () => `OK TALK minutes=${talk.minutes} running=${talk.startedAt ? 1 : 0} left_s=${talkLeft()} total_s=${talk.minutes * 60} over=${talk.startedAt && talkLeft() < 0 ? 1 : 0} haptics=${talk.haptics} flash=${talk.flash} bar=${talkBar()}`;
+  const talkStatus = () => `OK TALK minutes=${talk.minutes} running=${talk.startedAt ? 1 : 0} left_s=${talkLeft()} total_s=${talk.minutes * 60} over=${talk.startedAt && talkLeft() < 0 ? 1 : 0} haptics=${talk.haptics} flash=${talk.flash} bar=${talkBar()} mode=${talk.mode} slide=${pace.run ? pace.slide : 0}`;
   let preferred = 0;
   let touching = false;
   let started = Date.now();
@@ -485,6 +498,14 @@ export function createShell({ board, help, api, image }) {
           return [talkStatus()];
         }
         if ((word === 'haptics' || word === 'flash') && a.length === 2 && onOff(value) !== null) { talk[word] = onOff(value) ?? 0; return [talkStatus()]; }
+        if (word === 'mode' && a.length === 2 && (value === 'rehearse' || value === 'stage')) { talk.mode = value; return [talkStatus()]; }
+        const slideNo = whole(value);
+        if (word === 'sync' && a.length === 2 && slideNo !== null && slideNo >= 1 && slideNo <= 100) { if (pace.run) { paceClose(); pace.slide = slideNo; } return [talkStatus()]; }
+        if (word === 'run' && a.length === 2 && value !== undefined && value.length === 1 && 'snpe'.includes(value)) { paceRun(value); return [talkStatus()]; }
+        if (word === 'log' && a.length === 1) {
+          const last = Math.max(0, ...[...pace.cur.keys(), ...pace.ref.keys(), pace.run ? pace.slide : 0]);
+          return ['OK TALK LOG slide,seconds,reference', ...Array.from({ length: last }, (_, i) => `${i + 1},${paceSeconds(i + 1)},${Math.floor((pace.ref.get(i + 1) ?? 0) / 1000)}`)];
+        }
         if (word === 'bar' && a.length === 2 && ['auto', 'off', 'host', 'battery', 'flash', 'timer', 'pointer'].includes(value ?? '')) { talk.bar = value ?? 'auto'; return [talkStatus()]; }
         return ['ERR talk'];
       }
