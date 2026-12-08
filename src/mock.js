@@ -70,6 +70,10 @@ function addNavigation(document, mock, screen, profile) {
       b.setAttribute('data-x', String(c.pos));
       b.setAttribute('data-w', String(c.size));
     });
+    for (const side of ['left']) {                           // the virtual Shift at the left end of the bar, on the pages with pair tiles
+      const b = hit('data-pairshift', side, 'Shift: the next Unicode tile types its second character (a pair, as in the ZMK keymap); a second tap undoes it', SCREEN_H - 2 - BAR_H, BAR_H);
+      b.hidden = true;
+    }
     for (const [mask, label] of MOD_BUTTONS) {
       const b = hit('data-mod', String(mask), `${label}: armed for the next key, a second tap undoes it`, SCREEN_H - BAR_ZONE - MOD_ZONE, MOD_H);
       b.hidden = true;
@@ -305,6 +309,7 @@ export function start(env) {
   const armedMods = new Set();
   const modButtons = /** @type {HTMLElement[]} */ ([...mock.querySelectorAll('[data-mod]')]);
   const groupButtons = /** @type {HTMLElement[]} */ ([...mock.querySelectorAll('[data-group]')]);
+  const pairShifts = /** @type {HTMLElement[]} */ ([...mock.querySelectorAll('[data-pairshift]')]);
 
   /**
    * The modifiers go out with the next key tile and are done then, as in the firmware (a modifier key itself is not a key tile of this kind).
@@ -352,6 +357,28 @@ export function start(env) {
     }
     const here = layer?.group;
     groupButtons.forEach((el) => { el.classList.toggle('current', el.getAttribute('data-group') === here); });
+    // A page with pair tiles: the layer bar has five cells, a Shift button at the left end (src/ui.cpp, refreshBar); the buttons of the four groups move to the right four.
+    const pairs = layer !== undefined && layer.tiles.some((tile) => (tile[6] ?? 0) > 0);
+    const cells = pairs ? GROUP_NAMES.length + 1 : GROUP_NAMES.length;
+    groupButtons.forEach((el) => {
+      const c = cell(SCREEN_W, cells, GROUP_NAMES.indexOf(/** @type {'apps' | 'nav' | 'num' | 'media'} */ (el.getAttribute('data-group') ?? '')) + (pairs ? 1 : 0));
+      el.setAttribute('data-x', String(c.pos));
+      el.setAttribute('data-w', String(c.size));
+      place(el);
+    });
+    pairShifts.forEach((el) => {
+      const c = cell(SCREEN_W, cells, 0);
+      el.setAttribute('data-x', String(c.pos));
+      el.setAttribute('data-w', String(c.size));
+      place(el);
+      el.hidden = !pairs;
+      el.classList.toggle('armed', armedMods.has(2));
+      el.setAttribute('aria-pressed', String(armedMods.has(2)));
+    });
+    mock?.querySelectorAll('.chooser-open').forEach((el) => {
+      const c = cell(SCREEN_W, cells, GROUP_NAMES.indexOf(/** @type {'apps' | 'nav' | 'num' | 'media'} */ (el.getAttribute('data-chooser') ?? '')) + (pairs ? 1 : 0));
+      /** @type {HTMLElement} */ (el).style.left = `${(c.pos + c.size - 26) / SCREEN_W * 100}%`;
+    });
   }
   /**
    * @param {boolean} on
@@ -570,6 +597,14 @@ export function start(env) {
       status.textContent = names.length ? `Armed for the next key: ${names.join(', ')}. Nothing is sent before that key; a second tap undoes it.` : 'No modifier is armed.';
     });
   });
+  pairShifts.forEach((el) => {
+    el.addEventListener('click', () => {
+      if (armedMods.has(2)) armedMods.delete(2);
+      else armedMods.add(2);
+      refreshChrome();
+      status.textContent = armedMods.has(2) ? 'Shift is armed: the next Unicode tile types its second character. A second tap undoes it.' : 'Shift is not armed.';
+    });
+  });
   groupButtons.forEach((el) => {
     el.addEventListener('click', () => {
       const target = groupPage(keymap, page, el.getAttribute('data-group') ?? '');
@@ -599,6 +634,7 @@ export function start(env) {
       const opener = document.createElement('button');
       opener.type = 'button';
       opener.className = 'hit chooser-open';
+      opener.setAttribute('data-chooser', name);
       opener.textContent = '\u22EF';
       opener.setAttribute('aria-label', `${groupLabels[name] ?? name} chooser: the other pages of the group (on the board a long press on the layer button)`);
       opener.setAttribute('aria-expanded', 'false');
@@ -739,7 +775,12 @@ export function start(env) {
     const binding = keymap[layer]?.tiles[tile];
     const probe = binding ? describe(binding) : null;
     if (!binding || !probe || probe.blocked) return false;
-    const d = describe(withArmedMods(binding)) ?? probe;
+    const unicode = (binding[5] ?? 0) > 0;
+    const d = describe(unicode ? binding : withArmedMods(binding), unicode && armedMods.has(2)) ?? probe;
+    if (unicode) {                                        // the armed Shift picks the second character of a pair and is used up (HIDManager::send)
+      armedMods.clear();
+      refreshChrome();
+    }
     log(d);
     pressedLed(binding, takeFn());
     return true;

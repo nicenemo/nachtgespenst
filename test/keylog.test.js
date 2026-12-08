@@ -69,16 +69,19 @@ test('the lit LED of a tile lights the lamps beside its row (overlayTileLeds in 
   assert.deepEqual(tileLamps(3, 3, []).filter((c) => c !== null), []);
 });
 
-test('a typography tile has a code point and no HID page: it is a click area and describes the Unicode it types', () => {
+test('a Unicode tile has a code point and no HID page; a pair tile describes its second character with Shift', () => {
   const rare = data.NG_KEYMAP.find((/** @type {{title: string}} */ l) => l.title === 'Rare marks');
   assert.ok(rare);
-  const interrobang = rare.tiles[0];
-  assert.deepEqual([interrobang[0], interrobang[5]], [0, 0x203d]);
-  const d = describe(interrobang);
-  assert.equal(d?.kind, 'unicode');
-  assert.equal(d?.text, 'U+203D');
-  assert.equal(d?.label, '\u203D');
-  assert.equal(d?.up, null);
-  assert.equal(tileRects(rare).length, rare.tiles.filter((/** @type {any[]} */ t) => t[0] !== 0 || t[5] !== 0).length);
-  assert.equal(tileRects(rare).length, 10);
+  const doubleBang = rare.tiles[0];                      // double exclamation mark, and with Shift the interrobang
+  assert.deepEqual([doubleBang[0], doubleBang[5], doubleBang[6]], [0, 0x203c, 0x203d]);
+  const plain = describe(doubleBang);
+  assert.equal(plain?.kind, 'unicode');
+  assert.equal(plain?.text, 'U+203C');
+  assert.equal(plain?.up, null);
+  assert.equal(describe(doubleBang, true)?.text, 'U+203D');
+  assert.equal(tileRects(rare).length, rare.tiles.filter((/** @type {any[]} */ t) => t[0] !== 0 || (t[5] ?? 0) !== 0).length);
+  assert.equal(tileRects(rare).length, 8);
+  const logic = data.NG_KEYMAP.find((/** @type {{title: string}} */ l) => l.title === 'Logic');
+  assert.ok(logic);
+  assert.equal(describe(logic.tiles[0], true)?.text, 'U+2200 U+0338', 'not for all: the character and the combining slash');
 });

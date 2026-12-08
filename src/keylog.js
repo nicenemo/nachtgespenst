@@ -3,9 +3,9 @@
 // so it can be tested without a browser.
 
 /**
- * One binding of the keymap: [HID page, usage id, modifier byte, usage name, label of the tile or null, optionally the Unicode code point, 0 or missing for a key]. A typography tile has code point
+ * One binding of the keymap: [HID page, usage id, modifier byte, usage name, label of the tile or null, optionally the Unicode code point, the code point with Shift (a pair tile) and a mark typed after that one (a combining mark), 0 or missing for a key]. A Unicode tile has code point
  * and label but no HID page (it types the character with the Unicode method of the host, include/UnicodeSeq.h).
- * @typedef {[number, number, number, string, (string | null), number?]} Binding
+ * @typedef {[number, number, number, string, (string | null), number?, number?, number?]} Binding
  */
 
 /**
@@ -46,13 +46,13 @@ export const MOD_H = 32;
 export const MOD_ZONE = MOD_H + 3;
 /** The height of the body of a page without a modifier row: the Locks page, the Office page, the app pages, Media. */
 export const BODY_H = SCREEN_H - STRIP_H - BAR_ZONE;
-/** The index of the Locks page of the demo: pages 0 to 26 are its key layers (Calm Franken; keymap.js, a test checks the count). */
-export const LOCKS = 27;
-/** The pages of the demo: the 27 key layers, the Locks page and the three pages of the lamps (the Disk page, the lamp screen and the bar lamps). */
-export const PAGES = 31;
+/** The index of the Locks page of the demo: pages 0 to 31 are its key layers (Calm Franken; keymap.js, a test checks the count). */
+export const LOCKS = 32;
+/** The pages of the demo: the 32 key layers, the Locks page and the three pages of the lamps (the Disk page, the lamp screen and the bar lamps). */
+export const PAGES = 36;
 /** The key layers of the normal images: the demo's without its last three (Intl, Language, Hard Locks; demo: true in keymap.js). */
-export const PAD_LOCKS = 24;
-/** The titles of the pages after the Locks page: pages 28 to 30. */
+export const PAD_LOCKS = 29;
+/** The titles of the pages after the Locks page: pages 33 to 35. */
 export const LAMP_PAGES = ['Disk', 'Lamp grid', 'Lamp bar'];
 /** The same pages as the shell calls them in `state` (src/ui.cpp). */
 export const LAMP_STATE_TITLES = ['Disk', 'Lamps-screen', 'Lamps-bar'];
@@ -173,14 +173,17 @@ export function modText(mask) {
 /**
  * What the device does for a binding: the report ids and bytes of src/HIDManager.cpp. Nothing here sends anything.
  * @param {Binding} binding
+ * @param {boolean} [shift] the virtual Shift is armed: a pair tile gives its second character
  * @returns {Description | null} null for a binding of a page that the device cannot send
  */
-export function describe(binding) {
-  const [page, id, mod, name, label, codePoint] = binding;
+export function describe(binding, shift = false) {
+  const [page, id, mod, name, label, base, shifted, mark] = binding;
+  const useShifted = shift && shifted !== undefined && shifted > 0;
+  const codePoint = useShifted ? shifted : base;
   if (codePoint !== undefined && codePoint > 0) {
     const digits = codePoint.toString(16).toUpperCase();
     return {
-      text: `U+${digits.padStart(4, '0')}`,
+      text: `U+${digits.padStart(4, '0')}${useShifted && mark ? ` U+${mark.toString(16).toUpperCase().padStart(4, '0')}` : ''}`,
       kind: 'unicode',
       down: [1, []],
       up: null,

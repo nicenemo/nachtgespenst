@@ -24,12 +24,12 @@ test('the Apps chooser lists the other pages of the group and Locks, and goes to
   assert.equal(document.querySelector('.chooser'), null);
   opener.click();
   const items = [...document.querySelectorAll('.chooser [role=menuitem]')].map((e) => e.textContent);
-  assert.deepEqual(items, ['Maven Tools', 'MS Teams', 'Outlook', 'Slides', 'Browser', 'Debug IDE', 'Locks', 'Dashes', 'Quotes', 'Rare marks', 'Maths', 'More']);
+  assert.deepEqual(items, ['Maven Tools', 'MS Teams', 'Outlook', 'Slides', 'Browser', 'Debug IDE', 'Locks', 'Dashes', 'Quotes', 'Rare marks', 'Logic', 'More']);
   /** @type {HTMLElement} */ (document.querySelector('.chooser .chooser-control')).click();               // More: the second screen
   const rest = [...document.querySelectorAll('.chooser [role=menuitem]')].map((e) => e.textContent);
-  assert.deepEqual(rest.slice(0, 4), ['Greek', 'Greek caps', 'Arrows', 'Money']);
+  assert.deepEqual(rest.slice(0, 4), ['Calculus', 'Sets', 'Arithmetic', 'APL']);
   assert.equal(rest.at(-1), 'Back');
-  assert.ok(rest.includes('Intl') && rest.includes('Lamp bar'), 'the pages of the demo come after the Unicode pages');
+  assert.ok(rest.includes('Letters') && rest.includes('Intl') && rest.includes('Lamp bar'), 'the pages of the demo come after the Unicode pages');
   /** @type {HTMLElement} */ (document.querySelector('.chooser .chooser-control')).click();               // Back
   assert.equal(document.querySelector('.chooser [role=menuitem]')?.textContent, 'Maven Tools');
   /** @type {HTMLElement} */ (document.querySelector('.chooser [role=menuitem]:nth-child(4)')).click();      // Slides

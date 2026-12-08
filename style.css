@@ -145,6 +145,7 @@ nav.sitenav .panel li a[aria-current="page"] { background: var(--accent); color:
 @media (hover: hover) { .mock .hit:hover { background: rgb(255 255 255 / 12%); } }
 .mock .hit:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; background: rgb(255 255 255 / 12%); }
 .mock .hit[hidden] { display: none; }
+.mock .hit[data-pairshift].armed { background: rgb(255 176 0 / 65%); }
 .mock .hit.chooser-open { z-index: 4; color: var(--accent); font-size: 1.1rem; line-height: 1; border-radius: 6px; }
 .mock .chooser { position: absolute; z-index: 5; display: flex; flex-direction: column; gap: 3px; padding: 6px; background: rgb(10 10 18 / 96%); border: 2px solid var(--accent); border-radius: 10px; }
 .mock .chooser button { margin: 0; padding: 6px 12px; border: 0; border-radius: 6px; background: rgb(255 255 255 / 10%); color: inherit; font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; }
