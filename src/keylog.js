@@ -46,13 +46,13 @@ export const MOD_H = 32;
 export const MOD_ZONE = MOD_H + 3;
 /** The height of the body of a page without a modifier row: the Locks page, the Office page, the app pages, Media. */
 export const BODY_H = SCREEN_H - STRIP_H - BAR_ZONE;
-/** The index of the Locks page of the demo: pages 0 to 18 are its key layers (Calm Franken; keymap.js, a test checks the count). */
-export const LOCKS = 19;
-/** The pages of the demo: the 19 key layers, the Locks page and the three pages of the lamps (the Disk page, the lamp screen and the bar lamps). */
-export const PAGES = 23;
+/** The index of the Locks page of the demo: pages 0 to 26 are its key layers (Calm Franken; keymap.js, a test checks the count). */
+export const LOCKS = 27;
+/** The pages of the demo: the 27 key layers, the Locks page and the three pages of the lamps (the Disk page, the lamp screen and the bar lamps). */
+export const PAGES = 31;
 /** The key layers of the normal images: the demo's without its last three (Intl, Language, Hard Locks; demo: true in keymap.js). */
-export const PAD_LOCKS = 16;
-/** The titles of the pages after the Locks page: pages 20 to 22. */
+export const PAD_LOCKS = 24;
+/** The titles of the pages after the Locks page: pages 28 to 30. */
 export const LAMP_PAGES = ['Disk', 'Lamp grid', 'Lamp bar'];
 /** The same pages as the shell calls them in `state` (src/ui.cpp). */
 export const LAMP_STATE_TITLES = ['Disk', 'Lamps-screen', 'Lamps-bar'];

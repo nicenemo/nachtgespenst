@@ -578,6 +578,8 @@ export function start(env) {
   });
   // The choosers: on the board a long press on a layer button lists the other pages of its group (Apps: Maven Tools, MS Teams, ... and Locks). A long press does not
   // work on a web page, so a small button at the corner of the layer button opens the same list.
+  const CHOOSER_SINGLE = 12;
+  const CHOOSER_FIRST = 11;
   /** @type {HTMLElement | undefined} */
   let chooser;
   const closeChooser = () => { chooser?.remove(); chooser = undefined; };
@@ -586,7 +588,12 @@ export function start(env) {
   if (screenEl) {
     GROUP_NAMES.forEach((name, i) => {
       const entries = keymap.map((l, index) => ({ title: l.title, index, group: l.group, level: l.level ?? 0 })).filter((e) => e.group === name && e.level === 0);
-      if (name === 'apps') entries.push({ title: 'Locks', index: LOCKS, group: name, level: 0 });
+      if (name === 'apps') {
+        // After Locks come the pages of the group Other (the Unicode pages, in the demo Intl, Language and Hard Locks) and the pages of the lamps, as on the board (choicesOf in src/ui.cpp).
+        entries.push({ title: 'Locks', index: LOCKS, group: name, level: 0 });
+        keymap.forEach((l, index) => { if (l.group === 'other') entries.push({ title: l.title, index, group: name, level: 0 }); });
+        profile.lampPages.forEach((lampTitle, k) => entries.push({ title: lampTitle, index: LOCKS + 1 + k, group: name, level: 0 }));
+      }
       if (entries.length === 0) return;
       const c = cell(SCREEN_W, GROUP_NAMES.length, i);
       const opener = document.createElement('button');
@@ -612,14 +619,31 @@ export function start(env) {
         chooser.setAttribute('aria-label', `${groupLabels[name] ?? name} pages`);
         chooser.style.left = `${Math.max(1, c.pos / SCREEN_W * 100 - 4)}%`;
         chooser.style.bottom = `${(BAR_ZONE + 2) / SCREEN_H * 100}%`;
-        for (const entry of entries) {
-          const item = document.createElement('button');
-          item.type = 'button';
-          item.setAttribute('role', 'menuitem');
-          item.textContent = entry.title;
-          item.addEventListener('click', () => { closeChooser(); opener.setAttribute('aria-expanded', 'false'); go(entry.index); });
-          chooser.appendChild(item);
-        }
+        // More than 12 pages: two screens, the first ends with More and the second with Back (the same split as the board, docs/plans/page-navigation.md).
+        const split = entries.length > CHOOSER_SINGLE;
+        const shown = chooser;
+        const fill = (/** @type {number} */ which) => {
+          shown.replaceChildren();
+          const part = split ? (which === 0 ? entries.slice(0, CHOOSER_FIRST) : entries.slice(CHOOSER_FIRST)) : entries;
+          for (const entry of part) {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.setAttribute('role', 'menuitem');
+            item.textContent = entry.title;
+            item.addEventListener('click', () => { closeChooser(); opener.setAttribute('aria-expanded', 'false'); go(entry.index); });
+            shown.appendChild(item);
+          }
+          if (split) {
+            const control = document.createElement('button');
+            control.type = 'button';
+            control.setAttribute('role', 'menuitem');
+            control.className = 'chooser-control';
+            control.textContent = which === 0 ? 'More' : 'Back';
+            control.addEventListener('click', () => fill(which === 0 ? 1 : 0));
+            shown.appendChild(control);
+          }
+        };
+        fill(0);
         screenEl.appendChild(chooser);
         status.textContent = `${groupLabels[name] ?? name}: the other pages of the group. Tap a page to go there; tap the dots again to close.`;
       });
