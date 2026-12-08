@@ -263,13 +263,26 @@ test('S3: a key whose LED is what it does switches the LED without Fn (Compose),
 
 test('unicode shows and sets the method and types a code point', () => {
   const { type } = page('device');
-  assert.deepEqual(type('unicode'), ['OK UNICODE mode=linux busy=0']);
-  assert.deepEqual(type('unicode mode macos'), ['OK UNICODE mode=macos busy=0']);
+  assert.deepEqual(type('unicode'), ['OK UNICODE mode=linux busy=0 usb=linux slot1=linux slot2=linux slot3=linux']);
+  assert.deepEqual(type('unicode mode macos'), ['OK UNICODE mode=macos']);
   assert.deepEqual(type('unicode 2014'), ['OK UNICODE 2014 macos']);
   assert.deepEqual(type('unicode U+1F600'), ['OK UNICODE 1F600 macos']);
   assert.deepEqual(type('unicode mode dos'), ['ERR unicode']);
   assert.deepEqual(type('unicode D800'), ['ERR unicode']);
   assert.deepEqual(type('unicode 0'), ['ERR unicode']);
   assert.deepEqual(type('unicode 110000'), ['ERR unicode']);
-  assert.deepEqual(type('unicode mode linux'), ['OK UNICODE mode=linux busy=0']);
+  assert.deepEqual(type('unicode mode linux'), ['OK UNICODE mode=linux']);
+});
+
+test('unicode keeps a method per place: USB and the three Bluetooth slots', () => {
+  const { type } = page('device');
+  assert.equal(type('unicode')[0], 'OK UNICODE mode=linux busy=0 usb=linux slot1=linux slot2=linux slot3=linux');
+  assert.deepEqual(type('unicode mode slot2 emacs'), ['OK UNICODE slot2=emacs']);
+  assert.match(type('unicode')[0] ?? '', / slot2=emacs slot3=linux$/u);
+  assert.deepEqual(type('unicode mode slot2'), ['OK UNICODE slot2=emacs']);
+  assert.deepEqual(type('unicode mode macos'), ['OK UNICODE mode=macos']);       // the place in use: USB on the CoreS3
+  assert.match(type('unicode')[0] ?? '', /mode=macos busy=0 usb=macos /u);
+  assert.deepEqual(type('unicode mode slot9 linux'), ['ERR unicode']);
+  assert.deepEqual(type('unicode mode slot1 dos'), ['ERR unicode']);
+  assert.deepEqual(type('settings unicode'), ['OK SETTINGS ON']);
 });

@@ -54,7 +54,7 @@
 <tr><td><a href="#cmd-mods"><code>mods</code></a></td><td><code>mods &lt;ctrl|shift|alt|win|meh|hyper|off&gt;</code></td><td>Press a button of the modifier row: arm a modifier for the next key, undo it, or undo all.</td></tr>
 <tr><td><a href="#cmd-layers"><code>layers</code></a></td><td><code>layers</code></td><td>List every page: its number, group and title.</td></tr>
 <tr><td><a href="#cmd-key"><code>key</code></a></td><td><code>key &lt;layer&gt; &lt;tile&gt;</code></td><td>Press a tile as if it was touched. It really types on the host!</td></tr>
-<tr><td><a href="#cmd-unicode"><code>unicode</code></a></td><td><code>unicode [mode [&lt;name&gt;] | &lt;hex&gt;]</code></td><td>Type one Unicode character with the method of the host, or show or set that method.</td></tr>
+<tr><td><a href="#cmd-unicode"><code>unicode</code></a></td><td><code>unicode [mode [usb|slot1|slot2|slot3] [&lt;name&gt;] | &lt;hex&gt;]</code></td><td>Type one Unicode character with the method of the host, or show or set that method.</td></tr>
 <tr><td><a href="#cmd-tap"><code>tap</code></a></td><td><code>tap &lt;x&gt; &lt;y&gt;</code></td><td>Touch the screen at x, y (a key page or the Locks page).</td></tr>
 <tr><td><a href="#cmd-swipe"><code>swipe</code></a></td><td><code>swipe &lt;left|right&gt; [&lt;x&gt;]</code></td><td>Swipe across the screen along y 120, 140 pixels, starting at x (settings only).</td></tr>
 <tr><td><a href="#cmd-tapok"><code>tapok</code></a></td><td><code>tapok &lt;x&gt; &lt;y&gt;</code></td><td>Say whether tap would accept the point; nothing is touched.</td></tr>
@@ -80,7 +80,7 @@
 <tr><td><a href="#cmd-bl"><code>bl</code></a></td><td><code>bl &lt;16..255|auto&gt;</code></td><td>Fixed backlight, or auto for the stored dim and off times.</td></tr>
 <tr><td><a href="#cmd-leds"><code>leds</code></a></td><td><code>leds [off|locks|on]</code></td><td>The LED bar: off (also cuts the 5 V rail of the base), only the host lock state, or the layer colours.</td></tr>
 <tr><td><a href="#cmd-ble"><code>ble</code></a></td><td><code>ble [slot &lt;n&gt;|pair [&lt;n&gt;|off]|forget [&lt;n&gt;|all]|on|off|log]</code></td><td>The three Bluetooth slots: show them, select one, pair a new host, forget a host, switch Bluetooth on or off.</td></tr>
-<tr><td><a href="#cmd-settings"><code>settings</code></a></td><td><code>settings [on|off|bluetooth|leds|screen|pointer]</code></td><td>The settings: open them on their list, close them, or open the screen of a topic.</td></tr>
+<tr><td><a href="#cmd-settings"><code>settings</code></a></td><td><code>settings [on|off|bluetooth|leds|screen|unicode|pointer]</code></td><td>The settings: open them on their list, close them, or open the screen of a topic.</td></tr>
 <tr><td><a href="#cmd-fn"><code>fn</code></a></td><td><code>fn [on|off]</code></td><td>The Fn button of the modifier row: arm or release the single shot (the demo).</td></tr>
 <tr><td><a href="#cmd-hostleds"><code>hostleds</code></a></td><td><code>hostleds &lt;mask&gt;</code></td><td>Show a LED state as if the host had sent it (a test and demo command).</td></tr>
 <tr><td><a href="#cmd-set"><code>set</code></a></td><td><code>set [&lt;key&gt; &lt;value&gt;]</code></td><td>Show or change the stored settings.</td></tr>
@@ -157,10 +157,10 @@
 <p>Reply:</p><ul><li><code>OK KEY | ERR key</code></li></ul>
 <pre>key 16 2</pre>
 <h2 id="cmd-unicode">unicode</h2>
-<p><code>unicode [mode [&lt;name&gt;] | &lt;hex&gt;]</code></p>
+<p><code>unicode [mode [usb|slot1|slot2|slot3] [&lt;name&gt;] | &lt;hex&gt;]</code></p>
 <p>Type one Unicode character with the method of the host, or show or set that method.</p>
-<p>Without an argument the current method and whether the board is still typing are shown. mode alone shows the method, mode &lt;name&gt; sets it and stores it (linux, macos, wincompose, winhex or emacs). A hex code point (203D or U+203D, 1 to 10FFFF, no surrogates) types that character (the tiles of the Unicode pages do the same with the code points of their keymap): linux is Ctrl+Shift+U, the digits and Space; macos holds Option for four digits (a surrogate pair above FFFF); wincompose taps Right Alt, U, the digits and Enter; winhex holds Alt on the keypad (up to FFFF); emacs is Ctrl+X 8 Enter, the digits and Enter. The reports go out 10 ms apart, so the call returns at once and the typing goes on in the background. It really types on the host: grab the keyboard device of the board first if a test must not reach the desktop.</p>
-<p>Reply:</p><ul><li><code>OK UNICODE mode=&lt;name&gt; busy=&lt;0|1&gt; | OK UNICODE &lt;HEX&gt; &lt;name&gt; | ERR unicode</code></li></ul>
+<p>Without an argument the method that is in use now, whether the board is still typing and the method of every place are shown. The method is kept per place that has a host: usb (the CoreS3) and the three Bluetooth slots, because every host needs its own (linux, macos, wincompose, winhex or emacs); the settings have a Unicode topic with a row for each. mode alone shows the method in use (the one of USB when the keys go there, else of the active slot), mode &lt;name&gt; sets it for that place and stores it, mode &lt;place&gt; shows one place and mode &lt;place&gt; &lt;name&gt; sets it. A hex code point (203D or U+203D, 1 to 10FFFF, no surrogates) types that character (the tiles of the Unicode pages do the same with the code points of their keymap): linux is Ctrl+Shift+U, the digits and Space; macos holds Option for four digits (a surrogate pair above FFFF); wincompose taps Right Alt, U, the digits and Enter; winhex holds Alt on the keypad (up to FFFF); emacs is Ctrl+X 8 Enter, the digits and Enter. The reports go out 10 ms apart, so the call returns at once and the typing goes on in the background. It really types on the host: grab the keyboard device of the board first if a test must not reach the desktop.</p>
+<p>Reply:</p><ul><li><code>OK UNICODE mode=&lt;name&gt; busy=&lt;0|1&gt; usb=&lt;name&gt; slot1=&lt;name&gt; slot2=&lt;name&gt; slot3=&lt;name&gt; | OK UNICODE &lt;place&gt;=&lt;name&gt; | OK UNICODE &lt;HEX&gt; &lt;name&gt; | ERR unicode</code></li></ul>
 <pre>unicode mode macos</pre>
 <h2 id="cmd-tap">tap</h2>
 <p><code>tap &lt;x&gt; &lt;y&gt;</code></p>
@@ -309,7 +309,7 @@
 <p>Reply:</p><ul><li><code>OK BLE on=1 slot=1 connected=1 pairing=0 bonds=1 slots=a4:c3:f0:12:34:56,-,- | OK BLE LOG 3 nvs_used=120 nvs_free=380 nvs_total=500 | OK BLE SLOT 2 | OK BLE PAIR 1 60 | OK BLE PAIR OFF | OK BLE FORGOT 1 | OK BLE ON | ERR ble</code></li></ul>
 <pre>ble pair 2</pre>
 <h2 id="cmd-settings">settings</h2>
-<p><code>settings [on|off|bluetooth|leds|screen|pointer]</code></p>
+<p><code>settings [on|off|bluetooth|leds|screen|unicode|pointer]</code></p>
 <p>The settings: open them on their list, close them, or open the screen of a topic.</p>
 <p>On the pad they open from the Apps chooser (a long press on Apps, then Settings), on the clicker by holding B for 2 s, or the mode tile for 2 s; the back arrow of the list or a page change closes them. First a list of the topics with their values, then one topic per screen: bluetooth (the three slots, each opening its own screen with Use, Pair again and Forget; Bluetooth on or off; on the CoreS3 which link carries the keys), leds (the bar: mode off, locks or on, brightness, effect, off after), screen (light, dim after, off after, smooth lamp grid) and, on the clicker, pointer (speed, sleep time, flips of the air mouse). A tap on a row opens its controls in place. Forget asks once: a second tap within three seconds forgets. The rows and buttons can be found with tiles and pressed with tap. Without an argument it shows whether the settings are open and the last topic.</p>
 <p>Reply:</p><ul><li><code>OK SETTINGS on tab=bluetooth | OK SETTINGS ON | OK SETTINGS OFF | ERR settings</code></li></ul>
