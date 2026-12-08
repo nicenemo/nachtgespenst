@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import vm from 'node:vm';
 import { LOCKS, barColours, bytes, describe, modText, pageImage, pretty, tileLamps, tileRects } from '../src/keylog.js';
+
+// keymap.js is generated from include/Keymap.h (scripts/dump_keymap.sh).
+const data = vm.runInNewContext(`${readFileSync(new URL('../keymap.js', import.meta.url), 'utf8')}; ({NG_KEYMAP})`);
 
 test('hex bytes', () => assert.equal(bytes([1, 255, 0]), '01 FF 00'));
 test('pretty names', () => {
@@ -62,4 +67,18 @@ test('the lit LED of a tile lights the lamps beside its row (overlayTileLeds in 
   assert.deepEqual(tileLamps(3, 3, [{ index: 0, colour: red }, { index: 3, colour: blue }])[9], [255, 0, 0], 'rows 0 and 1 are at lamps 0 and 2: no overlap');
   assert.deepEqual(tileLamps(1, 1, [{ index: 0, colour: [200, 0, 0] }, { index: 0, colour: [100, 0, 50] }])[2], [255, 0, 50]);
   assert.deepEqual(tileLamps(3, 3, []).filter((c) => c !== null), []);
+});
+
+test('a typography tile has a code point and no HID page: it is a click area and describes the Unicode it types', () => {
+  const rare = data.NG_KEYMAP.find((/** @type {{title: string}} */ l) => l.title === 'Rare marks');
+  assert.ok(rare);
+  const interrobang = rare.tiles[0];
+  assert.deepEqual([interrobang[0], interrobang[5]], [0, 0x203d]);
+  const d = describe(interrobang);
+  assert.equal(d?.kind, 'unicode');
+  assert.equal(d?.text, 'U+203D');
+  assert.equal(d?.label, '\u203D');
+  assert.equal(d?.up, null);
+  assert.equal(tileRects(rare).length, rare.tiles.filter((/** @type {any[]} */ t) => t[0] !== 0 || t[5] !== 0).length);
+  assert.equal(tileRects(rare).length, 10);
 });

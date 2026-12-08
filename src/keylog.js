@@ -3,8 +3,9 @@
 // so it can be tested without a browser.
 
 /**
- * One binding of the keymap: [HID page, usage id, modifier byte, usage name, label of the tile or null].
- * @typedef {[number, number, number, string, (string | null)]} Binding
+ * One binding of the keymap: [HID page, usage id, modifier byte, usage name, label of the tile or null, optionally the Unicode code point, 0 or missing for a key]. A typography tile has code point
+ * and label but no HID page (it types the character with the Unicode method of the host, include/UnicodeSeq.h).
+ * @typedef {[number, number, number, string, (string | null), number?]} Binding
  */
 
 /**
@@ -23,7 +24,7 @@
  * What a tile would send.
  * @typedef {object} Description
  * @property {string} text the key as text, for example Ctrl+Shift+B
- * @property {'keyboard' | 'consumer' | 'system' | 'mouse'} kind
+ * @property {'keyboard' | 'consumer' | 'system' | 'mouse' | 'unicode'} kind
  * @property {[number, number[]]} down the report id and the bytes of the press
  * @property {[number, number[]] | null} up the report id and the bytes of the release; null when there is no release (a held modifier)
  * @property {string} detail the numbers behind it, for the log
@@ -45,13 +46,13 @@ export const MOD_H = 32;
 export const MOD_ZONE = MOD_H + 3;
 /** The height of the body of a page without a modifier row: the Locks page, the Office page, the app pages, Media. */
 export const BODY_H = SCREEN_H - STRIP_H - BAR_ZONE;
-/** The index of the Locks page of the demo: pages 0 to 15 are its key layers (Calm Franken; keymap.js, a test checks the count). */
-export const LOCKS = 16;
-/** The pages of the demo: the 16 key layers, the Locks page and the three pages of the lamps (the Disk page, the lamp screen and the bar lamps). */
-export const PAGES = 20;
+/** The index of the Locks page of the demo: pages 0 to 18 are its key layers (Calm Franken; keymap.js, a test checks the count). */
+export const LOCKS = 19;
+/** The pages of the demo: the 19 key layers, the Locks page and the three pages of the lamps (the Disk page, the lamp screen and the bar lamps). */
+export const PAGES = 23;
 /** The key layers of the normal images: the demo's without its last three (Intl, Language, Hard Locks; demo: true in keymap.js). */
-export const PAD_LOCKS = 13;
-/** The titles of the pages after the Locks page: pages 17 to 19. */
+export const PAD_LOCKS = 16;
+/** The titles of the pages after the Locks page: pages 20 to 22. */
 export const LAMP_PAGES = ['Disk', 'Lamp grid', 'Lamp bar'];
 /** The same pages as the shell calls them in `state` (src/ui.cpp). */
 export const LAMP_STATE_TITLES = ['Disk', 'Lamps-screen', 'Lamps-bar'];
@@ -175,7 +176,18 @@ export function modText(mask) {
  * @returns {Description | null} null for a binding of a page that the device cannot send
  */
 export function describe(binding) {
-  const [page, id, mod, name, label] = binding;
+  const [page, id, mod, name, label, codePoint] = binding;
+  if (codePoint !== undefined && codePoint > 0) {
+    const digits = codePoint.toString(16).toUpperCase();
+    return {
+      text: `U+${digits.padStart(4, '0')}`,
+      kind: 'unicode',
+      down: [1, []],
+      up: null,
+      detail: `Linux: Ctrl+Shift+U, ${[...digits].join(' ')}, Space; the method is set with the shell command unicode mode`,
+      label,
+    };
+  }
   if (page === 7) {
     let modifiers = mod;
     let key = 0;
@@ -248,7 +260,7 @@ export function tileRects(layer, _profile = DEMO_PROFILE) {
   /** @type {TileRect[]} */
   const rects = [];
   layer.tiles.forEach((tile, index) => {
-    if (tile[0] === 0) return;     // an empty tile
+    if (tile[0] === 0 && (tile[5] ?? 0) === 0) return;     // an empty tile (a typography tile has no HID page but a code point)
     const col = cell(SCREEN_W, layer.cols, index % layer.cols);
     const row = cell(body.h, layer.rows, Math.floor(index / layer.cols));
     rects.push({ index, x: col.pos, y: body.y + row.pos, w: col.size, h: row.size });

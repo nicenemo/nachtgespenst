@@ -24,7 +24,7 @@ test('the Apps chooser lists the other pages of the group and Locks, and goes to
   assert.equal(document.querySelector('.chooser'), null);
   opener.click();
   const items = [...document.querySelectorAll('.chooser [role=menuitem]')].map((e) => e.textContent);
-  assert.deepEqual(items, ['Maven Tools', 'MS Teams', 'Outlook', 'Slides', 'Browser', 'Debug IDE', 'Locks']);
+  assert.deepEqual(items, ['Maven Tools', 'MS Teams', 'Outlook', 'Slides', 'Browser', 'Debug IDE', 'Dashes', 'Quotes', 'Rare marks', 'Locks']);
   /** @type {HTMLElement} */ (document.querySelector('.chooser [role=menuitem]:nth-child(4)')).click();      // Slides
   assert.equal(demo.state().page, 4);
   assert.equal(document.querySelector('.chooser'), null, 'the list closes when a page is chosen');
