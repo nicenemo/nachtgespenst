@@ -147,10 +147,11 @@ nav.sitenav .panel li a[aria-current="page"] { background: var(--accent); color:
 .mock .hit[hidden] { display: none; }
 .mock .hit[data-pairshift].armed { background: rgb(255 255 255 / 16%); box-shadow: inset 0 0 0 3px rgb(255 255 255 / 75%); }
 .mock .hit.chooser-open { z-index: 4; color: var(--accent); font-size: 1.1rem; line-height: 1; border-radius: 6px; }
-.mock .chooser { position: absolute; z-index: 5; display: flex; flex-direction: column; gap: 3px; padding: 6px; background: rgb(10 10 18 / 96%); border: 2px solid var(--accent); border-radius: 10px; }
-.mock .chooser button { margin: 0; padding: 6px 12px; border: 0; border-radius: 6px; background: rgb(255 255 255 / 10%); color: inherit; font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; }
-.mock .chooser button.chooser-control { background: rgb(255 255 255 / 22%); font-weight: 700; }
-.mock .chooser button:hover, .mock .chooser button:focus-visible { background: rgb(255 255 255 / 25%); outline: 2px solid var(--accent); }
+.mock .chooser { position: absolute; z-index: 5; inset: 8.33% 0 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 1%; padding: 1%; background: #000; }
+.mock .chooser button { display: flex; flex-direction: column; justify-content: center; margin: 0; padding: 0 6%; border: 0; border-radius: 6px; background: #12121c; color: #fff; font: inherit; font-size: 0.95rem; font-weight: 700; text-align: left; cursor: pointer; }
+.mock .chooser button small { font-size: 0.7rem; font-weight: 400; color: var(--peach, #fc9); }
+.mock .chooser button.chooser-back { grid-column: 1 / -1; background: var(--lavender, #99f); color: #000; align-items: center; }
+.mock .chooser button:hover, .mock .chooser button:focus-visible { outline: 2px solid var(--accent); }
 .mock .bar { display: flex; flex-direction: column; gap: 6px; padding: 6px 4px; border-radius: 8px; background: #0b0e14; }
 .mock .bar .led { flex: 1; border-radius: 6px; background: #1b1d26; transition: background .15s, box-shadow .15s; }
 .mock-status { height: 3.2em; overflow: hidden; margin: 8px auto 0; max-width: 100%; text-align: center; color: var(--muted); font-size: .95em; }

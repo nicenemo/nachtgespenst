@@ -70,21 +70,25 @@ export const WIZARD = [
   { step: 'done', image: 'wizard-6-done', note: 'Press the disk (Save) to keep it.' },
 ];
 
-/** The tiles of the settings, as the shell command `tiles` reports them on the board. @type {Record<'list' | 'pointer', {image: string, tiles: [string, string, [number, number, number, number]][]}>} */
+/** The tiles of the settings, as the shell command `tiles` reports them on the board (the pictures are real screenshots: a check box cannot change here). @type {Record<'list' | 'pointer' | 'talk', {image: string, tiles: [string, string, [number, number, number, number]][]}>} */
 export const SETTINGS = {
   list: {
     image: 'settings',
-    tiles: [['Close', 'Close the settings', [3, 23, 40, 214]], ['Open_bluetooth', 'Bluetooth', [46, 23, 271, 36]], ['Open_leds', 'LED bar', [46, 62, 271, 36]], ['Open_screen', 'Screen', [46, 101, 271, 36]], ['Open_pointer', 'Pointer', [46, 140, 271, 36]]],
+    tiles: [['Close', 'Close the settings', [3, 201, 314, 36]], ['Open_bluetooth', 'Bluetooth', [3, 23, 155, 52]], ['Open_leds', 'LED bar', [161, 23, 155, 52]], ['Open_screen', 'Screen', [3, 78, 155, 52]], ['Open_pointer', 'Pointer', [161, 78, 155, 52]], ['Open_talk', 'Talk', [3, 133, 155, 52]]],
   },
   pointer: {
     image: 'settings-pointer',
-    tiles: [['Back', 'Back to the list', [3, 23, 40, 214]], ['Gain', 'Speed', [46, 23, 271, 28]], ['Sleep', 'Sleep time', [46, 54, 271, 28]], ['FlipX', 'Flip X', [46, 85, 271, 28]], ['FlipY', 'Flip Y', [46, 116, 271, 28]], ['Fusion', 'Fusion', [46, 147, 271, 28]], ['Calibrate', 'Calibrate', [46, 178, 271, 28]], ['Rezero', 'Re-zero', [46, 209, 271, 28]]],
+    tiles: [['Back', 'Back to the list', [3, 201, 314, 36]], ['Gain', 'Speed', [3, 23, 155, 40]], ['Sleep', 'Sleep time', [161, 23, 155, 40]], ['FlipX', 'Flip X (a check box)', [3, 66, 155, 40]], ['FlipY', 'Flip Y (a check box)', [161, 66, 155, 40]], ['Fusion', 'Fusion (a check box)', [3, 109, 155, 40]], ['Calibrate', 'Calibrate', [161, 109, 155, 40]], ['Rezero', 'Re-zero', [3, 152, 155, 40]]],
+  },
+  talk: {
+    image: 'settings-talk',
+    tiles: [['Back', 'Back to the list', [3, 201, 314, 36]], ['Timer', 'Timer (a check box)', [3, 23, 155, 52]], ['Talk', 'Minutes', [161, 23, 155, 52]], ['Mode', 'Mode', [3, 78, 155, 52]], ['Haptics', 'Haptics (a check box)', [161, 78, 155, 52]], ['Flash', 'Click flash (a check box)', [3, 133, 155, 52]]],
   },
 };
 
-/** The two side buttons of the wizard (46 px wide, the full height). */
-const SIDE_BACK = /** @type {[number, number, number, number]} */ ([3, 23, 46, 214]);
-const SIDE_NEXT = /** @type {[number, number, number, number]} */ ([271, 23, 46, 214]);
+/** Previous (narrow) and Next (wide) of the wizard: the row of buttons at the bottom, both icons on the board. */
+const SIDE_BACK = /** @type {[number, number, number, number]} */ ([3, 201, 78, 36]);
+const SIDE_NEXT = /** @type {[number, number, number, number]} */ ([84, 201, 233, 36]);
 const LASER_MS = 30000;
 const SWIPE_FRACTION = 0.15;
 const W = 320;
@@ -213,13 +217,13 @@ export function start(env) {
   /** The back arrow, button A in the settings: one step back, or out of the settings. */
   function settingsBack() {
     if (ui.wizard.active) ui.wizard.active = false;
-    else if (ui.tab === 'pointer') ui.tab = 'bluetooth';
+    else if (ui.tab === 'pointer' || ui.tab === 'talk') ui.tab = 'bluetooth';
     else ui.settingsOn = false;
     render();
   }
   function openSettings() {
     ui.settingsOn = true; ui.tab = 'bluetooth';
-    say('The settings. Only Pointer, then Calibrate, is drawn in this mock.');
+    say('The settings. Only the list, Pointer (with Calibrate) and Talk are drawn in this mock; the others answer with this line.');
     render();
   }
 
@@ -232,12 +236,12 @@ export function start(env) {
       ];
     }
     if (ui.settingsOn) {
-      const level = ui.tab === 'pointer' ? 'pointer' : 'list';
+      const level = ui.tab === 'pointer' || ui.tab === 'talk' ? ui.tab : 'list';
       return SETTINGS[level].tiles.map(([name, label, rect]) => ({
         name, label, rect,
         act: () => {
           if (name === 'Close' || name === 'Back') settingsBack();
-          else if (name === 'Open_pointer') { ui.tab = 'pointer'; render(); } else if (name === 'Calibrate') wizardStart();
+          else if (name === 'Open_pointer' || name === 'Open_talk') { ui.tab = name === 'Open_talk' ? 'talk' : 'pointer'; render(); } else if (name === 'Calibrate') wizardStart();
           else if (name === 'Rezero') wizardRezero();
           else say(`${label}: not drawn in this mock (Pointer, then Calibrate, is).`);
         },
@@ -253,7 +257,7 @@ export function start(env) {
 
   function render() {
     const image = ui.wizard.active ? (ui.wizard.rezero ? (ui.wizard.step >= WIZARD.length - 1 ? 'wizard-rezero-done' : 'wizard-rezero-table') : WIZARD[ui.wizard.step]?.image ?? WIZARD[0]?.image)
-      : ui.settingsOn ? SETTINGS[ui.tab === 'pointer' ? 'pointer' : 'list'].image : mode;
+      : ui.settingsOn ? SETTINGS[ui.tab === 'pointer' || ui.tab === 'talk' ? ui.tab : 'list'].image : mode;
     img.src = `img/clicker/${image}.png`;
     img.alt = ui.wizard.active ? `Core2 screenshot of the calibration wizard, step ${WIZARD[ui.wizard.step]?.step ?? ''}`
       : ui.settingsOn ? 'Core2 screenshot of the settings' : mode === 'clicker' ? 'Core2 screenshot of the clicker page' : 'Core2 screenshot of the pointer page';

@@ -91,7 +91,19 @@
 <tr><td>Click</td><td>left mouse button</td><td></td></tr>
 </tbody>
 </table>
-<p>Tap the small gear in the corner of the mode tile, or press Settings under the screen, to open the settings (on the board you hold the mode tile or the button B for two seconds; a hold does not work on a web page). Pointer, then Calibrate, starts the calibration wizard: the arrows at the sides or a swipe across the screen go on and back, and button A goes back. On the board each step waits until you have done it; here every step is done at once. The Laser tile is a latch: tap it and it stays on for thirty seconds (amber), tap again to switch it off.</p>
+<p>Tap the small gear in the corner of the mode tile, or press Settings under the screen, to open the settings (on the board you hold the mode tile or the button B for two seconds; a hold does not work on a web page). The settings are a list of topics and one screen per topic; Back is the button across the bottom, and an on/off setting is a check box that one tap switches. Pointer, then Calibrate, starts the calibration wizard: the buttons at the bottom (skip back, skip on) or a swipe across the screen go on and back, and button A goes back. The Laser tile is a latch: tap it and it stays on for thirty seconds (amber), tap again to switch it off.</p>
+<div class="shots">
+<figure><img src="img/clicker/settings.png" width="320" height="240" alt="Core2 screenshot of the settings list: Bluetooth, LED bar, Screen, Pointer and Talk, each with a summary under its name"><figcaption>The list: five topics in two columns, the summary under the name; Back across the bottom</figcaption></figure>
+<figure><img src="img/clicker/settings-pointer.png" width="320" height="240" alt="Core2 screenshot of the Pointer topic: Speed, Sleep, Flip X, Flip Y, Fusion, Calibrate and Re-zero"><figcaption>Pointer: Flip X, Flip Y and Fusion are check boxes; Calibrate and Re-zero start the wizard</figcaption></figure>
+<figure><img src="img/clicker/settings-talk.png" width="320" height="240" alt="Core2 screenshot of the Talk topic: Timer, Minutes, Mode, Haptics and Click flash"><figcaption>Talk: the Timer check box switches the timer on and off, Minutes sets its length</figcaption></figure>
+</div>
+<h2>Where this page differs from the real board</h2>
+<ul>
+<li><strong>The screens are screenshots.</strong> The pages, the list and the topics Pointer and Talk, and every step of the wizard were photographed from a real Core2 (the other topics, Bluetooth, LED bar and Screen, are not drawn here and answer with a line of text). A check box cannot change in a photograph, so a tap on one says what it would do and the picture stays.</li>
+<li><strong>Nothing is sent and nothing is measured.</strong> The log shows the reports that the board would send (Page Up for Previous, Page Down for Next, in the clicker and in the pointer mode alike). There is no gyroscope in a browser: the air mouse is not simulated, and in the wizard every step is done at once, where the board waits until you have put it on the table, held it, turned it and tilted it.</li>
+<li><strong>A hold does not work on a web page.</strong> The gear in the corner of the mode tile is a tap here; on the board a hold of two seconds on the tile or on B opens the settings.</li>
+<li><strong>No vibration, no LED bar.</strong> The motor ticks of the wizard and the stage bar are described in the text, not played.</li>
+</ul>
 <p>Tap the Pointer tile (or button B) above to switch to the second page. With the air mouse on, the page changes: Click, Laser and a tile to go back to the clicker (Clicker mode), with Previous and Next below.</p>
 <h2>The air mouse</h2>
 <ul>
@@ -102,20 +114,20 @@
 <li>The speed, the idle time, an upright holding position and the direction of both axes can be tuned over the serial shell (see the <a href="shell.html">shell manual</a>).</li>
 </ul>
 <h2>Calibrate the pointer</h2>
-<p>Hold the mode tile for two seconds, open Pointer, then Calibrate. Six short steps, one picture each; the dots at the left show where you are, the arrows at the sides (or a swipe to the left or the right) go on and back, and the vibration motor of the Core2 tells you what happened: one firm tick when a measurement is done, one short tick when a movement was seen, two ticks when the board moved, three when it was not clear, and a long buzz at the end. Nothing is stored until you press Save.</p>
+<p>Hold the mode tile for two seconds, open Pointer, then Calibrate. Six short steps, one picture each; the six dots in the strip at the top show where you are (done, now, to come), and the two buttons at the bottom go on and back: the narrow one skips back (on the first page it is a stop and leaves the wizard), the wide one skips on, plays on the first page and is the floppy disk on the last. A swipe to the left or the right does the same. The vibration motor of the Core2 tells you what happened: one firm tick when a measurement is done, one short tick when a movement was seen, two ticks when the board moved, three when it was not clear, and a long buzz at the end. Nothing is stored until you press Save. Re-zero, in the same topic, is the short wizard for a warm chip: the table, then the summary.</p>
 <div class="shots">
 <figure><img src="img/clicker/wizard-1-intro.png" width="320" height="240" alt="Take it in your hand. It takes one minute."><figcaption>Start</figcaption></figure>
 <figure><img src="img/clicker/wizard-2-table.png" width="320" height="240" alt="Put it on the table. Screen up. Keep it still."><figcaption>1. The table (or the floor): the zero point of the gyroscope, the most exact way</figcaption></figure>
 <figure><img src="img/clicker/wizard-3-hold.png" width="320" height="240" alt="Hold it like you use it. Keep it there."><figcaption>2. Hold it the way you use it: flat or upright</figcaption></figure>
 <figure><img src="img/clicker/wizard-4-turn.png" width="320" height="240" alt="Turn it to the right (clockwise), then to the left (counter-clockwise)."><figcaption>3 and 4. Turn right, then left</figcaption></figure>
 <figure><img src="img/clicker/wizard-5-tilt.png" width="320" height="240" alt="Tilt it back, then forward."><figcaption>5 and 6. Tilt back, then forward</figcaption></figure>
-<figure><img src="img/clicker/wizard-6-done.png" width="320" height="240" alt="All steps done. Press the disk to keep it."><figcaption>Save: the floppy disk at the right</figcaption></figure>
+<figure><img src="img/clicker/wizard-6-done.png" width="320" height="240" alt="All steps done. Press the disk to keep it."><figcaption>Save: the floppy disk in the wide button at the bottom</figcaption></figure>
 </div>
 <p>A gesture only counts after the board was calm for half a second. If the two opposite gestures give the same direction the wizard asks again and changes nothing. The Core2 has no compass (it measures acceleration and rotation only), so the pointer follows the speed of the rotation and not an absolute direction.</p>
 <h2>Pairing</h2>
 <p>Hold the button B for two seconds (or the mode tile for two seconds) to open the settings, open Bluetooth and a slot, tap Pair again, and pair the board from the computer's Bluetooth settings within a minute; at any other time the board refuses a new computer. It remembers up to three computers, one per slot, and advertises as <code>NG-C2-clicker-</code> followed by four characters that tell two boards apart. A computer that knew the Core2 before the slots came (2026-11-29) has to forget it and pair again.</p>
 <h2>Tested</h2>
-<p>An automated test taps the tiles through the serial shell and reads the keys on the host: Next arrives as Page Down, Previous as Page Up and Blank as B, each as a press and a release; the air mouse is switched on and off through its tile and the page is rebuilt each time. The movement of the pointer itself is tested with a pretend rotation fed into the firmware.</p>
+<p>An automated test taps the tiles through the serial shell and reads the keys on the host: Next arrives as Page Down, Previous as Page Up and Blank as B, each as a press and a release; the air mouse is switched on and off through its tile and the page is rebuilt each time, and Previous and Next of the pointer page are tapped too and arrive as the same Page Up and Page Down. The movement of the pointer itself is tested with a pretend rotation fed into the firmware.</p>
 <p>The firmware of the clicker is meant to be delivered on its own, on a shared library; see <a href="repositories.html">Repositories</a>.</p>
 </section>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="device.html"><small>&larr; Previous</small><br>Try it</a><a class="next" href="shell.html"><small>Next &rarr;</small><br>Shell manual</a></nav>

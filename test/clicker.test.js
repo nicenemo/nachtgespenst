@@ -31,6 +31,22 @@ test('Next types Page Down, Click is mouse report 12', () => {
   tap(dom, 'Laser');
   assert.match(lines(dom)[6] ?? '', /Laser off.*report 01: 00 00 00/u);
 });
+test('in the pointer mode Previous and Next type the same keys as in the clicker mode', () => {
+  const dom = new JSDOM(html);
+  const demo = start({ document: dom.window.document, window: /** @type {any} */ (dom.window) });
+  assert.ok(demo);
+  tap(dom, 'Previous');
+  tap(dom, 'Next');
+  const clicker = lines(dom).filter((l) => /▼.*report 01/u.test(l ?? '')).map((l) => (/Page (?:Up|Down)/u.exec(l ?? '') ?? [''])[0]);
+  tap(dom, 'Pointer mode');
+  assert.equal(demo.mode(), 'pointer');
+  dom.window.document.getElementById('keylog')?.replaceChildren();
+  tap(dom, 'Previous');
+  tap(dom, 'Next');
+  const pointer = lines(dom).filter((l) => /▼.*report 01/u.test(l ?? '')).map((l) => (/Page (?:Up|Down)/u.exec(l ?? '') ?? [''])[0]);
+  assert.deepEqual(clicker, ['Page Up', 'Page Down']);
+  assert.deepEqual(pointer, clicker);
+});
 test('the physical buttons A, B and C', () => {
   const dom = new JSDOM(html);
   const demo = start({ document: dom.window.document, window: /** @type {any} */ (dom.window) });

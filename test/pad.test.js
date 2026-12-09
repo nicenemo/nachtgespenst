@@ -80,3 +80,28 @@ test('every screenshot the macropad page asks for exists, for both boards', () =
     assert.deepEqual(missing, [], profile.id);
   }
 });
+
+test('the Core2 buttons A and C stay inside the lit layer button, and B held opens its chooser', async () => {
+  const { document, board } = pad(C2_PAD_PROFILE);
+  const press = (/** @type {string} */ name) => /** @type {HTMLElement} */ (document.querySelector(`.abc [data-button="${name}"]`)).click();
+  const groupOf = (/** @type {number} */ page) => (page === PAD_LOCKS ? 'apps' : data.NG_KEYMAP[page].group);
+  const num = data.NG_KEYMAP.findIndex((/** @type {{group: string, level: number}} */ l) => l.group === 'num' && l.level === 1);
+  board.go(num);
+  const ring = data.NG_KEYMAP.filter((/** @type {{group: string}} */ l) => l.group === 'num').length;
+  const visited = [];
+  for (let i = 0; i < ring; i++) {
+    visited.push(board.state().page);
+    press('C');
+    assert.equal(groupOf(board.state().page), 'num', 'C does not leave the Num button');
+  }
+  assert.equal(board.state().page, num, 'after one round C is back at the start');
+  assert.equal(new Set(visited).size, ring, 'every page of the button once');
+  press('A');
+  assert.equal(board.state().page, visited.at(-1), 'A goes back one page of the button');
+  const b = /** @type {HTMLElement} */ (document.querySelector('.abc [data-button="B"]'));
+  b.dispatchEvent(new /** @type {any} */ (document.defaultView).Event('pointerdown', { bubbles: true }));
+  await new Promise((resolve) => { setTimeout(resolve, 750); });
+  assert.ok(document.querySelector('.chooser[data-for=num]'), 'B held for 0.6 s opens the chooser of the lit button');
+  b.click();
+  assert.notEqual(board.state().page, PAD_LOCKS, 'the release of the hold is not a short press');
+});

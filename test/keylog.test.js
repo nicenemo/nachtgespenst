@@ -85,3 +85,29 @@ test('a Unicode tile has a code point and no HID page; a pair tile describes its
   assert.ok(logic);
   assert.equal(describe(logic.tiles[0], true)?.text, 'U+2200 U+0338', 'not for all: the character and the combining slash');
 });
+
+test('the Unicode pages have no modifier row, the pages of Nav, Num, Sym and Fun do', async () => {
+  const { hasModRow } = await import('../src/keylog.js');
+  assert.equal(hasModRow({ title: 'Num', group: 'num', level: 1, rows: 1, cols: 1, color: '', tiles: [] }), true);
+  assert.equal(hasModRow({ title: 'Logic', group: 'num', level: 0, set: 'Maths', rows: 1, cols: 1, color: '', tiles: [] }), false);
+  assert.equal(hasModRow({ title: 'Office', group: 'apps', level: 1, rows: 1, cols: 1, color: '', tiles: [] }), false);
+});
+
+test('chooserEntries and crumbOf follow the choosers of the board', async () => {
+  const { chooserEntries, crumbOf, LOCKS: locks } = await import('../src/keylog.js');
+  /** @type {import('../src/keylog.js').Layer[]} */
+  const keymap = [
+    { title: 'Office', group: 'apps', level: 1, rows: 1, cols: 1, color: '', tiles: [] },
+    { title: 'Slides', group: 'apps', level: 0, rows: 1, cols: 1, color: '', tiles: [] },
+    { title: 'Logic', group: 'num', level: 0, set: 'Maths', rows: 1, cols: 1, color: '', tiles: [] },
+    { title: 'Greek', group: 'num', level: 0, set: 'Letters', rows: 1, cols: 1, color: '', tiles: [] },
+    { title: 'Rare marks', group: 'num', level: 0, set: 'Typography', rows: 1, cols: 1, color: '', tiles: [] },
+  ];
+  assert.deepEqual(chooserEntries(keymap, 'apps', undefined, locks, []).map((e) => e.title), ['Slides', 'Locks']);
+  assert.deepEqual(chooserEntries(keymap, 'num', undefined, locks, []), [{ kind: 'set', title: 'Typography', set: 'Typography', count: 1 }, { kind: 'set', title: 'Maths', set: 'Maths', count: 1 }, { kind: 'set', title: 'Letters', set: 'Letters', count: 1 }]);
+  assert.deepEqual(chooserEntries(keymap, 'num', 'Maths', locks, []).map((e) => e.title), ['Logic']);
+  assert.deepEqual(chooserEntries(keymap, 'nav', undefined, locks, []), []);
+  assert.equal(crumbOf(/** @type {import('../src/keylog.js').Layer} */ (keymap[2])), 'Num · Maths · Logic');
+  assert.equal(crumbOf(/** @type {import('../src/keylog.js').Layer} */ (keymap[4])), 'Typography · Rare marks', 'too long for the button in front of it: 30 bytes');
+  assert.equal(crumbOf(/** @type {import('../src/keylog.js').Layer} */ (keymap[0])), 'Office');
+});

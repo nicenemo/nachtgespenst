@@ -4,7 +4,7 @@
 // the device would send into a log. Nothing is sent and nothing here simulates the firmware: the reports come from the keymap it is built from.
 import { attachShell } from './shellui.js';
 import { createShell } from './shell.js';
-import { BAR_H, BAR_ZONE, GROUP_NAMES, LAMP_STATE_TITLES, DEMO_PROFILE, LOCK_NAMES, MOD_BUTTONS, MOD_H, MOD_ZONE, SCREEN_H, SCREEN_W, barColours, bytes, canArm, cell, vivid, describe, groupPage, hasModRow, hex, lockText, pageImage, parseColor, tileLamps, tileRects } from './keylog.js';
+import { BAR_H, BAR_ZONE, GROUP_NAMES, LAMP_STATE_TITLES, DEMO_PROFILE, LOCK_NAMES, MOD_BUTTONS, MOD_H, MOD_ZONE, SCREEN_H, SCREEN_W, barColours, bytes, canArm, cell, vivid, describe, groupPage, hasModRow, chooserEntries, ringPage, hex, lockText, pageImage, parseColor, tileLamps, tileRects } from './keylog.js';
 
 /**
  * @typedef {import('./keylog.js').Binding} Binding
@@ -90,7 +90,7 @@ function addNavigation(document, mock, screen, profile) {
   group.setAttribute('role', 'group');
   if (profile.board === 'C2') {
     group.className = 'abc';
-    group.setAttribute('aria-label', 'The three buttons under the screen: A previous page, B the Locks page, C next page');
+    group.setAttribute('aria-label', 'The three buttons under the screen: A previous page of the lit layer button, B the Locks page (held: the chooser), C next page of it');
     for (const name of ['A', 'B', 'C']) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -611,85 +611,103 @@ export function start(env) {
       if (target >= 0) go(target);
     });
   });
-  // The choosers: on the board a long press on a layer button lists the other pages of its group (Apps: Maven Tools, MS Teams, ... and Locks). A long press does not
-  // work on a web page, so a small button at the corner of the layer button opens the same list.
-  const CHOOSER_SINGLE = 12;
-  const CHOOSER_FIRST = 11;
+  // The choosers: on the board a long press on a layer button opens a screen with the other pages of its group (Apps: the apps, Locks and Settings; Num: four groups of Unicode
+  // pages, then the pages of one group; Media: its pages). A long press does not work on a web page, so a small button at the corner of the layer button opens the same screen.
+  // Like on the board it covers the page and the layer bar, and Back goes up one level.
   /** @type {HTMLElement | undefined} */
   let chooser;
-  const closeChooser = () => { chooser?.remove(); chooser = undefined; };
+  /** @type {{group: string, set: string | undefined} | undefined} */
+  let chooserAt;
+  const closeChooser = () => {
+    chooser?.remove(); chooser = undefined; chooserAt = undefined;
+    document.querySelectorAll('.chooser-open').forEach((el) => el.setAttribute('aria-expanded', 'false'));
+  };
   const screenEl = /** @type {HTMLElement | null} */ (mock.querySelector('.screen'));
   const groupLabels = /** @type {Record<string, string>} */ ({ apps: 'Apps', nav: 'Navigation', num: 'Numbers and symbols', media: 'Media' });
+  const entriesOf = (/** @type {string} */ name, /** @type {string | undefined} */ set) => chooserEntries(keymap, name, set, LOCKS, profile.lampPages);
+  /**
+   * Draws the chooser of a layer button (at its first level, or inside a group of Num).
+   * @param {string} name
+   * @param {string | undefined} set
+   * @returns {boolean} false when the button has no chooser
+   */
+  function openChooser(name, set) {
+    const entries = entriesOf(name, set);
+    if (!screenEl || entries.length === 0 || (set !== undefined && !entries.some((e) => e.kind === 'page'))) return false;
+    chooser?.remove();
+    chooserAt = { group: name, set };
+    chooser = document.createElement('div');
+    chooser.className = 'chooser';
+    chooser.setAttribute('role', 'menu');
+    chooser.setAttribute('data-for', name);
+    chooser.setAttribute('aria-label', `${groupLabels[name] ?? name}${set ? `, ${set}` : ''}: pages`);
+    for (const entry of entries) {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.setAttribute('role', 'menuitem');
+      item.className = 'chooser-item';
+      item.textContent = entry.title;
+      if (entry.kind === 'set') {                               // a group tile: the number of its pages on a line of its own
+        const count = document.createElement('small');
+        count.textContent = `${entry.count} pages`;
+        item.appendChild(count);
+        item.addEventListener('click', () => { openChooser(name, entry.set); });
+      } else {
+        item.addEventListener('click', () => { closeChooser(); go(entry.index); });
+      }
+      chooser.appendChild(item);
+    }
+    const goBack = document.createElement('button');
+    goBack.type = 'button';
+    goBack.setAttribute('role', 'menuitem');
+    goBack.className = 'chooser-item chooser-back';
+    goBack.textContent = '\u2190 Back';
+    goBack.addEventListener('click', () => { if (set === undefined) closeChooser(); else openChooser(name, undefined); });
+    chooser.appendChild(goBack);
+    screenEl.appendChild(chooser);
+    document.querySelectorAll('.chooser-open').forEach((el) => el.setAttribute('aria-expanded', String(el.getAttribute('data-chooser') === name)));
+    status.textContent = set ? `${groupLabels[name] ?? name}, ${set}: the pages of the group. Back goes up one level.` : `${groupLabels[name] ?? name}: the pages of the button. Back closes it.`;
+    return true;
+  }
   if (screenEl) {
     GROUP_NAMES.forEach((name, i) => {
-      const entries = keymap.map((l, index) => ({ title: l.title, index, group: l.group, level: l.level ?? 0 })).filter((e) => e.group === name && e.level === 0);
-      if (name === 'apps') {
-        // After Locks come the pages of the group Other (the Unicode pages, in the demo Intl, Language and Hard Locks) and the pages of the lamps, as on the board (choicesOf in src/ui.cpp).
-        entries.push({ title: 'Locks', index: LOCKS, group: name, level: 0 });
-        keymap.forEach((l, index) => { if (l.group === 'other') entries.push({ title: l.title, index, group: name, level: 0 }); });
-        profile.lampPages.forEach((lampTitle, k) => entries.push({ title: lampTitle, index: LOCKS + 1 + k, group: name, level: 0 }));
-      }
-      if (entries.length === 0) return;
+      if (entriesOf(name, undefined).length === 0) return;
       const c = cell(SCREEN_W, GROUP_NAMES.length, i);
       const opener = document.createElement('button');
       opener.type = 'button';
       opener.className = 'hit chooser-open';
       opener.setAttribute('data-chooser', name);
       opener.textContent = '\u22EF';
-      opener.setAttribute('aria-label', `${groupLabels[name] ?? name} chooser: the other pages of the group (on the board a long press on the layer button)`);
+      opener.setAttribute('aria-label', `${groupLabels[name] ?? name} chooser: the other pages of the button (on the board a long press on the layer button)`);
       opener.setAttribute('aria-expanded', 'false');
       opener.style.left = `${(c.pos + c.size - 26) / SCREEN_W * 100}%`;
       opener.style.top = `${(SCREEN_H - 2 - BAR_H) / SCREEN_H * 100}%`;
       opener.style.width = `${24 / SCREEN_W * 100}%`;
       opener.style.height = `${BAR_H / SCREEN_H * 100}%`;
-      opener.addEventListener('click', () => {
-        const open = chooser?.getAttribute('data-for') === name;
-        closeChooser();
-        document.querySelectorAll('.chooser-open').forEach((el) => el.setAttribute('aria-expanded', 'false'));
-        if (open) return;
-        opener.setAttribute('aria-expanded', 'true');
-        chooser = document.createElement('div');
-        chooser.className = 'chooser';
-        chooser.setAttribute('role', 'menu');
-        chooser.setAttribute('data-for', name);
-        chooser.setAttribute('aria-label', `${groupLabels[name] ?? name} pages`);
-        chooser.style.left = `${Math.max(1, c.pos / SCREEN_W * 100 - 4)}%`;
-        chooser.style.bottom = `${(BAR_ZONE + 2) / SCREEN_H * 100}%`;
-        // More than 12 pages: two screens, the first ends with More and the second with Back (the same split as the board, docs/plans/page-navigation.md).
-        const split = entries.length > CHOOSER_SINGLE;
-        const shown = chooser;
-        const fill = (/** @type {number} */ which) => {
-          shown.replaceChildren();
-          const part = split ? (which === 0 ? entries.slice(0, CHOOSER_FIRST) : entries.slice(CHOOSER_FIRST)) : entries;
-          for (const entry of part) {
-            const item = document.createElement('button');
-            item.type = 'button';
-            item.setAttribute('role', 'menuitem');
-            item.textContent = entry.title;
-            item.addEventListener('click', () => { closeChooser(); opener.setAttribute('aria-expanded', 'false'); go(entry.index); });
-            shown.appendChild(item);
-          }
-          if (split) {
-            const control = document.createElement('button');
-            control.type = 'button';
-            control.setAttribute('role', 'menuitem');
-            control.className = 'chooser-control';
-            control.textContent = which === 0 ? 'More' : 'Back';
-            control.addEventListener('click', () => fill(which === 0 ? 1 : 0));
-            shown.appendChild(control);
-          }
-        };
-        fill(0);
-        screenEl.appendChild(chooser);
-        status.textContent = `${groupLabels[name] ?? name}: the other pages of the group. Tap a page to go there; tap the dots again to close.`;
-      });
+      opener.addEventListener('click', () => { if (chooserAt?.group === name) closeChooser(); else openChooser(name, undefined); });
       screenEl.appendChild(opener);
     });
   }
+  // The Core2 buttons (docs/plans/page-navigation.md, section 5): A and C go to the previous and the next page of the lit layer button, going round; a short B is the Locks page
+  // and back; B held for 0.6 s opens the chooser of the lit button.
+  const groupsOfPages = () => [...keymap.slice(0, LOCKS).map((l) => l.group ?? 'other'), 'apps', ...profile.lampPages.map(() => 'media')];
+  const prevInButton = () => go(ringPage(groupsOfPages(), page, -1));
+  const nextInButton = () => go(ringPage(groupsOfPages(), page, +1));
   /** @type {Record<string, () => void>} */
-  const buttonActions = { A: prev, B: title, C: next };
+  const buttonActions = { A: prevInButton, B: title, C: nextInButton };
+  let heldB = false;
+  /** @type {number | undefined} */
+  let heldTimer;
+  mock.querySelector('.abc [data-button="B"]')?.addEventListener('pointerdown', () => {
+    heldB = false;
+    heldTimer = window.setTimeout(() => { heldB = openChooser(groupsOfPages()[page] ?? '', undefined); }, 600);
+  });
+  for (const stop of ['pointerup', 'pointerleave', 'pointercancel']) mock.querySelector('.abc [data-button="B"]')?.addEventListener(stop, () => { window.clearTimeout(heldTimer); });
   mock.querySelectorAll('.abc [data-button]').forEach((el) => {
-    el.addEventListener('click', () => buttonActions[el.getAttribute('data-button') ?? '']?.());
+    el.addEventListener('click', () => {
+      if (heldB) { heldB = false; return; }                     // the hold opened the chooser: the release is not a press
+      buttonActions[el.getAttribute('data-button') ?? '']?.();
+    });
   });
 
   lockTiles.forEach((tile) => {
@@ -806,10 +824,11 @@ export function start(env) {
         page: () => page,
         title: () => (page > LOCKS ? LAMP_STATE_TITLES[page - LOCKS - 1] ?? '' : pageTitle()),
         layout: () => [
-          ...keymap.slice(0, LOCKS).map((l) => ({ group: l.group ?? 'other', title: l.title })),
+          ...keymap.slice(0, LOCKS).map((l) => ({ group: l.group ?? 'other', title: l.title, ...(l.set ? { set: l.set } : {}) })),
           { group: 'apps', title: 'Locks' },
-          ...Array.from({ length: PAGES - LOCKS - 1 }, (_, i) => ({ group: 'other', title: LAMP_PAGES[i] ?? '' })),
+          ...Array.from({ length: PAGES - LOCKS - 1 }, (_, i) => ({ group: 'media', title: LAMP_PAGES[i] ?? '' })),
         ],
+        chooser: { open: openChooser, at: () => chooserAt },
         go,
         mask: () => mask,
         ledMask,

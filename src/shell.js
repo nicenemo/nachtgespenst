@@ -2,13 +2,16 @@
 // Commands, arguments and replies follow src/SerialCmd.cpp. Whatever needs a real board (heap, stack, crash, the SD card) answers with plausible
 // fixed values, and the optional components that the standard firmware lacks (lamps, disk, mic, ...) answer ERR unknown, as a standard board does.
 
+import { crumbOf } from './keylog.js';
+
 /**
  * What the shell needs from the demo it belongs to.
  * @typedef {object} Api
  * @property {number} pages the number of pages: the key layers, the Locks page, then three pages of the lamps (so the Locks page is pages - 4)
  * @property {() => number} page the current page
  * @property {() => string} title the title of the current page
- * @property {() => {group: string, title: string}[]} [layout] every page with its group and title, in the order of layer (the shell command layers)
+ * @property {() => {group: string, title: string, set?: string}[]} [layout] every page with its group, title and (a Unicode page) set, in the order of layer (the shell command layers)
+ * @property {{open: (group: string, set?: string) => boolean, at: () => ({group: string, set: string | undefined} | undefined)}} [chooser] the chooser screen of the page: open it on a layer button (and on a group of Num), and where it is open now
  * @property {(page: number) => void} go shows a page
  * @property {() => number} mask the locks that are on: Caps 1, Num 2, Scroll 4
  * @property {() => bigint} [ledMask] all lit LEDs as the mask of the keyboard output report (bit n is usage n+1 of the HID LED page)
@@ -128,7 +131,12 @@ export function createShell({ board, help, api, image }) {
     const { presses, last } = api.stats();
     const mask = api.mask();
     const ptr = presenter ? (api.pointerOn?.() ? pointer.state : 'off') : '-';
-    return `OK STATE page=${api.page()}/${api.pages} title=${api.title()} caps=${mask & 1 ? 1 : 0} num=${mask & 2 ? 1 : 0} scroll=${mask & 4 ? 1 : 0} compose=0 kana=0 leds=0x${(api.ledMask ? api.ledMask() : BigInt((mask & 2 ? 1 : 0) | (mask & 1 ? 2 : 0) | (mask & 4 ? 4 : 0))).toString(16)} held=0x0 fn=${api.fn?.() ? 1 : 0} last=${last || '-'} presses=${presses} conn=1 usb=${usb} ble=1 touch=${flag(touching ? 1 : 0)} btn=0 ptr=${ptr} clicks=${pointer.clicks} bar=${presenter ? talkBar() : '-'}`;
+    const open = api.chooser?.at();
+    const entry = api.layout?.()[api.page()];
+    const names = /** @type {Record<string, string>} */ ({ apps: 'Apps', nav: 'Nav', num: 'Num', media: 'Media' });
+    const crumb = open ? `${names[open.group] ?? open.group} \u00B7 ${open.set ?? 'choose'}` : entry ? crumbOf({ title: entry.title, ...(entry.set ? { set: entry.set } : {}), rows: 0, cols: 0, color: '', tiles: [] }) : api.title();
+    const group = presenter ? '-' : open ? open.group : entry?.group ?? '-';
+    return `OK STATE page=${api.page()}/${api.pages} title=${open ? 'Choose' : api.title()} caps=${mask & 1 ? 1 : 0} num=${mask & 2 ? 1 : 0} scroll=${mask & 4 ? 1 : 0} compose=0 kana=0 leds=0x${(api.ledMask ? api.ledMask() : BigInt((mask & 2 ? 1 : 0) | (mask & 1 ? 2 : 0) | (mask & 4 ? 4 : 0))).toString(16)} held=0x0 fn=${api.fn?.() ? 1 : 0} last=${last || '-'} presses=${presses} conn=1 usb=${usb} ble=1 touch=${flag(touching ? 1 : 0)} btn=0 ptr=${ptr} clicks=${pointer.clicks} bar=${presenter ? talkBar() : '-'} group=${group} crumb=${crumb}`;
   }
 
   const pointerStatus = () => `OK PRESENTER pointer=${api.pointerOn?.() ? pointer.state : 'off'} gain=${pointer.gain} idle=${pointer.idle.toFixed(1)} upright=${pointer.upright} flipx=${pointer.flipx} flipy=${pointer.flipy} reports=${pointer.reports} clicks=${pointer.clicks} scrolls=${pointer.scrolls} mods=${pointer.mods} ble=1 laser=0 bias=0.00,0.00,0.00 fusion=${pointer.fusion} moved=0,0 path=0,0`;
@@ -317,7 +325,7 @@ export function createShell({ board, help, api, image }) {
    * @returns {string[]} the reply
    */
   function settingsCommand(a) {
-    const tabs = presenter ? ['bluetooth', 'leds', 'screen', 'pointer'] : ['bluetooth', 'leds', 'screen', 'unicode'];
+    const tabs = presenter ? ['bluetooth', 'leds', 'screen', 'pointer', 'talk'] : ['bluetooth', 'leds', 'screen', 'unicode'];
     if (a.length === 0) return [`OK SETTINGS ${ui.settingsOn ? 'on' : 'off'} tab=${ui.tab}`];
     if (a.length !== 1 || a[0] === undefined) return ['ERR unknown'];
     if (a[0] === 'on' || a[0] === 'off') { ui.settingsOn = a[0] === 'on'; if (!ui.settingsOn) wizard.active = false; return [`OK SETTINGS ${a[0].toUpperCase()}`]; }
@@ -408,12 +416,16 @@ export function createShell({ board, help, api, image }) {
         const list = api.layout ? api.layout() : [{ group: 'other', title: api.title() }];
         return [`OK LAYERS count=${list.length}`, ...list.map((p, i) => `LAYER ${i} ${p.group} ${p.title}`)];
       }
-      case 'group': {    // a layer button of Calm Franken: the first page of the group (the levels and the choosers of the board are not drawn here)
+      case 'group': {    // a layer button of Calm Franken: the first page of the group, or with long its chooser (and on Num a group of it)
         const list = api.layout ? api.layout() : [];
         const names = ['apps', 'nav', 'num', 'media'];
-        const [name, how] = a;
-        if (!name || !names.includes(name) || (how !== undefined && how !== 'long') || a.length > 2 || list.length === 0) return ['ERR group'];
-        if (how === 'long') return name === 'nav' ? ['ERR group'] : [`OK GROUP page=${api.page()} chooser=1`];
+        const [name, how, setName] = a;
+        if (!name || !names.includes(name) || (how !== undefined && how !== 'long') || (setName !== undefined && (how !== 'long' || name !== 'num')) || a.length > 3 || list.length === 0) return ['ERR group'];
+        if (how === 'long') {
+          const wanted = setName === undefined ? undefined : ['Typography', 'Maths', 'Letters', 'Symbols'].find((x) => x.toLowerCase() === setName.toLowerCase());
+          if (setName !== undefined && wanted === undefined) return ['ERR group'];
+          return name !== 'nav' && api.chooser?.open(name, wanted) ? [`OK GROUP page=${api.page()} chooser=1`] : ['ERR group'];
+        }
         const first = list.findIndex((p) => p.group === name);
         if (first < 0) return ['ERR group'];
         api.go(first);
@@ -466,7 +478,7 @@ export function createShell({ board, help, api, image }) {
         return [typed ? `OK UNICODE ${code.toString(16).toUpperCase()} ${method}` : 'ERR unicode'];
       }
       case 'swipe': {
-        if (!['left', 'right'].includes(a[0] ?? '') || a.length > 2) return ['ERR unknown'];
+        if (!['left', 'right'].includes(a[0] ?? '') || a.length > 3) return ['ERR unknown'];
         if (!ui.settingsOn) return ['ERR swipe'];
         if (wizard.active && board === 'C2') {                                           // in the wizard a swipe turns the page; the ends are deliberate taps
           if (a[0] === 'left' && wizard.step < WIZARD_STEPS.length - 2) wizard.step += 1;

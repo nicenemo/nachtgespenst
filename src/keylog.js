@@ -14,6 +14,7 @@
  * @property {string} title
  * @property {string} [group] the Calm Franken layer button it comes under: apps, nav, num, media or other (LAYER_GROUPS in include/Keymap.h)
  * @property {number} [level] its place in the cycle of its layer button, 1, 2, 3; 0 for a page outside the cycle (the app pages, the demo's extra pages)
+ * @property {string} [set] the group of the Num chooser that a Unicode page is in: Typography, Maths, Letters or Symbols (UniSet of include/LayerGroup.h); missing for the others
  * @property {number} rows
  * @property {number} cols
  * @property {string} color the colour of the LED bar on this page, as #RRGGBB
@@ -220,12 +221,73 @@ export function describe(binding, shift = false) {
 }
 
 /**
- * Whether a key page has the modifier row above the layer bar: the pages of the Nav and the Num button (Nav, Num, Sym, Fun).
+ * Whether a key page has the modifier row above the layer bar: the pages of the Nav and the Num button (Nav, Num, Sym, Fun), not the Unicode pages under Num
+ * (the modifier row does not belong there; owner, 2026-12-08).
  * @param {Layer} layer
  * @returns {boolean}
  */
 export function hasModRow(layer) {
-  return layer.group === 'nav' || layer.group === 'num';
+  return (layer.group === 'nav' || layer.group === 'num') && layer.set === undefined;
+}
+
+/** The groups of the Unicode pages under Num, in the order of the chooser (UniSet of include/LayerGroup.h). */
+export const UNI_SETS = /** @type {const} */ (['Typography', 'Maths', 'Letters', 'Symbols']);
+
+/**
+ * One line of a chooser: a page to go to, or (for Num) a group of Unicode pages with the number of pages in it.
+ * @typedef {{kind: 'page', title: string, index: number} | {kind: 'set', title: string, set: string, count: number}} ChooserEntry
+ */
+
+/**
+ * What the chooser of a layer button lists (choicesOf in src/ui.cpp). Apps: the app pages and Locks. Num: its four groups, and once a group is open its pages. Media: its pages
+ * and the lamp pages of the demo. Nav has none. The Settings entry of the Apps chooser is not here: this page does not draw the settings of the macropad.
+ * @param {Layer[]} keymap
+ * @param {string} group apps, nav, num or media
+ * @param {string | undefined} set the open group of Num, or undefined for the first level
+ * @param {number} locks the index of the Locks page
+ * @param {string[]} lampPages the titles of the pages after the Locks page (the demo)
+ * @returns {ChooserEntry[]}
+ */
+export function chooserEntries(keymap, group, set, locks, lampPages) {
+  if (group === 'nav') return [];
+  if (group === 'num') {
+    if (set === undefined) {
+      return UNI_SETS.map((name) => ({ kind: /** @type {const} */ ('set'), title: name, set: name, count: keymap.filter((l) => l.set === name).length })).filter((e) => e.count > 0);
+    }
+    return keymap.flatMap((l, index) => (l.set === set ? [{ kind: /** @type {const} */ ('page'), title: l.title, index }] : []));
+  }
+  /** @type {ChooserEntry[]} */
+  const entries = keymap.flatMap((l, index) => (l.group === group && (l.level ?? 0) === 0 ? [{ kind: /** @type {const} */ ('page'), title: l.title, index }] : []));
+  if (group === 'apps') entries.push({ kind: 'page', title: 'Locks', index: locks });
+  if (group === 'media') lampPages.forEach((title, k) => entries.push({ kind: 'page', title, index: locks + 1 + k }));
+  return entries;
+}
+
+/**
+ * The page that button A (dir -1) or C (dir +1) of the Core2 goes to: the previous or the next page of the lit layer button, going round (pageInGroup in src/ui.cpp).
+ * @param {string[]} groups the layer button of every page, in the order of the pages
+ * @param {number} page the page that is shown
+ * @param {number} dir -1 or +1
+ * @returns {number} the page, or the same page when the button has no other
+ */
+export function ringPage(groups, page, dir) {
+  const n = groups.length;
+  for (let k = 1; k < n; k++) {
+    const p = (((page + dir * k) % n) + n) % n;
+    if (groups[p] === groups[page]) return p;
+  }
+  return page;
+}
+
+/**
+ * The text of the strip on a page (stripTitle in src/ui.cpp): the title, and for a Unicode page the button and the group in front of it while that fits in 30 bytes.
+ * @param {Layer} layer
+ * @returns {string}
+ */
+export function crumbOf(layer) {
+  if (layer.set === undefined) return layer.title;
+  const full = `Num \u00B7 ${layer.set} \u00B7 ${layer.title}`;
+  return new TextEncoder().encode(full).length <= 30 ? full : `${layer.set} \u00B7 ${layer.title}`;
 }
 
 /**

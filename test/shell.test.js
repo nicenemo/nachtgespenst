@@ -177,7 +177,7 @@ test('C2: the calibration wizard walks its steps and the CoreS3 does not have it
   assert.deepEqual(type('talk start'), ['ERR talk']);
   assert.match(type('talk minutes 17')[0] ?? '', /minutes=15 .* total_s=900/u);
   assert.match(type('talk start')[0] ?? '', /running=1 left_s=(899|900) /u);
-  assert.match(type('state')[0] ?? '', /bar=timer$/u);
+  assert.match(type('state')[0] ?? '', /bar=timer group=- crumb=\S+$/u);
   assert.match(type('talk bar host')[0] ?? '', /bar=host mode=/u);
   assert.deepEqual(type('talk bar purple'), ['ERR talk']);
   assert.match(type('talk stop')[0] ?? '', /running=0 /u);
@@ -285,4 +285,29 @@ test('unicode keeps a method per place: USB and the three Bluetooth slots', () =
   assert.deepEqual(type('unicode mode slot9 linux'), ['ERR unicode']);
   assert.deepEqual(type('unicode mode slot1 dos'), ['ERR unicode']);
   assert.deepEqual(type('settings unicode'), ['OK SETTINGS ON']);
+});
+
+test('group long opens a chooser (on Num also one of its groups), and state says the lit button and the strip text', () => {
+  const { type, document } = page('device');
+  assert.deepEqual(type('group apps long'), ['OK GROUP page=0 chooser=1']);
+  assert.ok(document.querySelector('.chooser[data-for=apps]'));
+  assert.match(type('state')[0] ?? '', /title=Choose .* group=apps crumb=Apps · choose$/u);
+  assert.deepEqual(type('group num long maths'), ['OK GROUP page=0 chooser=1']);
+  assert.match(type('state')[0] ?? '', /title=Choose .* group=num crumb=Num · Maths$/u);
+  assert.deepEqual(type('group nav long'), ['ERR group']);
+  assert.deepEqual(type('group apps long maths'), ['ERR group']);
+  assert.deepEqual(type('group num long nonsense'), ['ERR group']);
+  assert.deepEqual(type('group num maths'), ['ERR group']);
+  const logic = data.NG_KEYMAP.findIndex((/** @type {{title: string}} */ l) => l.title === 'Logic');
+  type(`layer ${logic}`);
+  assert.match(type('state')[0] ?? '', /page=\d+\/36 title=Logic .* group=num crumb=Num · Maths · Logic$/u);
+});
+
+test('the clicker says no group and the title as the strip text, and swipe takes a y', () => {
+  const { type } = page('clicker');
+  assert.match(type('state')[0] ?? '', / group=- crumb=Presenter$/u);
+  assert.deepEqual(type('swipe left 250 215'), ['ERR swipe']);
+  type('settings on');
+  assert.deepEqual(type('swipe left 250 215'), ['OK SWIPE']);
+  assert.deepEqual(type('swipe left 250 215 9'), ['ERR unknown']);
 });
