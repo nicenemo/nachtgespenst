@@ -451,6 +451,13 @@ export function createShell({ board, help, api, image }) {
         if (board !== 'S3') return ['ERR unknown'];
         if (none) return ['OK USBSENSE now count=0 msos=0 seq=-'];
         return a.length === 1 && a[0] === 'clear' ? ['OK USBSENSE CLEARED'] : ['ERR usbsense'];
+      case 'mag': {   // the CoreS3 only; a browser has no magnetometer, so a measurement never collects anything and the report stays idle
+        if (board !== 'S3') return ['ERR unknown'];
+        if (none || (a.length === 1 && a[0] === 'stop')) return ['OK MAG idle'];
+        const seconds = a.length === 2 ? Number(a[1]) : 10;
+        if (a[0] !== 'start' || a.length > 2 || !Number.isInteger(seconds) || seconds < 1 || seconds > 120) return ['ERR mag'];
+        return [`OK MAG running left_s=${seconds} n=0`];
+      }
       case 'layer':
         if (n === null || a.length !== 1) return ['ERR unknown'];
         if (n < 0 || n >= api.pages) return ['ERR range'];
