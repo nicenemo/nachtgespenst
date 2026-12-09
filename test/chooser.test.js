@@ -37,7 +37,7 @@ test('the Num chooser has two levels: the groups with their page counts, then th
   const { document, demo } = page();
   click(document.querySelector('.chooser-open[data-chooser=num]'));
   assert.deepEqual(names(document), ['Typography', 'Maths', 'Letters', 'Symbols', '\u2190 Back']);
-  assert.deepEqual([...document.querySelectorAll('.chooser small')].map((e) => e.textContent), ['3 pages', '7 pages', '2 pages', '4 pages']);
+  assert.deepEqual([...document.querySelectorAll('.chooser small')].map((e) => e.textContent), ['6 pages', '7 pages', '5 pages', '4 pages']);
   click(item(document, 'Maths'));
   assert.deepEqual(names(document), ['Logic', 'Calculus', 'Sets', 'Arithmetic', 'APL', 'Z notation', 'Signal', '\u2190 Back']);
   click(item(document, '\u2190 Back'));

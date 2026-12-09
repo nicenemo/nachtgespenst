@@ -42,7 +42,7 @@ test('the help covers the standard commands only', () => {
 test('S3: ping, info, help', () => {
   const { type } = page('device');
   assert.deepEqual(type('ping'), ['OK PONG']);
-  assert.match(type('info')[0] ?? '', /^OK INFO board=S3 name=NG-S3 fw=\S+ w=320 h=240 pages=36 locks=32 presenter=0 build=demo features=barlamps,lamps,disk,locks5,fnleds,telemetry$/u);
+  assert.match(type('info')[0] ?? '', /^OK INFO board=S3 name=NG-S3 fw=\S+ w=320 h=240 pages=42 locks=38 presenter=0 build=demo features=barlamps,lamps,disk,locks5,fnleds,telemetry$/u);
   assert.equal(type('help')[0], 'OK HELP');
   assert.match(type('help layer').join('\n'), /usage: layer <n>/u);
   assert.deepEqual(type('help nonsense'), ['ERR help unknown']);
@@ -54,21 +54,21 @@ test('S3: layer, state and tiles follow the page', () => {
   const { type, demo } = page('device');
   assert.deepEqual(type('layer 3'), ['OK LAYER 3']);
   assert.equal(demo.state().page, 3);
-  assert.match(type('state')[0] ?? '', /^OK STATE page=3\/36 title=.+ caps=0 num=0 scroll=0 .* presses=0 /u);
+  assert.match(type('state')[0] ?? '', /^OK STATE page=3\/42 title=.+ caps=0 num=0 scroll=0 .* presses=0 /u);
   const tiles = type('tiles');
   assert.match(tiles[0] ?? '', /^OK TILES page=3 count=\d+$/u);
   assert.equal(tiles.length, Number(/count=(\d+)/u.exec(tiles[0] ?? '')?.[1]) + 1);
-  assert.deepEqual(type('layer 35'), ['OK LAYER 35']);
-  assert.match(type('state')[0] ?? '', /page=35\/36 title=Lamps-bar /u);
-  assert.deepEqual(type('tiles'), ['OK TILES page=35 count=0']);
-  assert.deepEqual(type('layer 36'), ['ERR range']);
+  assert.deepEqual(type('layer 41'), ['OK LAYER 41']);
+  assert.match(type('state')[0] ?? '', /page=41\/42 title=Lamps-bar /u);
+  assert.deepEqual(type('tiles'), ['OK TILES page=41 count=0']);
+  assert.deepEqual(type('layer 42'), ['ERR range']);
   assert.deepEqual(type('layer x'), ['ERR unknown']);
 });
 
 test('S3: the Locks page, key and tap write reports and switch the locks', () => {
   const { type, demo, log } = page('device');
-  type('layer 32');
-  assert.deepEqual(type('key 32 2'), ['OK KEY']);          // Scroll Lock
+  type('layer 38');
+  assert.deepEqual(type('key 38 2'), ['OK KEY']);          // Scroll Lock
   assert.equal(demo.state().mask, 4);
   assert.match(type('state')[0] ?? '', /scroll=1 .* presses=1 /u);
   assert.ok(log.textContent?.includes('report 01'));
@@ -300,7 +300,7 @@ test('group long opens a chooser (on Num also one of its groups), and state says
   assert.deepEqual(type('group num maths'), ['ERR group']);
   const logic = data.NG_KEYMAP.findIndex((/** @type {{title: string}} */ l) => l.title === 'Logic');
   type(`layer ${logic}`);
-  assert.match(type('state')[0] ?? '', /page=\d+\/36 title=Logic .* group=num crumb=Num · Maths · Logic$/u);
+  assert.match(type('state')[0] ?? '', /page=\d+\/42 title=Logic .* group=num crumb=Num · Maths · Logic$/u);
 });
 
 test('the clicker says no group and the title as the strip text, and swipe takes a y', () => {
