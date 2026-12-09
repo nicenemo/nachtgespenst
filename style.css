@@ -211,6 +211,7 @@ nav.sitenav .panel li a[aria-current="page"] { background: var(--accent); color:
 .abc button { min-width: 3.2em; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: var(--text); font: inherit; padding: .6em 0; cursor: pointer; }
 .abc button:active { background: var(--accent); color: #0b0e14; }
 .abc.paging button { border-radius: 10px; padding: .6em 1.1em; }
+.abc button[data-settings] { border-radius: 999px; padding: .6em 1em; }
 .hero-real { flex: 1 1 240px; max-width: 360px; margin: 0; text-align: center; }
 .hero-real img { display: block; width: 100%; height: auto; border-radius: 14px; }
 .hero-real figcaption { margin-top: 8px; color: var(--muted); font-size: .9em; }
