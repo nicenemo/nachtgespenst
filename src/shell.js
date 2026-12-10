@@ -451,6 +451,8 @@ export function createShell({ board, help, api, image }) {
         if (board !== 'S3') return ['ERR unknown'];
         if (none) return ['OK USBSENSE now count=0 msos=0 seq=-'];
         return a.length === 1 && a[0] === 'clear' ? ['OK USBSENSE CLEARED'] : ['ERR usbsense'];
+      case 'i2c':   // a browser has no I2C bus: the scan finds nothing, and the IMU is the one the board has
+        return none ? [`OK I2C imu=${board === 'S3' ? 'bmi270' : 'mpu6886'} in=${board === 'S3' ? '12/11' : '21/22'}:- ex=${board === 'S3' ? '2/1' : '32/33'}:-`] : ['ERR i2c'];
       case 'mag': {   // the CoreS3 only; a browser has no magnetometer, so a measurement never collects anything and the report stays idle
         if (board !== 'S3') return ['ERR unknown'];
         if (none || (a.length === 1 && a[0] === 'stop')) return ['OK MAG idle'];

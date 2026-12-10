@@ -88,6 +88,7 @@
 <tr><td><a href="#cmd-prefer"><code>prefer</code></a></td><td><code>prefer [usb|ble|both]</code></td><td>Which link carries the keys when both are connected.</td></tr>
 <tr><td><a href="#cmd-only"><code>only</code></a></td><td><code>only &lt;usb|ble&gt;</code></td><td>Never use the other link, even if the chosen one is down.</td></tr>
 <tr><td><a href="#cmd-sd"><code>sd</code></a></td><td><code>sd</code></td><td>Is there an SD card, which type, how big, how much is used.</td></tr>
+<tr><td><a href="#cmd-i2c"><code>i2c</code></a></td><td><code>i2c</code></td><td>Scan the I2C buses for the sensor study and say which IMU was found.</td></tr>
 <tr><td><a href="#cmd-usbsense"><code>usbsense</code></a></td><td><code>usbsense [clear]</code></td><td>The string descriptors the USB host asked for while it enumerated the board (CoreS3 only).</td></tr>
 </tbody>
 </table>
@@ -356,6 +357,12 @@
 <p>The CoreS3 only; the Core2 does not use its card.</p>
 <p>Reply:</p><ul><li><code>OK SD present=1 type=SDHC size_mb=30436 used_mb=1</code></li></ul>
 <pre>sd</pre>
+<h2 id="cmd-i2c">i2c</h2>
+<p><code>i2c</code></p>
+<p>Scan the I2C buses for the sensor study and say which IMU was found.</p>
+<p>Scans the addresses 0x08 to 0x77 on the internal and the external bus (with the pins) and names the IMU that M5Unified chose. For finding what is in the LED bar module (the M5GO base): run it with and without the module and compare. The scan can make the touch screen or the IMU miss a reading once.</p>
+<p>Reply:</p><ul><li><code>OK I2C imu=&lt;name&gt; in=&lt;sda&gt;/&lt;scl&gt;:&lt;0xaa,0xbb,...|-&gt; ex=&lt;sda&gt;/&lt;scl&gt;:&lt;...|-&gt; | ERR i2c</code></li></ul>
+<pre>i2c</pre>
 <h2 id="cmd-usbsense">usbsense</h2>
 <p><code>usbsense [clear]</code></p>
 <p>The string descriptors the USB host asked for while it enumerated the board (CoreS3 only).</p>
