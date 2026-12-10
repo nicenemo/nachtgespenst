@@ -75,6 +75,19 @@
 </tbody></table>
 <p>The magnetometer BMM150 (documented address 0x10) is not in the scan, and that is as documented: it sits behind the BMI270, which talks to it on a private bus, so the library reads it through the BMI270. The scan also shows no MPU6886 at 0x68, so the IMU of the LED bar module is not visible on this CoreS3 (not connected, or not the same electrically); that is still to be checked with the module off and on.</p>
 </section>
+<section id="silicon">
+<h2>The silicon and the power</h2>
+<p>The commands <code>chip</code> and <code>power</code> read what the chip and the power chip report.</p>
+<table>
+<thead><tr><th></th><th>CoreS3</th><th>Core2 for AWS (two units)</th></tr></thead>
+<tbody>
+<tr><td>Model, revision</td><td>ESP32-S3, 0.2</td><td>ESP32, 3.0 (as M5Stack documents: ESP32-D0WDQ6-V3)</td></tr>
+<tr><td>Flash, PSRAM</td><td>16 MB, 8 MB</td><td>16 MB, 4 MB</td></tr>
+<tr><td>Power chip</td><td>AXP2101</td><td>AXP192</td></tr>
+<tr><td>Battery when read</td><td>4.14 V, 100 %, idle</td><td>4.14 V, 100 %, idle</td></tr>
+</tbody></table>
+<p>All three boards were full and idle when read, so these numbers cannot yet say which battery is in use when the LED bar module, with its own cell and charger, is fitted.</p>
+</section>
 <section id="i2s">
 <h2>And the I2S side?</h2>
 <p>I2S has no addresses, so there is nothing to scan: a clock line and a data line. On the CoreS3 both audio chips (amplifier and microphone codec) are configured over I2C and both answered with the right identification, so the I2S parts are alive. On the Core2 the amplifier and the PDM microphone have no I2C interface and there is nothing to read; M5Stack's own pin table for them is unclear, so the pins are unconfirmed in the documents. The microphone level tests of the demo are the useful check.</p>

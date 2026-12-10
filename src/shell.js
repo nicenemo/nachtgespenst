@@ -451,6 +451,10 @@ export function createShell({ board, help, api, image }) {
         if (board !== 'S3') return ['ERR unknown'];
         if (none) return ['OK USBSENSE now count=0 msos=0 seq=-'];
         return a.length === 1 && a[0] === 'clear' ? ['OK USBSENSE CLEARED'] : ['ERR usbsense'];
+      case 'chip':   // the numbers of the real boards (read on 2026-12-10); a browser has no silicon of its own
+        return none ? [board === 'S3' ? 'OK CHIP model=esp32-s3 rev=0.2 cores=2 flash=16777216 psram=8388608 mac=aa:bb:cc:00:00:01 idf=5.5.5' : 'OK CHIP model=esp32 rev=3.0 cores=2 flash=16777216 psram=4194304 mac=aa:bb:cc:00:00:02 idf=5.5.5'] : ['ERR chip'];
+      case 'power':
+        return none ? [board === 'S3' ? 'OK POWER pmic=axp2101 bat_mv=3980 bat_pct=82 bat_ma=0 charging=0 vbus_mv=4950' : 'OK POWER pmic=axp192 bat_mv=4010 bat_pct=88 bat_ma=0 charging=0 vbus_mv=4980'] : ['ERR power'];
       case 'i2c': {   // a browser has no I2C bus: the scan finds nothing, and a read answers only with the identification of the IMU the board has
         const s3 = board === 'S3';
         if (none) return [`OK I2C imu=${s3 ? 'bmi270' : 'mpu6886'} in=${s3 ? '12/11' : '21/22'}:- ex=${s3 ? '2/1' : '32/33'}:-`];
