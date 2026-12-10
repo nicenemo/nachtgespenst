@@ -451,8 +451,14 @@ export function createShell({ board, help, api, image }) {
         if (board !== 'S3') return ['ERR unknown'];
         if (none) return ['OK USBSENSE now count=0 msos=0 seq=-'];
         return a.length === 1 && a[0] === 'clear' ? ['OK USBSENSE CLEARED'] : ['ERR usbsense'];
-      case 'i2c':   // a browser has no I2C bus: the scan finds nothing, and the IMU is the one the board has
-        return none ? [`OK I2C imu=${board === 'S3' ? 'bmi270' : 'mpu6886'} in=${board === 'S3' ? '12/11' : '21/22'}:- ex=${board === 'S3' ? '2/1' : '32/33'}:-`] : ['ERR i2c'];
+      case 'i2c': {   // a browser has no I2C bus: the scan finds nothing, and a read answers only with the identification of the IMU the board has
+        const s3 = board === 'S3';
+        if (none) return [`OK I2C imu=${s3 ? 'bmi270' : 'mpu6886'} in=${s3 ? '12/11' : '21/22'}:- ex=${s3 ? '2/1' : '32/33'}:-`];
+        const imuId = s3 ? { addr: 0x69, reg: 0x00, value: '24' } : { addr: 0x68, reg: 0x75, value: '19' };
+        const addr = Number.parseInt(a[0] ?? '', 16), reg = Number.parseInt(a[1] ?? '', 16);
+        if (a.length === 2 && addr === imuId.addr && reg === imuId.reg) return [`OK I2C READ 0x${addr.toString(16).padStart(2, '0')} 0x${reg.toString(16).padStart(2, '0')}: ${imuId.value}`];
+        return ['ERR i2c'];
+      }
       case 'mag': {   // the CoreS3 only; a browser has no magnetometer, so a measurement never collects anything and the report stays idle
         if (board !== 'S3') return ['ERR unknown'];
         if (none || (a.length === 1 && a[0] === 'stop')) return ['OK MAG idle'];
