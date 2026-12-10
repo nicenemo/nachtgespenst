@@ -57,6 +57,10 @@
 <h3>Two sets of sensors, one address</h3>
 <p>M5Stack says that a small board on the back of the Core2 carries an MPU6886 and a microphone, and that the LED bar module carries <em>another</em> MPU6886 and a microphone. The schematic of the module shows its MPU6886 on the same two wires, with the address pin pulled to ground and the alternative resistor not fitted: its address is 0x68, the same as the one in the body. The scan sees one device at 0x68. Two identical devices on one address both answer, so what the firmware reads may be a mixture of the two. This is not yet known; the test is to scan, and to measure noise and drift, with the module off and on. The module has no magnetometer.</p>
 </section>
+<section id="core2-old">
+<h2>An older Core2 with a LoRa module</h2>
+<p>A third Core2, with the LED bar base and a LoRa868 module (version 1.1) between the two. It is a Core2 that is not the AWS model: the scan finds 0x34, 0x38, 0x51 and 0x68, the same as above but <b>without 0x35</b>, so no crypto chip. The chip is the same ESP32 (revision 3.0, 16 MB flash, 4 MB PSRAM), but its address range is another batch. The LoRa module does not show in the scan, as expected: it is a radio on SPI, not on I2C.</p>
+</section>
 <section id="cores3">
 <h2>CoreS3</h2>
 <p>Internal bus on pins 12 and 11; Port A (2 and 1) is empty. The library found a BMI270. The scan found exactly the ten addresses that M5Stack lists, and nothing else.</p>
