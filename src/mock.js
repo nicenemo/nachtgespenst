@@ -61,7 +61,7 @@ function addNavigation(document, mock, screen, profile) {
     screen.appendChild(b);
     return b;
   };
-  // on the screen of both boards (Calm Franken): the layer bar at the bottom and, on Nav, Num, Sym and Fun, the modifier row above it
+  // on the screen of both boards (Calm Franken): the layer bar at the bottom and, on Nav, Num, Digits and Fun, the modifier row above it
   if (!screen.querySelector('[data-group]')) {
     const names = { apps: 'Apps', nav: 'Navigation', num: 'Numbers and symbols', media: 'Media' };
     GROUP_NAMES.forEach((name, i) => {
@@ -327,7 +327,7 @@ export function start(env) {
   }
 
   /**
-   * The chrome follows the page: the modifier row only on Nav, Num, Sym and Fun, with an Fn button only where a key has a Fn function (the F keys); the
+   * The chrome follows the page: the modifier row only on Nav, Num, Digits and Fun, with an Fn button only where a key has a Fn function (the F keys); the
    * buttons share the width like the tiles above them; armed ones are amber, the ones that Meh, Hyper or a single modifier exclude are greyed.
    */
   function refreshChrome() {

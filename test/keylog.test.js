@@ -86,7 +86,7 @@ test('a Unicode tile has a code point and no HID page; a pair tile describes its
   assert.equal(describe(logic.tiles[0], true)?.text, 'U+2200 U+0338', 'not for all: the character and the combining slash');
 });
 
-test('the Unicode pages have no modifier row, the pages of Nav, Num, Sym and Fun do', async () => {
+test('the Unicode pages have no modifier row, the pages of Nav, Num, Digits and Fun do', async () => {
   const { hasModRow } = await import('../src/keylog.js');
   assert.equal(hasModRow({ title: 'Num', group: 'num', level: 1, rows: 1, cols: 1, color: '', tiles: [] }), true);
   assert.equal(hasModRow({ title: 'Logic', group: 'num', level: 0, set: 'Maths', rows: 1, cols: 1, color: '', tiles: [] }), false);

@@ -39,7 +39,7 @@ export const SCREEN_W = 320;
 export const SCREEN_H = 240;
 /** The grid of a key page: the same arithmetic as the page builder of the firmware (src/ui.cpp). */
 export const GAP = 3;
-/** The bands of the screen (Calm Franken, src/ui.cpp): the strip on top, the layer bar at the bottom, the modifier row above it on Nav, Num, Sym and Fun. */
+/** The bands of the screen (Calm Franken, src/ui.cpp): the strip on top, the layer bar at the bottom, the modifier row above it on Nav, Num, Digits and Fun. */
 export const STRIP_H = 20;
 export const BAR_H = 32;
 export const BAR_ZONE = BAR_H + 2;
@@ -221,7 +221,7 @@ export function describe(binding, shift = false) {
 }
 
 /**
- * Whether a key page has the modifier row above the layer bar: the pages of the Nav and the Num button (Nav, Num, Sym, Fun), not the Unicode pages under Num
+ * Whether a key page has the modifier row above the layer bar: the pages of the Nav and the Num button (Nav, Num, Digits, Fun), not the Unicode pages under Num
  * (the modifier row does not belong there; owner, 2026-12-08).
  * @param {Layer} layer
  * @returns {boolean}
@@ -340,7 +340,7 @@ export const MOD_BUTTONS = /** @type {const} */ ([[1, 'Ctrl'], [2, 'Shift'], [4,
 
 /**
  * Where a layer button goes (ui_group in src/ui.cpp): from another group to the first level of its group (the Office page for Apps); a second tap on the
- * active button turns the level of the group (Num, Sym, Fun; Media, Launch; Office, then the Apps pages).
+ * active button turns the level of the group (Num, Digits, Fun; Media, Launch; Office, then the Apps pages).
  * @param {Layer[]} keymap
  * @param {number} page the page that is shown (a page after the key layers belongs to no group)
  * @param {string} name apps, nav, num or media

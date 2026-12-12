@@ -106,7 +106,7 @@ test('the layer bar: a tap goes to the first level of a group, a second tap turn
   click('num');
   assert.equal(demo.state().page, pageOf('Num'));
   click('num');
-  assert.equal(demo.state().page, pageOf('Sym'), 'a second tap on the active button: the next level');
+  assert.equal(demo.state().page, pageOf('Digits'), 'a second tap on the active button: the next level');
   click('num');
   assert.equal(demo.state().page, pageOf('Fun'));
   click('num');
@@ -116,7 +116,7 @@ test('the layer bar: a tap goes to the first level of a group, a second tap turn
   assert.equal(document.querySelectorAll('[data-group]').length, 4);
 });
 
-test('the modifier row is on Nav, Num, Sym and Fun only; a tap arms a modifier for the next key and a second tap undoes it', () => {
+test('the modifier row is on Nav, Num, Digits and Fun only; a tap arms a modifier for the next key and a second tap undoes it', () => {
   const { document, demo } = startDemo();
   const mod = (/** @type {number} */ mask) => /** @type {HTMLButtonElement} */ (document.querySelector(`[data-mod="${mask}"]`));
   demo.go(0);                                                      // Office: no modifier row
