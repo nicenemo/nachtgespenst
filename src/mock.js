@@ -71,7 +71,7 @@ function addNavigation(document, mock, screen, profile) {
       b.setAttribute('data-w', String(c.size));
     });
     for (const side of ['left']) {                           // the virtual Shift at the left end of the bar, on the pages with pair tiles
-      const b = hit('data-pairshift', side, 'Shift: the next Unicode tile types its second character (a pair, as in the ZMK keymap); a second tap undoes it', SCREEN_H - 2 - BAR_H, BAR_H);
+      const b = hit('data-pairshift', side, 'Unicode Shift: the tiles type their second character (a pair, as in the ZMK keymap); on letters for the next tile only, on symbols locked until a second tap or another page', SCREEN_H - 2 - BAR_H, BAR_H);
       b.hidden = true;
     }
     for (const [mask, label] of MOD_BUTTONS) {
@@ -192,6 +192,13 @@ export function start(env) {
   const lockTiles = /** @type {HTMLElement[]} */ ([...mock.querySelectorAll('.hit.tile')]);
 
   let page = 0;
+  /** the Unicode Shift locked: on a page of symbols, typography or maths it is a lock that ends with the page (src/ui.cpp, uniShiftSticky) */
+  let uniLock = false;
+  /** On the letters (Greek, Coptic, Letters) the Unicode Shift is a single shot, elsewhere a lock. */
+  const uniSticky = () => {
+    const set = keymap[page]?.set;
+    return set !== undefined && set !== 'Letters';
+  };
   let presses = 0;
   let last = '';
   let ledMode = 'on';
@@ -372,8 +379,8 @@ export function start(env) {
       el.setAttribute('data-w', String(c.size));
       place(el);
       el.hidden = !pairs;
-      el.classList.toggle('armed', armedMods.has(2));
-      el.setAttribute('aria-pressed', String(armedMods.has(2)));
+      el.classList.toggle('armed', armedMods.has(2) || uniLock);
+      el.setAttribute('aria-pressed', String(armedMods.has(2) || uniLock));
     });
     mock?.querySelectorAll('.chooser-open').forEach((el) => {
       const c = cell(SCREEN_W, cells, GROUP_NAMES.indexOf(/** @type {'apps' | 'nav' | 'num' | 'media'} */ (el.getAttribute('data-chooser') ?? '')) + (pairs ? 1 : 0));
@@ -567,6 +574,7 @@ export function start(env) {
   function go(p) {
     closeChooser();
     page = (p + PAGES) % PAGES;
+    uniLock = false;
     setFn(false);
     render();
   }
@@ -599,10 +607,13 @@ export function start(env) {
   });
   pairShifts.forEach((el) => {
     el.addEventListener('click', () => {
-      if (armedMods.has(2)) armedMods.delete(2);
+      if (uniSticky()) uniLock = !uniLock;
+      else if (armedMods.has(2)) armedMods.delete(2);
       else armedMods.add(2);
       refreshChrome();
-      status.textContent = armedMods.has(2) ? 'Shift is armed: the next Unicode tile types its second character. A second tap undoes it.' : 'Shift is not armed.';
+      status.textContent = uniLock
+        ? 'The Unicode Shift is locked: every tile types its second character until a second tap or another page.'
+        : armedMods.has(2) ? 'Shift is armed: the next Unicode tile types its second character. A second tap undoes it.' : 'Shift is not armed.';
     });
   });
   groupButtons.forEach((el) => {
@@ -794,8 +805,8 @@ export function start(env) {
     const probe = binding ? describe(binding) : null;
     if (!binding || !probe || probe.blocked) return false;
     const unicode = (binding[5] ?? 0) > 0;
-    const d = describe(unicode ? binding : withArmedMods(binding), unicode && armedMods.has(2)) ?? probe;
-    if (unicode) {                                        // the armed Shift picks the second character of a pair and is used up (HIDManager::send)
+    const d = describe(unicode ? binding : withArmedMods(binding), unicode && (armedMods.has(2) || uniLock)) ?? probe;
+    if (unicode) {                                        // the armed Shift picks the second character of a pair and is used up (HIDManager::send); the lock stays
       armedMods.clear();
       refreshChrome();
     }
