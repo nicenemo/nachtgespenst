@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { LOCKS, barColours, statusColours, bytes, describe, modText, pageImage, pretty, tileLamps, tileRects } from '../src/keylog.js';
+import { BREATH_LOW, BREATH_MS, LOCKS, barColours, breathLevel, statusColours, bytes, describe, modText, pageImage, pretty, tileLamps, tileRects } from '../src/keylog.js';
 
 // keymap.js is generated from include/Keymap.h (scripts/dump_keymap.sh).
 const data = vm.runInNewContext(`${readFileSync(new URL('../keymap.js', import.meta.url), 'utf8')}; ({NG_KEYMAP})`);
@@ -53,6 +53,15 @@ test('the status display gives every lamp its place', () => {
   assert.deepEqual([busy[8], busy[7], busy[6]], [[255, 80, 0], [0, 0, 0], [40, 80, 255]]);
   assert.deepEqual([busy[1], busy[2], busy[3]], [[0, 0, 0], [255, 255, 255], [0, 0, 0]]);
   assert.deepEqual(busy[9], [255, 255, 255]);   // Win overrules the page lamp
+});
+test('the Lower lamp is steady when locked and breathes when armed once', () => {
+  const colours = [[255, 80, 0], [0, 220, 60], [40, 80, 255]];
+  assert.deepEqual(statusColours(0, '#102030', colours, 0, 'locked', 51)[4], [200, 50, 0]);
+  assert.deepEqual(statusColours(0, '#102030', colours, 0, 'once', 51)[4], [40, 10, 0]);
+  assert.deepEqual(statusColours(0, '#102030', colours)[4], [0, 0, 0]);
+  assert.equal(breathLevel(0), BREATH_LOW);
+  assert.equal(breathLevel(BREATH_MS / 2), 255);
+  assert.equal(breathLevel(BREATH_MS / 4), breathLevel(BREATH_MS * 3 / 4));
 });
 test('page images', () => {
   assert.equal(pageImage(3, 0), 'img/lvgl/s3-03.png');

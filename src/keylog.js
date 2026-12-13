@@ -398,6 +398,24 @@ export function parseColor(color) {
   return [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
 }
 
+/** The Lower lamp of the status display: the brown of the bottom right corner at full drive (LAMP_LOWER in LedColors.h). */
+export const LAMP_LOWER = /** @type {const} */ ([200, 50, 0]);
+/** The period of the breathing of a layer armed once, in ms, and its lowest level (BREATH_MS, BREATH_LOW in LedColors.h). */
+export const BREATH_MS = 1600;
+export const BREATH_LOW = 40;
+
+/**
+ * The breathing of a layer armed once (breathLevel in LedColors.h): a triangle from BREATH_LOW up to 255 and back in BREATH_MS.
+ * @param {number} ms any running clock
+ * @returns {number} the level, 0 to 255
+ */
+export function breathLevel(ms) {
+  const t = Math.floor(ms) % BREATH_MS;
+  const half = BREATH_MS / 2;
+  const up = t < half ? t : BREATH_MS - t;
+  return BREATH_LOW + Math.floor((255 - BREATH_LOW) * up / half);
+}
+
 /**
  * The status display of the LED bar on a key page (LED mode on, ledBarStatus in LedColors.h): a fixed meaning for every lamp. The lamps are one
  * chain in a U (0 at the top of the right side, down to 4, then 5 at the bottom of the left side, up to 9 at the top): lamp 9 is the page in the
@@ -406,13 +424,18 @@ export function parseColor(color) {
  * @param {number} mask the locks that are on: Caps 1, Num 2, Scroll 4
  * @param {string} layerColor the colour of the layer, as #RRGGBB
  * @param {number[][]} lockColors the colours of the locks
+ * Until the latch of Lower and Raise is built, Lower is what types the bottom right corner: the Unicode Shift of the pair pages (armed once, it
+ * breathes) and its lock (steady); on a pair page the caller leaves Shift out of mods, since it never goes to the host there.
  * @param {number} [mods] the armed modifiers: Ctrl 1, Shift 2, Alt 4, Win 8
+ * @param {'off' | 'once' | 'locked'} [lower] the Lower lamp
+ * @param {number} [breath] the brightness of a layer armed once, 0 to 255 (breathLevel)
  * @returns {number[][]} ten colours, one per lamp
  */
-export function statusColours(mask, layerColor, lockColors, mods = 0) {
+export function statusColours(mask, layerColor, lockColors, mods = 0, lower = 'off', breath = 255) {
   const white = [255, 255, 255];
   const out = Array.from({ length: 10 }, () => [0, 0, 0]);
   out[9] = mods & 8 ? white : parseColor(layerColor);
+  if (lower !== 'off') out[4] = LAMP_LOWER.map((v) => Math.floor(v * (lower === 'locked' ? 255 : breath) / 255));
   [8, 7, 6].forEach((lamp, k) => { if (mask & (1 << k)) out[lamp] = lockColors[k] ?? [0, 0, 0]; });
   [1, 2, 3].forEach((lamp, k) => { if (mods & (1 << k)) out[lamp] = white; });
   return out;

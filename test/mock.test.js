@@ -90,6 +90,28 @@ test('a key with a LED: the tile shows it, a press switches it and the LED bar l
   assert.equal(dot.hidden, true);
   assert.equal(demo.leds(), 0n);
 });
+test('the Unicode Shift lights the Lower lamp, not the Shift lamp', () => {
+  const dom = new JSDOM(device, { url: 'http://localhost/demo.html' });
+  const { document } = dom.window;
+  const demo = start({ document, window: /** @type {any} */ (dom.window), keymap: data.NG_KEYMAP, lockKeys: data.NG_LOCKKEYS, ledMap: data.NG_LEDS, lockColors: [[255, 80, 0], [0, 220, 60], [40, 80, 255]] });
+  assert.ok(demo);
+  const shift = () => /** @type {HTMLElement} */ ([...document.querySelectorAll('[data-pairshift]')].find((el) => !(/** @type {HTMLElement} */ (el)).hidden));
+  demo.go(pageOf('Logic'));                                       // a sticky set: the Unicode Shift is a lock, the lamp is steady
+  assert.equal(demo.currentBar()[4], 0);
+  shift().click();
+  assert.equal(demo.currentBar()[4], 0xc83200, 'Lower locked: the brown of the bottom right corner');
+  assert.equal(demo.currentBar()[2], 0, 'Shift never goes to the host here, so its lamp stays dark');
+  shift().click();
+  assert.equal(demo.currentBar()[4], 0);
+  demo.go(pageOf('Greek'));                                       // letters: a single shot, the lamp breathes
+  shift().click();
+  const once = demo.currentBar()[4] ?? 0;
+  assert.ok(once !== 0 && once >> 16 <= 200, 'Lower armed once: a share of the brown');
+  assert.equal(demo.currentBar()[2], 0);
+  shift().click();                                                // undone: the breathing stops
+  assert.equal(demo.currentBar()[4], 0);
+  dom.window.close();
+});
 
 /** The demo on its own page, as the first tests start it. @returns {{document: Document, demo: NonNullable<ReturnType<typeof start>>}} */
 function startDemo() {

@@ -4,7 +4,7 @@
 // the device would send into a log. Nothing is sent and nothing here simulates the firmware: the reports come from the keymap it is built from.
 import { attachShell } from './shellui.js';
 import { createShell } from './shell.js';
-import { BAR_H, BAR_ZONE, GROUP_NAMES, LAMP_STATE_TITLES, DEMO_PROFILE, LOCK_NAMES, MOD_BUTTONS, MOD_H, MOD_ZONE, SCREEN_H, SCREEN_W, barColours, statusColours, bytes, canArm, cell, vivid, describe, groupPage, hasModRow, chooserEntries, ringPage, hex, lockText, pageImage, parseColor, tileLamps, tileRects } from './keylog.js';
+import { BAR_H, BAR_ZONE, GROUP_NAMES, LAMP_STATE_TITLES, DEMO_PROFILE, LOCK_NAMES, MOD_BUTTONS, MOD_H, MOD_ZONE, SCREEN_H, SCREEN_W, barColours, breathLevel, statusColours, bytes, canArm, cell, vivid, describe, groupPage, hasModRow, chooserEntries, ringPage, hex, lockText, pageImage, parseColor, tileLamps, tileRects } from './keylog.js';
 
 /**
  * @typedef {import('./keylog.js').Binding} Binding
@@ -386,6 +386,7 @@ export function start(env) {
       const c = cell(SCREEN_W, cells, GROUP_NAMES.indexOf(/** @type {'apps' | 'nav' | 'num' | 'media'} */ (el.getAttribute('data-chooser') ?? '')) + (pairs ? 1 : 0));
       /** @type {HTMLElement} */ (el).style.left = `${(c.pos + c.size - 26) / SCREEN_W * 100}%`;
     });
+    drawBar();                                            // the status display shows the armed modifiers and the Lower lamp
   }
   /**
    * @param {boolean} on
@@ -430,9 +431,32 @@ export function start(env) {
     return colours.map((c, lamp) => lamps[lamp] ?? c);
   }
 
+  /** Whether the current page has pair tiles (a Shift button at the left end of the layer bar). */
+  function onPairPage() {
+    const layer = page < LOCKS ? keymap[page] : undefined;
+    return layer !== undefined && layer.tiles.some((tile) => (tile[6] ?? 0) > 0);
+  }
+  /** @returns {'off' | 'once' | 'locked'} the Lower lamp: the Unicode Shift locked, or armed once on a pair page (lowerLamp in src/ui.cpp) */
+  function lowerLamp() {
+    if (uniLock) return 'locked';
+    return onPairPage() && armedMods.has(2) ? 'once' : 'off';
+  }
+  /** @type {number | undefined} */
+  let breathTimer;
+  /** The status display now (barStatus in src/ui.cpp); a layer armed once breathes, so the bar is painted again while it is. */
+  function statusNow() {
+    const lower = lowerLamp();
+    let mods = 0;
+    for (const armed of armedMods) mods |= armed;
+    if (lower !== 'off') mods &= ~2;
+    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (lower === 'once' && !still && breathTimer === undefined) breathTimer = window.setTimeout(() => { breathTimer = undefined; drawBar(); }, 40);
+    return statusColours(mask, keymap[page]?.color ?? '#000000', lockColors, mods, lower, still ? 160 : breathLevel(performance.now()));
+  }
+
   function drawBar() {
     const dark = ledMode === 'off' || (ledMode === 'locks' && page < LOCKS);
-    const colours = barOverride ? barOverride.map((rgb) => [(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255]) : dark ? Array.from({ length: 10 }, () => [0, 0, 0]) : ledMode === 'on' && page < LOCKS ? statusColours(mask, keymap[page]?.color ?? '#000000', lockColors) : tileOverlay(barColours(page, mask, keymap[page]?.color ?? '#000000', lockColors, profile));
+    const colours = barOverride ? barOverride.map((rgb) => [(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255]) : dark ? Array.from({ length: 10 }, () => [0, 0, 0]) : ledMode === 'on' && page < LOCKS ? statusNow() : tileOverlay(barColours(page, mask, keymap[page]?.color ?? '#000000', lockColors, profile));
     colours.forEach((c, lamp) => {
       const led = leds[String(lamp)];
       if (!led) return;
