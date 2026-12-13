@@ -421,11 +421,11 @@ export function breathLevel(ms) {
  * chain in a U (0 at the top of the right side, down to 4, then 5 at the bottom of the left side, up to 9 at the top): lamp 9 is the page in the
  * colour of the layer, 8, 7 and 6 are Caps, Num and Scroll Lock, 1, 2 and 3 Ctrl, Shift and Alt, and the corners 0, 4 and 5 Raise, Lower and
  * Adjust. Win has no lamp of its own: it turns lamp 9 white. A dark lamp means "not active".
+ * Until the latch of Lower and Raise is built, Lower is what types the bottom right corner: the Unicode Shift of the pair pages (armed once, it
+ * breathes) and its lock (steady); on a pair page the caller leaves Shift out of mods, since it never goes to the host there.
  * @param {number} mask the locks that are on: Caps 1, Num 2, Scroll 4
  * @param {string} layerColor the colour of the layer, as #RRGGBB
  * @param {number[][]} lockColors the colours of the locks
- * Until the latch of Lower and Raise is built, Lower is what types the bottom right corner: the Unicode Shift of the pair pages (armed once, it
- * breathes) and its lock (steady); on a pair page the caller leaves Shift out of mods, since it never goes to the host there.
  * @param {number} [mods] the armed modifiers: Ctrl 1, Shift 2, Alt 4, Win 8
  * @param {'off' | 'once' | 'locked'} [lower] the Lower lamp
  * @param {number} [breath] the brightness of a layer armed once, 0 to 255 (breathLevel)
