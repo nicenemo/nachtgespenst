@@ -4,7 +4,7 @@
 // the device would send into a log. Nothing is sent and nothing here simulates the firmware: the reports come from the keymap it is built from.
 import { attachShell } from './shellui.js';
 import { createShell } from './shell.js';
-import { BAR_H, BAR_ZONE, GROUP_NAMES, LAMP_STATE_TITLES, DEMO_PROFILE, LOCK_NAMES, MOD_BUTTONS, MOD_H, MOD_ZONE, SCREEN_H, SCREEN_W, barColours, bytes, canArm, cell, vivid, describe, groupPage, hasModRow, chooserEntries, ringPage, hex, lockText, pageImage, parseColor, tileLamps, tileRects } from './keylog.js';
+import { BAR_H, BAR_ZONE, GROUP_NAMES, LAMP_STATE_TITLES, DEMO_PROFILE, LOCK_NAMES, MOD_BUTTONS, MOD_H, MOD_ZONE, SCREEN_H, SCREEN_W, barColours, statusColours, bytes, canArm, cell, vivid, describe, groupPage, hasModRow, chooserEntries, ringPage, hex, lockText, pageImage, parseColor, tileLamps, tileRects } from './keylog.js';
 
 /**
  * @typedef {import('./keylog.js').Binding} Binding
@@ -144,7 +144,7 @@ function addLockTiles(document, screen, profile) {
 /**
  * Puts the demo on the page.
  * @param {Environment} env
- * @returns {{go: (page: number) => void, state: () => {page: number, mask: number}, leds: () => bigint, setLeds: (mask: bigint) => void, bar: (rgb: number[] | null) => void, pages: number, currentBar: () => number[], onBar: (listener: (rgb: number[]) => void) => void, onPage: (listener: (page: number) => void) => void, onSmooth: (listener: (on: boolean) => void) => void} | null} null when the page has no demo
+ * @returns {{go: (page: number) => void, state: () => {page: number, mask: number}, leds: () => bigint, setLeds: (mask: bigint) => void, ledMode: (mode: string) => void, bar: (rgb: number[] | null) => void, pages: number, currentBar: () => number[], onBar: (listener: (rgb: number[]) => void) => void, onPage: (listener: (page: number) => void) => void, onSmooth: (listener: (on: boolean) => void) => void} | null} null when the page has no demo
  */
 export function start(env) {
   const { document, window, keymap, lockKeys, lockColors } = env;
@@ -432,7 +432,7 @@ export function start(env) {
 
   function drawBar() {
     const dark = ledMode === 'off' || (ledMode === 'locks' && page < LOCKS);
-    const colours = barOverride ? barOverride.map((rgb) => [(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255]) : dark ? Array.from({ length: 10 }, () => [0, 0, 0]) : tileOverlay(barColours(page, mask, keymap[page]?.color ?? '#000000', lockColors, profile));
+    const colours = barOverride ? barOverride.map((rgb) => [(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255]) : dark ? Array.from({ length: 10 }, () => [0, 0, 0]) : ledMode === 'on' && page < LOCKS ? statusColours(mask, keymap[page]?.color ?? '#000000', lockColors) : tileOverlay(barColours(page, mask, keymap[page]?.color ?? '#000000', lockColors, profile));
     colours.forEach((c, lamp) => {
       const led = leds[String(lamp)];
       if (!led) return;
@@ -867,6 +867,8 @@ export function start(env) {
     /** The lit LEDs as the mask of the keyboard output report, and a way to set them as the shell command hostleds does. */
     leds: () => ledMask(),
     setLeds: setLedMask,
+    /** The mode of the LED bar, as set led does: off, locks, on (the status display) or layer. */
+    ledMode: (/** @type {string} */ mode) => { ledMode = mode; drawBar(); },
     /** A demo sets the ten lamps of the bar; null gives the bar back to the page. */
     bar: (/** @type {number[] | null} */ rgb) => { barOverride = rgb; drawBar(); },
     pages: PAGES,

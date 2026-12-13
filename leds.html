@@ -97,7 +97,7 @@
 </section>
 <section id="bar">
 <h2>The LED bar as a status display</h2>
-<p><b>Decided on 13 December 2026, not yet built:</b> the boards still show the whole bar in the colour of the layer. The ten lamps of the M5GO base get a fixed meaning each. They run as one chain in the shape of a U: lamp 0 at the top of the right side, down to 4 at the bottom, then 5 at the bottom of the left side, up to 9 at the top. So the four corners of the bar are the four corners of a key, and each corner lamp shows the layer whose legend sits in that corner of the tiles.</p>
+<p><b>Decided and built on 13 December 2026</b> for the page, the locks and the modifiers; the corner lamps of Lower, Raise and Adjust come with the layers themselves. The ten lamps of the M5GO base get a fixed meaning each. They run as one chain in the shape of a U: lamp 0 at the top of the right side, down to 4 at the bottom, then 5 at the bottom of the left side, up to 9 at the top. So the four corners of the bar are the four corners of a key, and each corner lamp shows the layer whose legend sits in that corner of the tiles.</p>
 <figure><img src="img/led-status.png" width="1202" height="337" loading="lazy" alt="Three drawings of the board with its ten lamps: all places lit to show them; only the top left lamp lit in the colour of the page; Lower armed (bottom right, breathing), Shift armed and Caps Lock on."><figcaption>The places of the lamps, typing with nothing armed, and Lower armed for one key with Shift and Caps Lock.</figcaption></figure>
 <div class="tablewrap"><table>
 <thead><tr><th>Lamp</th><th>Place</th><th>Shows</th><th>Colour</th></tr></thead>
@@ -113,13 +113,13 @@
 <ul>
 <li><b>A dark lamp means "not active".</b> Typing with nothing armed and no lock on lights only the top left lamp.</li>
 <li><b>Once or locked:</b> a layer armed for one key breathes slowly; a locked layer is steady.</li>
-<li><b>Win</b> has no lamp of its own: while it is armed it takes the top left lamp, and the page colour comes back after the key. Meh lights the three modifier lamps; Hyper lights them and the top left lamp.</li>
+<li><b>Win overrules the page lamp.</b> It has no lamp of its own, so while it is armed the top left lamp is white instead of the colour of the page. Win is a single shot: this lasts until the next key, or five seconds when that key does not come, and then the page colour is back. Meh lights the three modifier lamps; Hyper lights them and the top left lamp.</li>
 <li><b>Compose and Kana</b>, the demo's extra locks, show on the Locks page and in the dots of their tiles.</li>
-<li><b>The LEDs of the keys</b> in the table above show in the dots of their tiles. The demo keeps today's display as an LED mode of its own, "keys": the whole bar in the layer colour with those LEDs beside the rows of their tiles.</li>
+<li><b>The LEDs of the keys</b> in the table above show in the dots of their tiles. The LED mode layer gives the earlier display: the whole bar in the layer colour, with those LEDs beside the rows of their tiles.</li>
 <li><b>The Locks page</b> keeps its five segments, one per lock; the Disk page, the lamps of the LampArray and the bar effects keep the whole bar.</li>
-<li><b>Colours:</b> a lamp gives light, so the dark brown of the Lower corner cannot be shown; at full drive it is orange, close to the Caps Lock colour. The lamp colours of the corners are chosen apart from the lock colours and checked with the camera. They are close to some layer colours, but the layer colour lights only the top left lamp: the place keeps them apart.</li>
+<li><b>Colours:</b> a lamp gives light, so the dark brown of the Lower corner cannot be shown; at full drive it is orange, close to the Caps Lock colour. The lamp colours of the corners, a deep orange, blue and green, are chosen apart from the lock colours; a camera check on real lamps is still to come. They are close to some layer colours, but the layer colour lights only the top left lamp: the place keeps them apart.</li>
 </ul>
-<p>The LED setting gets the modes on (the status display), layer (the whole bar in the colour of the layer, as today), locks and off, and in the demo keys.</p>
+<p>The LED setting has the modes on (the status display, the default), layer (the whole bar in the colour of the layer, with the effects), locks and off: <code>leds layer</code> in the shell, or the Mode row of the LED settings. Try it on the <a href="device.html">simulated board</a>: <code>leds layer</code> and <code>leds on</code> in its shell.</p>
 </section>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="demos.html"><small>&larr; Previous</small><br>Demos</a><a class="next" href="camera.html"><small>Next &rarr;</small><br>Camera tests</a></nav>
 

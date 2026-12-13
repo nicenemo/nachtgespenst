@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { LOCKS, barColours, bytes, describe, modText, pageImage, pretty, tileLamps, tileRects } from '../src/keylog.js';
+import { LOCKS, barColours, statusColours, bytes, describe, modText, pageImage, pretty, tileLamps, tileRects } from '../src/keylog.js';
 
 // keymap.js is generated from include/Keymap.h (scripts/dump_keymap.sh).
 const data = vm.runInNewContext(`${readFileSync(new URL('../keymap.js', import.meta.url), 'utf8')}; ({NG_KEYMAP})`);
@@ -43,6 +43,16 @@ test('LED bar follows the rule of the firmware', () => {
   const caps = barColours(LOCKS, 1, '#000000', colours);
   assert.deepEqual([caps[0], caps[1], caps[2]], [[255, 80, 0], [255, 80, 0], [0, 0, 0]]);
   assert.deepEqual(barColours(LOCKS, 5, '#000000', colours)[9], [255, 160, 255]);
+});
+test('the status display gives every lamp its place', () => {
+  const colours = [[255, 80, 0], [0, 220, 60], [40, 80, 255]];
+  const plain = statusColours(0, '#102030', colours);
+  assert.deepEqual(plain[9], [16, 32, 48]);
+  assert.deepEqual(plain.slice(0, 9).flat().filter(Boolean), []);
+  const busy = statusColours(1 | 4, '#102030', colours, 2 | 8);
+  assert.deepEqual([busy[8], busy[7], busy[6]], [[255, 80, 0], [0, 0, 0], [40, 80, 255]]);
+  assert.deepEqual([busy[1], busy[2], busy[3]], [[0, 0, 0], [255, 255, 255], [0, 0, 0]]);
+  assert.deepEqual(busy[9], [255, 255, 255]);   // Win overrules the page lamp
 });
 test('page images', () => {
   assert.equal(pageImage(3, 0), 'img/lvgl/s3-03.png');

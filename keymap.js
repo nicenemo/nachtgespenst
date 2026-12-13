@@ -728,3 +728,8 @@ var NG_PAGECOLORS = [
   "#00FF28",
   "#FF0000"
 ];
+var NG_CORNERLAMPS = [
+  "#C83200",
+  "#0040FF",
+  "#00C800"
+];

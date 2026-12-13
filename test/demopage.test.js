@@ -102,8 +102,9 @@ test('the bar on the PC is the LED bar of the board: the colour of the page, the
   const seen = /** @type {number[][]} */ ([]);
   device.onBar((rgb) => seen.push(rgb));
   device.go(3);
-  const layerColour = device.currentBar();
-  assert.ok(layerColour.every((c) => c === layerColour[0]) && (layerColour[0] ?? 0) > 0, 'a key page lights all ten LEDs in the colour of the layer');
+  const status = device.currentBar();
+  assert.ok((status[9] ?? 0) > 0, 'a key page lights the top left lamp in the colour of the layer (the status display)');
+  assert.deepEqual(status.slice(0, 9), new Array(9).fill(0), 'and nothing else while no lock is on and nothing is armed');
   assert.ok(seen.length >= 1);
   device.go(LOCKS);
   /** @type {HTMLElement} */ (document.querySelector('[data-lock="0"]')).click();

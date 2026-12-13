@@ -22,7 +22,7 @@ import { crumbOf } from './keylog.js';
  * @property {() => Rect[]} rects the tiles of the current page that can be pressed
  * @property {(x: number, y: number, touch: boolean) => 'ok' | 'refused' | 'none'} tap what a touch at the point does; with touch false nothing is touched
  * @property {(layer: number, tile: number) => boolean} press presses a tile as if it was touched
- * @property {(leds: string) => void} leds the mode of the LED bar: off, locks or on
+ * @property {(leds: string) => void} leds the mode of the LED bar: off, locks, on (the status display) or layer
  * @property {((on: boolean) => void) | undefined} [smooth] switches the smooth drawing of the lamp grid
  * @property {(button: number, down: boolean) => boolean} [button] a physical button (A, B, C) of the presenter
  * @property {(name: string) => boolean} [clicker] a clicker action: prev, next, start, blank, end, laser
@@ -151,9 +151,9 @@ export function createShell({ board, help, api, image }) {
     const within = (lo, hi) => n !== null && n >= lo && n <= hi;
     switch (key) {
       case 'led':
-        if (!['off', 'locks', 'on'].includes(value)) return ['ERR set'];
-        settings.led = value;
-        api.leds(value);
+        if (!['off', 'locks', 'on', 'layer', 'layers'].includes(value)) return ['ERR set'];
+        settings.led = value === 'layers' ? 'layer' : value;
+        api.leds(settings.led);
         break;
       case 'effect':
         if (!EFFECTS.includes(value)) return ['ERR set'];

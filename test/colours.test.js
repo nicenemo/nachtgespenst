@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 
 // keymap.js is generated from include/Keymap.h and include/LedColors.h (scripts/dump_keymap.sh).
-const data = vm.runInNewContext(`${readFileSync(new URL('../keymap.js', import.meta.url), 'utf8')}; ({NG_KEYMAP, NG_LEDS, NG_LOCKCOLORS, NG_PAGECOLORS})`);
+const data = vm.runInNewContext(`${readFileSync(new URL('../keymap.js', import.meta.url), 'utf8')}; ({NG_KEYMAP, NG_LEDS, NG_LOCKCOLORS, NG_PAGECOLORS, NG_CORNERLAMPS})`);
 
 /** The colour distance of two #RRGGBB colours in OKLab, which follows how different they look. @param {string} a @param {string} b */
 function distance(a, b) {
@@ -28,6 +28,14 @@ test('no layer colour of the LED bar is the colour of a LED of a key, or near it
   assert.ok(ledColours.length > 10);
   for (const layer of data.NG_KEYMAP) {
     for (const led of ledColours) assert.ok(distance(layer.color, led) >= MIN, `${layer.title} ${layer.color} is too close to the LED colour ${led} (${distance(layer.color, led).toFixed(3)})`);
+  }
+});
+
+test('the corner lamps of the status display are not near a lock colour or white', () => {
+  assert.equal(data.NG_CORNERLAMPS.length, 3);
+  const neighbours = [...data.NG_LOCKCOLORS.map(toHex), '#FFFFFF'];
+  for (const lamp of data.NG_CORNERLAMPS) {
+    for (const other of neighbours) assert.ok(distance(lamp, other) >= MIN, `${lamp} is too close to ${other} (${distance(lamp, other).toFixed(3)})`);
   }
 });
 

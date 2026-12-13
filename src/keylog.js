@@ -399,6 +399,26 @@ export function parseColor(color) {
 }
 
 /**
+ * The status display of the LED bar on a key page (LED mode on, ledBarStatus in LedColors.h): a fixed meaning for every lamp. The lamps are one
+ * chain in a U (0 at the top of the right side, down to 4, then 5 at the bottom of the left side, up to 9 at the top): lamp 9 is the page in the
+ * colour of the layer, 8, 7 and 6 are Caps, Num and Scroll Lock, 1, 2 and 3 Ctrl, Shift and Alt, and the corners 0, 4 and 5 Raise, Lower and
+ * Adjust. Win has no lamp of its own: it turns lamp 9 white. A dark lamp means "not active".
+ * @param {number} mask the locks that are on: Caps 1, Num 2, Scroll 4
+ * @param {string} layerColor the colour of the layer, as #RRGGBB
+ * @param {number[][]} lockColors the colours of the locks
+ * @param {number} [mods] the armed modifiers: Ctrl 1, Shift 2, Alt 4, Win 8
+ * @returns {number[][]} ten colours, one per lamp
+ */
+export function statusColours(mask, layerColor, lockColors, mods = 0) {
+  const white = [255, 255, 255];
+  const out = Array.from({ length: 10 }, () => [0, 0, 0]);
+  out[9] = mods & 8 ? white : parseColor(layerColor);
+  [8, 7, 6].forEach((lamp, k) => { if (mask & (1 << k)) out[lamp] = lockColors[k] ?? [0, 0, 0]; });
+  [1, 2, 3].forEach((lamp, k) => { if (mods & (1 << k)) out[lamp] = white; });
+  return out;
+}
+
+/**
  * The ten LEDs of the M5GO base as the firmware lights them: the colour of the layer on a key page; on the Locks page one active lock fills its
  * own two LEDs (lamps 0 and 1 for Caps, 2 and 3 for Num, 4 and 5 for Scroll), several active locks add up over the whole bar, and with none the bar is dark.
  * @param {number} page

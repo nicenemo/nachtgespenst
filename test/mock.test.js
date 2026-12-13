@@ -78,10 +78,12 @@ test('a key with a LED: the tile shows it, a press switches it and the LED bar l
   assert.ok(dot, 'the Mute tile has a LED');
   assert.equal(dot.hidden, true);
   assert.equal(demo.leds(), 0n);
-  assert.ok(demo.currentBar().every((c) => c === demo.currentBar()[0]), 'dark LEDs: the bar has the colour of the layer');
+  const status = demo.currentBar();
   mute.click();
   assert.equal(dot.hidden, false);
   assert.equal(demo.leds(), 1n << 8n, 'Mute is the LED of usage 9 of the LED page: bit 8');
+  assert.deepEqual(demo.currentBar(), status, 'the status display leaves the LEDs of the keys to the dots of their tiles');
+  demo.ledMode('layer');                                          // the whole bar in the layer colour, with the LEDs of the keys beside their rows
   assert.equal(demo.currentBar()[1], 0xff9e9e, 'row 1 of 5, middle column: lamp 1 on the right, in the pastel colour of the Mute LED');
   assert.equal(demo.currentBar()[8], 0xff9e9e, 'and lamp 8 on the left');
   mute.click();
