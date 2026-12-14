@@ -56,8 +56,8 @@ test('the status display gives every lamp its place', () => {
 });
 test('the Lower lamp is steady when locked and breathes when armed once', () => {
   const colours = [[255, 80, 0], [0, 220, 60], [40, 80, 255]];
-  assert.deepEqual(statusColours(0, '#102030', colours, 0, 'locked', 51)[4], [200, 50, 0]);
-  assert.deepEqual(statusColours(0, '#102030', colours, 0, 'once', 51)[4], [40, 10, 0]);
+  assert.deepEqual(statusColours(0, '#102030', colours, 0, { lower: 'lock', raise: 'off' }, 51)[4], [200, 50, 0]);
+  assert.deepEqual(statusColours(0, '#102030', colours, 0, { lower: 'once', raise: 'off' }, 51)[4], [40, 10, 0]);
   assert.deepEqual(statusColours(0, '#102030', colours)[4], [0, 0, 0]);
   assert.equal(breathLevel(0), BREATH_LOW);
   assert.equal(breathLevel(BREATH_MS / 2), 255);
@@ -89,17 +89,17 @@ test('the lit LED of a tile lights the lamps beside its row (overlayTileLeds in 
 });
 
 test('a Unicode tile has a code point and no HID page; a pair tile describes its second character with Shift', () => {
-  const rare = data.NG_KEYMAP.find((/** @type {{title: string}} */ l) => l.title === 'Rare marks');
-  assert.ok(rare);
-  const doubleBang = rare.tiles[0];                      // double exclamation mark, and with Shift the interrobang
+  const dashes = data.NG_KEYMAP.find((/** @type {{title: string}} */ l) => l.title === 'Dashes');
+  assert.ok(dashes);
+  const doubleBang = dashes.tiles[12];                   // the first rare mark: double exclamation mark, and with Shift the interrobang
   assert.deepEqual([doubleBang[0], doubleBang[5], doubleBang[6]], [0, 0x203c, 0x203d]);
   const plain = describe(doubleBang);
   assert.equal(plain?.kind, 'unicode');
   assert.equal(plain?.text, 'U+203C');
   assert.equal(plain?.up, null);
   assert.equal(describe(doubleBang, true)?.text, 'U+203D');
-  assert.equal(tileRects(rare).length, rare.tiles.filter((/** @type {any[]} */ t) => t[0] !== 0 || (t[5] ?? 0) !== 0).length);
-  assert.equal(tileRects(rare).length, 8);
+  assert.equal(tileRects(dashes).length, dashes.tiles.filter((/** @type {any[]} */ t) => t[0] !== 0 || (t[5] ?? 0) !== 0).length);
+  assert.equal(tileRects(dashes).length, 20, 'the dashes and spaces, then the rare marks');
   const logic = data.NG_KEYMAP.find((/** @type {{title: string}} */ l) => l.title === 'Logic');
   assert.ok(logic);
   assert.equal(describe(logic.tiles[0], true)?.text, 'U+2200 U+0338', 'not for all: the character and the combining slash');
@@ -126,7 +126,7 @@ test('chooserEntries and crumbOf follow the choosers of the board', async () => 
   assert.deepEqual(chooserEntries(keymap, 'num', undefined, locks, []), [{ kind: 'set', title: 'Typography', set: 'Typography', count: 1 }, { kind: 'set', title: 'Maths', set: 'Maths', count: 1 }, { kind: 'set', title: 'Letters', set: 'Letters', count: 1 }]);
   assert.deepEqual(chooserEntries(keymap, 'num', 'Maths', locks, []).map((e) => e.title), ['Logic']);
   assert.deepEqual(chooserEntries(keymap, 'nav', undefined, locks, []), []);
-  assert.equal(crumbOf(/** @type {import('../src/keylog.js').Layer} */ (keymap[2])), 'Num · Maths · Logic');
-  assert.equal(crumbOf(/** @type {import('../src/keylog.js').Layer} */ (keymap[4])), 'Typography · Rare marks', 'too long for the button in front of it: 30 bytes');
+  assert.equal(crumbOf(/** @type {import('../src/keylog.js').Layer} */ (keymap[2])), 'Raise · Maths · Logic');
+  assert.equal(crumbOf(/** @type {import('../src/keylog.js').Layer} */ (keymap[4])), 'Raise · Typography · Rare marks', 'in full, as state says it');
   assert.equal(crumbOf(/** @type {import('../src/keylog.js').Layer} */ (keymap[0])), 'Office');
 });

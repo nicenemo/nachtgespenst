@@ -5,7 +5,9 @@
 /**
  * One binding of the keymap: [HID page, usage id, modifier byte, usage name, label of the tile or null, optionally the Unicode code point, the code point with Shift (a pair tile) and a mark typed after that one (a combining mark), 0 or missing for a key]. A Unicode tile has code point
  * and label but no HID page (it types the character with the Unicode method of the host, include/UnicodeSeq.h).
- * @typedef {[number, number, number, string, (string | null), number?, number?, number?]} Binding
+ * @typedef {[number, number, number, string, (string | null), number?, number?, number?, number?, number?, number?, number?, number?]} Binding
+ * The places after the label: the code point, the Lower character, a mark typed after it, the Lower key (a keyboard usage) and its modifiers, the Raise
+ * corner, the Adjust corner and the Lower corner when it is a plain key (keymap.js). A corner of 2^31 or more is a plain key: (modifier << 16) | usage.
  */
 
 /**
@@ -15,6 +17,7 @@
  * @property {string} [group] the Calm Franken layer button it comes under: apps, nav, num, media or other (LAYER_GROUPS in include/Keymap.h)
  * @property {number} [level] its place in the cycle of its layer button, 1, 2, 3; 0 for a page outside the cycle (the app pages, the demo's extra pages)
  * @property {string} [set] the group of the Num chooser that a Unicode page is in: Typography, Maths, Letters or Symbols (UniSet of include/LayerGroup.h); missing for the others
+ * @property {string} [pad] 'numlock' on Num: its tiles follow the NumLock of the host
  * @property {number} rows
  * @property {number} cols
  * @property {string} color the colour of the LED bar on this page, as #RRGGBB
@@ -47,13 +50,13 @@ export const MOD_H = 32;
 export const MOD_ZONE = MOD_H + 3;
 /** The height of the body of a page without a modifier row: the Locks page, the Office page, the app pages, Media. */
 export const BODY_H = SCREEN_H - STRIP_H - BAR_ZONE;
-/** The index of the Locks page of the demo: pages 0 to 37 are its key layers (Calm Franken; keymap.js, a test checks the count). */
-export const LOCKS = 38;
-/** The pages of the demo: the 38 key layers, the Locks page and the three pages of the lamps (the Disk page, the lamp screen and the bar lamps). */
-export const PAGES = 42;
+/** The index of the Locks page of the demo: pages 0 to 32 are its key layers (Calm Franken; keymap.js, a test checks the count). */
+export const LOCKS = 33;
+/** The pages of the demo: the 33 key layers, the Locks page and the three pages of the lamps (the Disk page, the lamp screen and the bar lamps). */
+export const PAGES = 37;
 /** The key layers of the normal images: the demo's without its last three (Intl, Language, Hard Locks; demo: true in keymap.js). */
-export const PAD_LOCKS = 35;
-/** The titles of the pages after the Locks page: pages 39 to 41. */
+export const PAD_LOCKS = 30;
+/** The titles of the pages after the Locks page: pages 34 to 36. */
 export const LAMP_PAGES = ['Disk', 'Lamp grid', 'Lamp bar'];
 /** The same pages as the shell calls them in `state` (src/ui.cpp). */
 export const LAMP_STATE_TITLES = ['Disk', 'Lamps-screen', 'Lamps-bar'];
@@ -81,7 +84,7 @@ export function isLampPage(page) {
  * @property {number} bodyY where the body of the screen starts: below the strip, on both boards
  * @property {number} bodyH the height of the body of a page without a modifier row
  * @property {string} img the screenshots: <img>-NN.png per key page, <img>-<locks>-CNS.png per state of the locks
- * @property {boolean} keyLeds whether the tiles of keys other than the locks show a LED, and the bottom bar has Fn
+ * @property {boolean} keyLeds whether the tiles of keys other than the locks show a LED (F13 to F24 switch theirs with Lower or Raise)
  */
 
 /** @type {Profile} the demo image of the CoreS3: everything */
@@ -280,14 +283,18 @@ export function ringPage(groups, page, dir) {
 }
 
 /**
- * The text of the strip on a page (stripTitle in src/ui.cpp): the title, and for a Unicode page the button and the group in front of it while that fits in 30 bytes.
+ * What the strip says on a page, in full, as `crumb=` of the shell command state (stripTitle in src/ui.cpp with unlimited room; the screen drops the set
+ * and then the layer when the title does not fit): for a Unicode page its layer, its set and its title; for a page of another layer than Base (the pages
+ * of Media on Lower) the layer and the title; for a later level of a group (Digits) the group and the title; otherwise the title.
  * @param {Layer} layer
  * @returns {string}
  */
 export function crumbOf(layer) {
-  if (layer.set === undefined) return layer.title;
-  const full = `Num \u00B7 ${layer.set} \u00B7 ${layer.title}`;
-  return new TextEncoder().encode(full).length <= 30 ? full : `${layer.set} \u00B7 ${layer.title}`;
+  const on = LAYER_NAMES[layerOfLayer(layer)] ?? 'Base';
+  if (layer.set !== undefined) return `${on} \u00B7 ${layer.set} \u00B7 ${layer.title}`;
+  if (on !== 'Base') return `${on} \u00B7 ${layer.title}`;
+  if ((layer.level ?? 0) > 1) return `${layer.group === 'num' ? 'Num' : layer.group === 'nav' ? 'Nav' : 'Apps'} \u00B7 ${layer.title}`;
+  return layer.title;
 }
 
 /**
@@ -333,8 +340,178 @@ export function tileRects(layer, _profile = DEMO_PROFILE) {
   return rects;
 }
 
-/** The four layer buttons of the bar, left to right (Calm Franken). */
+/** The groups of the layer buttons of Calm Franken (LayerGroup of include/LayerGroup.h): Apps, Nav and Num are the page buttons of Base, Media is Lower's. */
 export const GROUP_NAMES = /** @type {const} */ (['apps', 'nav', 'num', 'media']);
+
+/** The four layers (ng::layers of include/Layers.h): Lower and Raise together are Adjust. */
+export const LAYER_NAMES = /** @type {const} */ (['Base', 'Lower', 'Raise', 'Adjust']);
+/** The colours of the corners of a tile: Lower bottom right, Raise top right, Adjust bottom left (CORNER_COLOUR in src/ui.cpp). */
+export const CORNER_COLOURS = /** @type {const} */ (['#000000', '#8A4B12', '#1D5FA8', '#2E7D32']);
+/** A second tap on Lower or Raise this soon after the first locks the layer; an armed layer that nobody uses ends after ONCE_MS (include/Layers.h). */
+export const DOUBLE_TAP_MS = 300;
+export const ONCE_MS = 5000;
+
+/**
+ * A page button of the layer bar (SLOTS in src/ui.cpp).
+ * @typedef {{name: string, kind: 'group', group: string} | {name: string, kind: 'level', group: string, level: number} | {name: string, kind: 'set', set: string} | {name: string, kind: 'locks'} | {name: string, kind: 'settings'}} BarSlot
+ */
+/** The three page buttons between Lower and Raise, per layer of the bar (docs/plans/lower-raise.md, Page sets). @type {BarSlot[][]} */
+export const BAR_SLOTS = [
+  [{ name: 'Apps', kind: 'group', group: 'apps' }, { name: 'Nav', kind: 'group', group: 'nav' }, { name: 'Num', kind: 'group', group: 'num' }],
+  [{ name: 'Fun', kind: 'level', group: 'media', level: 3 }, { name: 'Media', kind: 'level', group: 'media', level: 1 }, { name: 'Launch', kind: 'level', group: 'media', level: 2 }],
+  [{ name: 'Typography', kind: 'set', set: 'Typography' }, { name: 'Maths', kind: 'set', set: 'Maths' }, { name: 'Symbols', kind: 'set', set: 'Symbols' }],
+  [{ name: 'Letters', kind: 'set', set: 'Letters' }, { name: 'Locks', kind: 'locks' }, { name: 'Settings', kind: 'settings' }],
+];
+
+/**
+ * The layer a key page belongs to (shownLayer in src/ui.cpp): Letters on Adjust, the other Unicode sets on Raise, the pages of Media on Lower, the rest on Base.
+ * @param {{group?: string, set?: string} | undefined} layer
+ * @returns {number} 0 Base, 1 Lower, 2 Raise, 3 Adjust
+ */
+export function layerOfLayer(layer) {
+  return layer?.set === 'Letters' ? 3 : layer?.set ? 2 : layer?.group === 'media' ? 1 : 0;
+}
+
+/**
+ * The layer of the screen: the page's layer, Adjust for the Locks page, Lower for the pages of the lamps (the demo's Media pages).
+ * @param {Layer[]} keymap
+ * @param {number} page
+ * @param {number} locks the index of the Locks page
+ * @returns {number}
+ */
+export function layerOfPage(keymap, page, locks) {
+  if (page === locks) return 3;
+  if (page > locks) return 1;
+  return layerOfLayer(keymap[page]);
+}
+
+/**
+ * Where a page button goes (ui_slot in src/ui.cpp): a group turns its levels, a level of Media is one page, a set turns its pages (the first, or the one after
+ * the page shown), Locks is the Locks page; Settings is -1 (the web page has no settings screen of the pad).
+ * @param {Layer[]} keymap
+ * @param {number} page
+ * @param {number} locks
+ * @param {BarSlot} slot
+ * @returns {number}
+ */
+export function slotPage(keymap, page, locks, slot) {
+  switch (slot.kind) {
+    case 'group': return groupPage(keymap, page, slot.group);
+    case 'level': return keymap.findIndex((l) => l.group === slot.group && l.level === slot.level);
+    case 'set': {
+      const pages = keymap.flatMap((l, i) => (l.set === slot.set ? [i] : []));
+      const onSet = keymap[page]?.set === slot.set;
+      return (onSet ? pages.find((i) => i > page) : undefined) ?? pages[0] ?? -1;
+    }
+    case 'locks': return locks;
+    case 'settings': return -1;
+  }
+  return -1;
+}
+
+/**
+ * Whether a page button stands for the page shown (slotShown in src/ui.cpp).
+ * @param {Layer[]} keymap
+ * @param {number} page
+ * @param {number} locks
+ * @param {BarSlot} slot
+ * @returns {boolean}
+ */
+export function slotShown(keymap, page, locks, slot) {
+  const layer = page < locks ? keymap[page] : undefined;
+  switch (slot.kind) {
+    case 'group': return layerOfPage(keymap, page, locks) === 0 && (page === locks ? 'apps' : layer?.group) === slot.group;
+    case 'level': return page > locks ? slot.level === 1 : layer?.group === slot.group && ((layer?.level ?? 0) === slot.level || ((layer?.level ?? 0) === 0 && slot.level === 1));
+    case 'set': return layer?.set === slot.set;
+    case 'locks': return page === locks;
+    case 'settings': return false;
+  }
+  return false;
+}
+
+/**
+ * A corner as a binding (cornerKey of include/HidReports.h): a character, or a plain key when bit 31 is set.
+ * @param {number} corner
+ * @param {number} mark a combining mark typed after a character, 0 for none
+ * @param {(usage: number) => string} nameOf the name of a keyboard usage
+ * @returns {Binding}
+ */
+export function cornerBinding(corner, mark, nameOf) {
+  if (corner < 0x80000000) return [0, 0, 0, 'UNICODE', null, corner, 0, 0];
+  const usage = corner & 0xffff;
+  return [7, usage, (corner >>> 16) & 0xff, nameOf(usage), null, 0, 0, 0];
+}
+
+/** The digit of the number row for a digit (or the full stop) of the keypad (numberRow of include/HidReports.h). @param {number} id */
+function numberRow(id) {
+  if (id >= 0x59 && id <= 0x61) return id - 0x59 + 0x1e;
+  if (id === 0x62) return 0x27;
+  if (id === 0x63) return 0x37;
+  return id;
+}
+
+/**
+ * What one tap on a tile sends with these layers armed (typed in include/HidReports.h): the corner of the layer, or the tile's own key when it has none
+ * (transparent, as in ZMK). On Num the tile follows the NumLock of the host: off, it sends its Lower key itself, and Lower then gives the digit of the
+ * number row.
+ * @param {Binding} tile
+ * @param {number} layer 0 Base, 1 Lower, 2 Raise, 3 Adjust
+ * @param {boolean} numPad whether the page is Num (pad: 'numlock')
+ * @param {boolean} numLock the NumLock of the host
+ * @param {(usage: number) => string} nameOf the name of a keyboard usage
+ * @returns {Binding}
+ */
+export function typedTile(tile, layer, numPad, numLock, nameOf) {
+  const [page, , , , , , shifted = 0, mark = 0, second = 0, secondMod = 0, raised = 0, adjusted = 0, lowerKey = 0] = tile;
+  const secondKey = () => /** @type {Binding} */ ([page, second, secondMod, nameOf(second), null, 0, 0, 0]);
+  if (layer === 2 && raised) return cornerBinding(raised, 0, nameOf);
+  if (layer === 3 && adjusted) return cornerBinding(adjusted, 0, nameOf);
+  if (layer === 1 && (shifted || lowerKey || second)) {
+    if (shifted) return cornerBinding(shifted, mark, nameOf);
+    if (lowerKey) return cornerBinding(lowerKey, 0, nameOf);
+    if (!numPad || numLock) return secondKey();
+    const usage = numberRow(tile[1]);
+    return [7, usage, tile[2], nameOf(usage), null, 0, 0, 0];
+  }
+  if (page === 7 && numPad && !numLock && second) return secondKey();
+  return tile;
+}
+
+/**
+ * The latch of Lower and Raise (ng::layers::Latch of include/Layers.h): a tap arms a layer once, a second tap within DOUBLE_TAP_MS locks it, a later tap or
+ * a tap while locked ends it; a key tile uses the layers armed once, and one that nobody uses ends after ONCE_MS.
+ */
+export class LayerLatch {
+  constructor() {
+    /** @type {{hold: 'off' | 'once' | 'lock', at: number}[]} Lower, then Raise */
+    this.layers = [{ hold: 'off', at: 0 }, { hold: 'off', at: 0 }];
+  }
+
+  /** @param {0 | 1} k 0 Lower, 1 Raise @param {number} now ms @returns {'off' | 'once' | 'lock'} */
+  tap(k, now) {
+    const s = /** @type {{hold: 'off' | 'once' | 'lock', at: number}} */ (this.layers[k]);
+    s.hold = s.hold === 'off' ? 'once' : s.hold === 'once' && now - s.at <= DOUBLE_TAP_MS ? 'lock' : 'off';
+    s.at = now;
+    return s.hold;
+  }
+
+  /** @param {0 | 1} k @returns {'off' | 'once' | 'lock'} */
+  hold(k) { return this.layers[k]?.hold ?? 'off'; }
+
+  /** The armed layers as a layer number: Lower 1, Raise 2, both 3 (Adjust). @param {number} now @returns {number} */
+  armed(now) {
+    this.expire(now);
+    return (this.hold(0) !== 'off' ? 1 : 0) | (this.hold(1) !== 'off' ? 2 : 0);
+  }
+
+  /** A key tile was pressed: the layers armed once are done. */
+  used() { for (const s of this.layers) if (s.hold === 'once') s.hold = 'off'; }
+
+  /** @param {number} now */
+  expire(now) { for (const s of this.layers) if (s.hold === 'once' && now - s.at > ONCE_MS) s.hold = 'off'; }
+
+  clear() { for (const s of this.layers) s.hold = 'off'; }
+}
 /** The buttons of the modifier row: the mask each one arms and its name; Meh and Hyper are masks of several bits. */
 export const MOD_BUTTONS = /** @type {const} */ ([[1, 'Ctrl'], [2, 'Shift'], [4, 'Alt'], [8, 'Win'], [7, 'Meh'], [15, 'Hyper']]);
 
@@ -398,8 +575,10 @@ export function parseColor(color) {
   return [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
 }
 
-/** The Lower lamp of the status display: the brown of the bottom right corner at full drive (LAMP_LOWER in LedColors.h). */
+/** The corner lamps of the status display at full drive (LAMP_LOWER, LAMP_RAISE, LAMP_ADJUST in LedColors.h). */
 export const LAMP_LOWER = /** @type {const} */ ([200, 50, 0]);
+export const LAMP_RAISE = /** @type {const} */ ([0, 64, 255]);
+export const LAMP_ADJUST = /** @type {const} */ ([0, 200, 0]);
 /** The period of the breathing of a layer armed once, in ms, and its lowest level (BREATH_MS, BREATH_LOW in LedColors.h). */
 export const BREATH_MS = 1600;
 export const BREATH_LOW = 40;
@@ -421,23 +600,30 @@ export function breathLevel(ms) {
  * chain in a U (0 at the top of the right side, down to 4, then 5 at the bottom of the left side, up to 9 at the top): lamp 9 is the page in the
  * colour of the layer, 8, 7 and 6 are Caps, Num and Scroll Lock, 1, 2 and 3 Ctrl, Shift and Alt, and the corners 0, 4 and 5 Raise, Lower and
  * Adjust. Win has no lamp of its own: it turns lamp 9 white. A dark lamp means "not active".
- * Until the latch of Lower and Raise is built, Lower is what types the bottom right corner: the Unicode Shift of the pair pages (armed once, it
- * breathes) and its lock (steady); on a pair page the caller leaves Shift out of mods, since it never goes to the host there.
+ * The layers follow the latch (layerLamps in src/ui.cpp): Lower and Raise both on is the Adjust lamp alone, steady only when both are locked; a layer
+ * armed once breathes.
  * @param {number} mask the locks that are on: Caps 1, Num 2, Scroll 4
  * @param {string} layerColor the colour of the layer, as #RRGGBB
  * @param {number[][]} lockColors the colours of the locks
  * @param {number} [mods] the armed modifiers: Ctrl 1, Shift 2, Alt 4, Win 8
- * @param {'off' | 'once' | 'locked'} [lower] the Lower lamp
+ * @param {{lower: 'off' | 'once' | 'lock', raise: 'off' | 'once' | 'lock'}} [layers] the latch of Lower and Raise
  * @param {number} [breath] the brightness of a layer armed once, 0 to 255 (breathLevel)
  * @returns {number[][]} ten colours, one per lamp
  */
-export function statusColours(mask, layerColor, lockColors, mods = 0, lower = 'off', breath = 255) {
+export function statusColours(mask, layerColor, lockColors, mods = 0, layers = { lower: 'off', raise: 'off' }, breath = 255) {
   const white = [255, 255, 255];
   const out = Array.from({ length: 10 }, () => [0, 0, 0]);
   out[9] = mods & 8 ? white : parseColor(layerColor);
-  if (lower !== 'off') out[4] = LAMP_LOWER.map((v) => Math.floor(v * (lower === 'locked' ? 255 : breath) / 255));
-  [8, 7, 6].forEach((lamp, k) => { if (mask & (1 << k)) out[lamp] = lockColors[k] ?? [0, 0, 0]; });
-  [1, 2, 3].forEach((lamp, k) => { if (mods & (1 << k)) out[lamp] = white; });
+  const lamp = (/** @type {number} */ at, /** @type {'off' | 'once' | 'lock'} */ hold, /** @type {readonly number[]} */ colour) => {
+    if (hold !== 'off') out[at] = colour.map((v) => Math.floor(v * (hold === 'lock' ? 255 : breath) / 255));
+  };
+  if (layers.lower !== 'off' && layers.raise !== 'off') lamp(5, layers.lower === 'lock' && layers.raise === 'lock' ? 'lock' : 'once', LAMP_ADJUST);
+  else {
+    lamp(4, layers.lower, LAMP_LOWER);
+    lamp(0, layers.raise, LAMP_RAISE);
+  }
+  [8, 7, 6].forEach((at, k) => { if (mask & (1 << k)) out[at] = lockColors[k] ?? [0, 0, 0]; });
+  [1, 2, 3].forEach((at, k) => { if (mods & (1 << k)) out[at] = white; });
   return out;
 }
 

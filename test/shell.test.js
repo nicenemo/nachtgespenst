@@ -5,7 +5,6 @@ import { test } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { start } from '../src/mock.js';
 import { start as startClicker } from '../src/clicker.js';
-import { LOCKS } from '../src/keylog.js';
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const data = vm.runInNewContext(`${read('keymap.js')}; ${read('shellhelp.js')}; ({NG_KEYMAP, NG_LOCKKEYS, NG_LEDS, NG_SHELLHELP})`);
@@ -42,7 +41,7 @@ test('the help covers the standard commands only', () => {
 test('S3: ping, info, help', () => {
   const { type } = page('device');
   assert.deepEqual(type('ping'), ['OK PONG']);
-  assert.match(type('info')[0] ?? '', /^OK INFO board=S3 name=NG-S3 fw=\S+ w=320 h=240 pages=42 locks=38 presenter=0 build=demo features=barlamps,lamps,disk,locks5,fnleds,telemetry$/u);
+  assert.match(type('info')[0] ?? '', /^OK INFO board=S3 name=NG-S3 fw=\S+ w=320 h=240 pages=37 locks=33 presenter=0 build=demo features=barlamps,lamps,disk,locks5,fnleds,telemetry$/u);
   assert.equal(type('help')[0], 'OK HELP');
   assert.match(type('help layer').join('\n'), /usage: layer <n>/u);
   assert.deepEqual(type('help nonsense'), ['ERR help unknown']);
@@ -54,21 +53,21 @@ test('S3: layer, state and tiles follow the page', () => {
   const { type, demo } = page('device');
   assert.deepEqual(type('layer 3'), ['OK LAYER 3']);
   assert.equal(demo.state().page, 3);
-  assert.match(type('state')[0] ?? '', /^OK STATE page=3\/42 title=.+ caps=0 num=0 scroll=0 .* presses=0 /u);
+  assert.match(type('state')[0] ?? '', /^OK STATE page=3\/37 title=.+ caps=0 num=0 scroll=0 .* presses=0 /u);
   const tiles = type('tiles');
   assert.match(tiles[0] ?? '', /^OK TILES page=3 count=\d+$/u);
   assert.equal(tiles.length, Number(/count=(\d+)/u.exec(tiles[0] ?? '')?.[1]) + 1);
-  assert.deepEqual(type('layer 41'), ['OK LAYER 41']);
-  assert.match(type('state')[0] ?? '', /page=41\/42 title=Lamps-bar /u);
-  assert.deepEqual(type('tiles'), ['OK TILES page=41 count=0']);
-  assert.deepEqual(type('layer 42'), ['ERR range']);
+  assert.deepEqual(type('layer 36'), ['OK LAYER 36']);
+  assert.match(type('state')[0] ?? '', /page=36\/37 title=Lamps-bar /u);
+  assert.deepEqual(type('tiles'), ['OK TILES page=36 count=0']);
+  assert.deepEqual(type('layer 37'), ['ERR range']);
   assert.deepEqual(type('layer x'), ['ERR unknown']);
 });
 
 test('S3: the Locks page, key and tap write reports and switch the locks', () => {
   const { type, demo, log } = page('device');
-  type('layer 38');
-  assert.deepEqual(type('key 38 2'), ['OK KEY']);          // Scroll Lock
+  type('layer 33');
+  assert.deepEqual(type('key 33 2'), ['OK KEY']);          // Scroll Lock
   assert.equal(demo.state().mask, 4);
   assert.match(type('state')[0] ?? '', /scroll=1 .* presses=1 /u);
   assert.ok(log.textContent?.includes('report 01'));
@@ -177,7 +176,7 @@ test('C2: the calibration wizard walks its steps and the CoreS3 does not have it
   assert.deepEqual(type('talk start'), ['ERR talk']);
   assert.match(type('talk minutes 17')[0] ?? '', /minutes=15 .* total_s=900/u);
   assert.match(type('talk start')[0] ?? '', /running=1 left_s=(899|900) /u);
-  assert.match(type('state')[0] ?? '', /bar=timer group=- crumb=\S+$/u);
+  assert.match(type('state')[0] ?? '', /bar=timer group=- numlocal=0 local=0x0 lower=off raise=off layer=- crumb=\S+$/u);
   assert.match(type('talk bar host')[0] ?? '', /bar=host mode=/u);
   assert.deepEqual(type('talk bar purple'), ['ERR talk']);
   assert.match(type('talk stop')[0] ?? '', /running=0 /u);
@@ -217,9 +216,9 @@ test('C2: tiles, tap and the buttons', () => {
 
 test('S3: hostleds shows a LED state of the host: state, the dots of the tiles and the LED bar follow', () => {
   const { type, demo, document } = page('device');
-  assert.match(type('state')[0] ?? '', /leds=0x0 held=0x0 fn=0 /u);
+  assert.match(type('state')[0] ?? '', /leds=0x0 held=0x0 last=/u);
   assert.deepEqual(type('hostleds 0x80'), ['OK HOSTLEDS 0x80']);            // bit 7: the Do Not Disturb LED, which F24 has
-  assert.match(type('state')[0] ?? '', /leds=0x80 held=0x0 fn=0 /u);
+  assert.match(type('state')[0] ?? '', /leds=0x80 held=0x0 last=/u);
   assert.equal(demo.leds(), 0x80n);
   type('layer 10');                                                         // F21-F24: F23 F24 / F21 F22
   const dots = [...document.querySelectorAll('.ktile .kled')].filter((d) => !(/** @type {HTMLElement} */ (d)).hidden);
@@ -230,35 +229,33 @@ test('S3: hostleds shows a LED state of the host: state, the dots of the tiles a
   assert.deepEqual(type('hostleds'), ['ERR unknown']);
 });
 
-test('S3: Fn is a single shot for the F keys: without it an F key is the plain key, with it the LED switches too', () => {
+test('S3: F keys switch their LED only with Lower or Raise armed; without them an F key is the plain key', () => {
   const { type, demo } = page('device');
   const fun = data.NG_KEYMAP.findIndex((/** @type {{title: string}} */ l) => l.title === 'Fun');
   type(`layer ${fun}`);                                                     // Fun: tile 23 is F24, with the Do Not Disturb LED (bit 7)
   assert.deepEqual(type(`key ${fun} 23`), ['OK KEY']);
-  assert.equal(demo.leds(), 0n, 'without Fn the key does nothing to the LED');
-  assert.deepEqual(type('fn on'), ['OK FN 1']);
-  assert.match(type('state')[0] ?? '', / fn=1 /u);
+  assert.equal(demo.leds(), 0n, 'without a layer the key does nothing to the LED');
+  assert.deepEqual(type('lower'), ['OK LOWER once']);
   assert.deepEqual(type(`key ${fun} 23`), ['OK KEY']);
-  assert.equal(demo.leds(), 1n << 7n, 'with Fn the LED switches');
-  assert.deepEqual(type('fn'), ['OK FN 0'], 'and Fn let go after the tile');
+  assert.equal(demo.leds(), 1n << 7n, 'with Lower the LED switches');
+  assert.match(type('state')[0] ?? '', / lower=off /u, 'and Lower is used up by the tile');
   assert.deepEqual(type(`key ${fun} 23`), ['OK KEY']);
-  assert.equal(demo.leds(), 1n << 7n, 'the next press is without Fn again: the LED stays');
-  assert.deepEqual(type('fn on'), ['OK FN 1']);
-  type(`layer ${fun + 1}`);
-  assert.deepEqual(type('fn'), ['OK FN 0'], 'a page change lets go of Fn');
-  type(`layer ${LOCKS}`);                                                   // the Locks page has no key tiles
-  assert.deepEqual(type('fn on'), ['ERR fn']);
-  assert.deepEqual(type('fn maybe'), ['ERR unknown']);
+  assert.equal(demo.leds(), 1n << 7n, 'the next press is without a layer again: the LED stays');
+  assert.deepEqual(type('raise'), ['OK RAISE once']);
+  assert.deepEqual(type(`key ${fun} 23`), ['OK KEY']);
+  assert.equal(demo.leds(), 0n, 'with Raise it switches back');
+  assert.deepEqual(type('fn on'), ['ERR unknown'], 'the Fn command is gone');
 });
 
-test('S3: a key whose LED is what it does switches the LED without Fn (Compose), and Fn is used up by any tile', () => {
+test('S3: a key whose LED is what it does switches the LED by itself (Compose), with a layer or not', () => {
   const { type, demo } = page('device');
   const language = data.NG_KEYMAP.findIndex((/** @type {{title: string}} */ l) => l.title === 'Language');
   type(`layer ${language}`);                                                // Language: tile 6 is Compose
-  type('fn on');
   assert.deepEqual(type(`key ${language} 6`), ['OK KEY']);
-  assert.equal(demo.leds(), 1n << 3n, 'Compose is switched by its own key, Fn or not');
-  assert.deepEqual(type('fn'), ['OK FN 0'], 'a tile that does not need Fn uses it up as well');
+  assert.equal(demo.leds(), 1n << 3n, 'Compose is switched by its own key');
+  type('lower');
+  assert.deepEqual(type(`key ${language} 6`), ['OK KEY']);
+  assert.equal(demo.leds(), 0n, 'and with Lower armed as well');
 });
 
 test('unicode shows and sets the method and types a code point', () => {
@@ -291,21 +288,21 @@ test('group long opens a chooser (on Num also one of its groups), and state says
   const { type, document } = page('device');
   assert.deepEqual(type('group apps long'), ['OK GROUP page=0 chooser=1']);
   assert.ok(document.querySelector('.chooser[data-for=apps]'));
-  assert.match(type('state')[0] ?? '', /title=Choose .* group=apps crumb=Apps · choose$/u);
+  assert.match(type('state')[0] ?? '', /title=Choose .* group=apps numlocal=0 local=0x0 lower=off raise=off layer=\w+ crumb=Apps · choose$/u);
   assert.deepEqual(type('group num long maths'), ['OK GROUP page=0 chooser=1']);
-  assert.match(type('state')[0] ?? '', /title=Choose .* group=num crumb=Num · Maths$/u);
+  assert.match(type('state')[0] ?? '', /title=Choose .* group=num numlocal=0 local=0x0 lower=off raise=off layer=Raise crumb=Raise · Maths$/u);
   assert.deepEqual(type('group nav long'), ['ERR group']);
   assert.deepEqual(type('group apps long maths'), ['ERR group']);
   assert.deepEqual(type('group num long nonsense'), ['ERR group']);
   assert.deepEqual(type('group num maths'), ['ERR group']);
   const logic = data.NG_KEYMAP.findIndex((/** @type {{title: string}} */ l) => l.title === 'Logic');
   type(`layer ${logic}`);
-  assert.match(type('state')[0] ?? '', /page=\d+\/42 title=Logic .* group=num crumb=Num · Maths · Logic$/u);
+  assert.match(type('state')[0] ?? '', /page=\d+\/37 title=Logic .* group=num numlocal=0 local=0x0 lower=off raise=off layer=Raise crumb=Raise · Maths · Logic$/u);
 });
 
 test('the clicker says no group and the title as the strip text, and swipe takes a y', () => {
   const { type } = page('clicker');
-  assert.match(type('state')[0] ?? '', / group=- crumb=Presenter$/u);
+  assert.match(type('state')[0] ?? '', / group=- numlocal=0 local=0x0 lower=off raise=off layer=- crumb=Presenter$/u);
   assert.deepEqual(type('swipe left 250 215'), ['ERR swipe']);
   type('settings on');
   assert.deepEqual(type('swipe left 250 215'), ['OK SWIPE']);

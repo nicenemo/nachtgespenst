@@ -37,14 +37,12 @@ test('the Core2 macropad: its pages, the buttons A, B and C, three locks and the
   /** @type {HTMLElement} */ (document.querySelector('[data-lock="2"]')).click();
   assert.equal(board.state().mask, 4);
   assert.match(/** @type {HTMLImageElement} */ (document.getElementById('mockimg')).src, new RegExp(`img/pad/c2-${PAD_LOCKS}-001\\.png$`, 'u'));
-  assert.equal(document.querySelector('[data-act="fn"]'), null, 'no Fn on the normal image');
 });
 
-test('the CoreS3 macropad: the layer bar and the page by page buttons, no Fn, its own screenshots', () => {
+test('the CoreS3 macropad: the layer bar and the page by page buttons, its own screenshots', () => {
   const { document, board } = pad(S3_PAD_PROFILE);
   assert.equal(board.pages, PAD_LOCKS + 1);
-  assert.equal(document.querySelectorAll('[data-group]').length, 4, 'the layer bar is on the screen of both boards');
-  assert.equal(document.querySelector('[data-act="fn"]'), null, 'no Fn on the normal image');
+  assert.equal(document.querySelectorAll('[data-slot], [data-layer]').length, 5, 'the layer bar (Lower, three page buttons, Raise) is on the screen of both boards');
   /** @type {HTMLElement} */ (document.querySelector('[data-act="next"]')).click();
   assert.match(/** @type {HTMLImageElement} */ (document.getElementById('mockimg')).src, /img\/pad\/s3-01\.png$/u);
 });

@@ -2,7 +2,7 @@
 // Commands, arguments and replies follow src/SerialCmd.cpp. Whatever needs a real board (heap, stack, crash, the SD card) answers with plausible
 // fixed values, and the optional components that the standard firmware lacks (lamps, disk, mic, ...) answer ERR unknown, as a standard board does.
 
-import { crumbOf } from './keylog.js';
+import { LAYER_NAMES, crumbOf } from './keylog.js';
 
 /**
  * What the shell needs from the demo it belongs to.
@@ -10,14 +10,13 @@ import { crumbOf } from './keylog.js';
  * @property {number} pages the number of pages: the key layers, the Locks page, then three pages of the lamps (so the Locks page is pages - 4)
  * @property {() => number} page the current page
  * @property {() => string} title the title of the current page
- * @property {() => {group: string, title: string, set?: string}[]} [layout] every page with its group, title and (a Unicode page) set, in the order of layer (the shell command layers)
+ * @property {() => {group: string, title: string, level?: number, set?: string}[]} [layout] every page with its group, title, level and (a Unicode page) set, in the order of layer (the shell command layers)
  * @property {{open: (group: string, set?: string) => boolean, at: () => ({group: string, set: string | undefined} | undefined)}} [chooser] the chooser screen of the page: open it on a layer button (and on a group of Num), and where it is open now
+ * @property {{tap: (k: 0 | 1) => string, hold: (k: 0 | 1) => string, bar: () => number, slot: (k: number, long: boolean) => string | null}} [layers] Lower and Raise of the page and its page buttons: a tap on Lower (0) or Raise (1), their state, the layer whose page buttons the bar shows, and a press of a page button (its name, or null when it does nothing)
  * @property {(page: number) => void} go shows a page
  * @property {() => number} mask the locks that are on: Caps 1, Num 2, Scroll 4
  * @property {() => bigint} [ledMask] all lit LEDs as the mask of the keyboard output report (bit n is usage n+1 of the HID LED page)
  * @property {(mask: bigint) => void} [setLedMask] shows a LED state as the host would send it
- * @property {() => boolean} [fn] whether the Fn button of the bottom bar is armed
- * @property {(on: boolean) => boolean} [setFn] arms or releases Fn; false when the page has no key tiles
  * @property {() => {presses: number, last: string}} stats the number of key presses and the last key
  * @property {() => Rect[]} rects the tiles of the current page that can be pressed
  * @property {(x: number, y: number, touch: boolean) => 'ok' | 'refused' | 'none'} tap what a touch at the point does; with touch false nothing is touched
@@ -107,6 +106,9 @@ export function createShell({ board, help, api, image }) {
   const usb = presenter ? 0 : 1;
   /** The modifiers of the modifier row that are armed for the next key (Calm Franken): the masks. @type {Set<number>} */
   const mods = new Set();
+  /** Lower and Raise and the page buttons belong to the page (api.layers); a page without them (the clicker) answers off and Base. */
+  const holdOf = (/** @type {0 | 1} */ k) => api.layers?.hold(k) ?? 'off';
+  const barLayer = () => api.layers?.bar() ?? 0;
   /** The calibration wizard of the clicker (src/Presenter.cpp): a browser has no gyroscope, so every step is complete at once. */
   const ui = api.screen ?? { settingsOn: false, tab: 'bluetooth', wizard: { active: false, step: 0 } };
   const wizard = ui.wizard;
@@ -134,9 +136,12 @@ export function createShell({ board, help, api, image }) {
     const open = api.chooser?.at();
     const entry = api.layout?.()[api.page()];
     const names = /** @type {Record<string, string>} */ ({ apps: 'Apps', nav: 'Nav', num: 'Num', media: 'Media' });
-    const crumb = open ? `${names[open.group] ?? open.group} \u00B7 ${open.set ?? 'choose'}` : entry ? crumbOf({ title: entry.title, ...(entry.set ? { set: entry.set } : {}), rows: 0, cols: 0, color: '', tiles: [] }) : api.title();
+    const crumb = open
+      ? open.set ? `${open.set === 'Letters' ? 'Adjust' : 'Raise'} \u00B7 ${open.set}` : `${names[open.group] ?? open.group} \u00B7 choose`
+      : entry && api.page() === locksPage ? `Adjust \u00B7 ${entry.title}`
+        : entry ? crumbOf({ title: entry.title, ...(entry.group ? { group: entry.group } : {}), ...(entry.level ? { level: entry.level } : {}), ...(entry.set ? { set: entry.set } : {}), rows: 0, cols: 0, color: '', tiles: [] }) : api.title();
     const group = presenter ? '-' : open ? open.group : entry?.group ?? '-';
-    return `OK STATE page=${api.page()}/${api.pages} title=${open ? 'Choose' : api.title()} caps=${mask & 1 ? 1 : 0} num=${mask & 2 ? 1 : 0} scroll=${mask & 4 ? 1 : 0} compose=0 kana=0 leds=0x${(api.ledMask ? api.ledMask() : BigInt((mask & 2 ? 1 : 0) | (mask & 1 ? 2 : 0) | (mask & 4 ? 4 : 0))).toString(16)} held=0x0 fn=${api.fn?.() ? 1 : 0} last=${last || '-'} presses=${presses} conn=1 usb=${usb} ble=1 touch=${flag(touching ? 1 : 0)} btn=0 ptr=${ptr} clicks=${pointer.clicks} bar=${presenter ? talkBar() : '-'} group=${group} crumb=${crumb}`;
+    return `OK STATE page=${api.page()}/${api.pages} title=${open ? 'Choose' : api.title()} caps=${mask & 1 ? 1 : 0} num=${mask & 2 ? 1 : 0} scroll=${mask & 4 ? 1 : 0} compose=0 kana=0 leds=0x${(api.ledMask ? api.ledMask() : BigInt((mask & 2 ? 1 : 0) | (mask & 1 ? 2 : 0) | (mask & 4 ? 4 : 0))).toString(16)} held=0x0 last=${last || '-'} presses=${presses} conn=1 usb=${usb} ble=1 touch=${flag(touching ? 1 : 0)} btn=0 ptr=${ptr} clicks=${pointer.clicks} bar=${presenter ? talkBar() : '-'} group=${group} numlocal=0 local=0x0 lower=${holdOf(0)} raise=${holdOf(1)} layer=${presenter ? '-' : (LAYER_NAMES[barLayer()] ?? 'Base')} crumb=${crumb}`;
   }
 
   const pointerStatus = () => `OK PRESENTER pointer=${api.pointerOn?.() ? pointer.state : 'off'} gain=${pointer.gain} idle=${pointer.idle.toFixed(1)} upright=${pointer.upright} flipx=${pointer.flipx} flipy=${pointer.flipy} reports=${pointer.reports} clicks=${pointer.clicks} scrolls=${pointer.scrolls} mods=${pointer.mods} ble=1 laser=0 bias=0.00,0.00,0.00 fusion=${pointer.fusion} moved=0,0 path=0,0`;
@@ -371,11 +376,6 @@ export function createShell({ board, help, api, image }) {
       case 'crash': return none ? [`OK CRASH reason=${reason} boots=1 uptime_s=${Math.floor((Date.now() - started) / 1000)} last=- crumbs=0`] : ['ERR unknown'];
       case 'perf': return none ? [`OK PERF build_ms=21.9 render_ms=72.2 flush_ms=29.8 strips=6 page=${api.page()}`] : ['ERR unknown'];
       case 'sd': return none ? ['OK SD present=0 (a browser has no SD card)'] : ['ERR unknown'];
-      case 'fn': {
-        if (a.length === 0) return [`OK FN ${api.fn?.() ? 1 : 0}`];
-        if (a.length !== 1 || (a[0] !== 'on' && a[0] !== 'off') || !api.setFn) return ['ERR unknown'];
-        return api.setFn(a[0] === 'on') ? [`OK FN ${a[0] === 'on' ? 1 : 0}`] : ['ERR fn'];
-      }
       case 'hostleds': {
         if (a.length !== 1) return ['ERR unknown'];
         const arg = a[0] ?? '';
@@ -430,6 +430,15 @@ export function createShell({ board, help, api, image }) {
         if (first < 0) return ['ERR group'];
         api.go(first);
         return [`OK GROUP page=${api.page()} chooser=0`];
+      }
+      case 'lower':
+      case 'raise':      // the layer buttons at the ends of the bar
+        return none && api.layers ? [`OK ${command.toUpperCase()} ${api.layers.tap(command === 'lower' ? 0 : 1)}`] : [`ERR ${command}`];
+      case 'slot': {     // a page button of the bar: the pages of the bar's layer
+        const k = Number(a[0]);
+        if (!Number.isInteger(k) || k < 1 || k > 3 || (a[1] !== undefined && a[1] !== 'long') || a.length > 2 || !api.layers || api.chooser?.at()) return ['ERR slot'];
+        const name = api.layers.slot(k - 1, a[1] === 'long');
+        return name ? [`OK SLOT ${name} page=${api.page()} chooser=${api.chooser?.at() ? 1 : 0}`] : ['ERR slot'];
       }
       case 'mods': {     // the modifier row: armed for the next key, a second press undoes it; Meh and Hyper exclude the others; off undoes all
         const masks = /** @type {Record<string, number>} */ ({ ctrl: 1, shift: 2, alt: 4, win: 8, meh: 7, hyper: 15 });

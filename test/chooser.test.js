@@ -37,9 +37,9 @@ test('the Num chooser has two levels: the groups with their page counts, then th
   const { document, demo } = page();
   click(document.querySelector('.chooser-open[data-chooser=num]'));
   assert.deepEqual(names(document), ['Typography', 'Maths', 'Letters', 'Symbols', '\u2190 Back']);
-  assert.deepEqual([...document.querySelectorAll('.chooser small')].map((e) => e.textContent), ['6 pages', '7 pages', '5 pages', '4 pages']);
+  assert.deepEqual([...document.querySelectorAll('.chooser small')].map((e) => e.textContent), ['5 pages', '5 pages', '4 pages', '3 pages']);
   click(item(document, 'Maths'));
-  assert.deepEqual(names(document), ['Logic', 'Calculus', 'Sets', 'Arithmetic', 'APL', 'Z notation', 'Signal', '\u2190 Back']);
+  assert.deepEqual(names(document), ['Logic', 'Calculus', 'Sets', 'Arithmetic', 'APL', '\u2190 Back']);
   click(item(document, '\u2190 Back'));
   assert.deepEqual(names(document).slice(0, 2), ['Typography', 'Maths'], 'Back from a group goes to the groups');
   click(item(document, 'Maths'));
@@ -47,17 +47,23 @@ test('the Num chooser has two levels: the groups with their page counts, then th
   assert.equal(document.querySelector('.chooser'), null);
   const layer = data.NG_KEYMAP[demo.state().page];
   assert.equal(layer.title, 'Logic');
-  assert.equal(document.querySelector('[data-group=num]')?.classList.contains('current'), true, 'a page of the Unicode groups lights the Num button');
+  assert.equal(document.querySelector('[data-slot="1"]')?.classList.contains('current'), true, 'a page of Maths is on Raise: its bar lights the Maths button');
   assert.equal(document.querySelectorAll('[data-mod]:not([hidden])').length, 0, 'the modifier row does not belong on a Unicode page');
-  click(document.querySelector('.chooser-open[data-chooser=num]'));
+  click(document.querySelector('.chooser-open[data-chooser=Maths]'));
+  assert.deepEqual(names(document).slice(0, 2), ['Logic', 'Calculus'], 'on Raise the dots of a set open the pages of that set');
+  click(item(document, '\u2190 Back'));
+  assert.deepEqual(names(document).slice(0, 2), ['Typography', 'Maths']);
   click(item(document, '\u2190 Back'));
   assert.equal(document.querySelector('.chooser'), null, 'Back on the groups closes the chooser');
 });
 
 test('the Media chooser lists its pages, Nav has no chooser, and the dots open and close the screen', () => {
   const { document, demo } = page();
-  assert.equal(document.querySelector('.chooser-open[data-chooser=nav]'), null);
-  const media = /** @type {HTMLElement} */ (document.querySelector('.chooser-open[data-chooser=media]'));
+  const visible = (/** @type {string} */ name) => [...document.querySelectorAll(`.chooser-open[data-chooser=${name}]`)].filter((e) => !(/** @type {HTMLElement} */ (e)).hidden);
+  assert.equal(visible('nav').length, 0);
+  assert.equal(visible('media').length, 0, 'Media is on Lower: not among the page buttons of Base');
+  click(document.querySelector('[data-layer=lower]'));
+  const media = /** @type {HTMLElement} */ (visible('media')[0]);
   media.click();
   assert.ok(names(document).includes('Intl') && names(document).includes('Lamp bar') && names(document).at(-1) === '\u2190 Back');
   assert.equal(media.getAttribute('aria-expanded'), 'true');

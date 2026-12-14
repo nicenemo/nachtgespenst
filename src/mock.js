@@ -4,7 +4,7 @@
 // the device would send into a log. Nothing is sent and nothing here simulates the firmware: the reports come from the keymap it is built from.
 import { attachShell } from './shellui.js';
 import { createShell } from './shell.js';
-import { BAR_H, BAR_ZONE, GROUP_NAMES, LAMP_STATE_TITLES, DEMO_PROFILE, LOCK_NAMES, MOD_BUTTONS, MOD_H, MOD_ZONE, SCREEN_H, SCREEN_W, barColours, breathLevel, statusColours, bytes, canArm, cell, vivid, describe, groupPage, hasModRow, chooserEntries, ringPage, hex, lockText, pageImage, parseColor, tileLamps, tileRects } from './keylog.js';
+import { BAR_H, BAR_SLOTS, BAR_ZONE, LAMP_STATE_TITLES, LAYER_NAMES, DEMO_PROFILE, LOCK_NAMES, MOD_BUTTONS, MOD_H, MOD_ZONE, ONCE_MS, SCREEN_H, SCREEN_W, LayerLatch, barColours, breathLevel, statusColours, bytes, canArm, cell, vivid, describe, hasModRow, chooserEntries, layerOfPage, ringPage, hex, lockText, pageImage, parseColor, slotPage, slotShown, tileLamps, tileRects, typedTile } from './keylog.js';
 
 /**
  * @typedef {import('./keylog.js').Binding} Binding
@@ -32,7 +32,7 @@ const FLASH_MS = 160;
 const SWIPE_PX = 50;
 
 /**
- * The click areas of the chrome of the screen (the layer bar, the modifier row, Fn) and the buttons outside it (A, B and C of the Core2; previous, Locks and
+ * The click areas of the chrome of the screen (the layer bar, the modifier row) and the buttons outside it (A, B and C of the Core2; previous, Locks and
  * next for the CoreS3, which has no buttons: the pages of the choosers are reached page by page here).
  * @param {Document} document
  * @param {HTMLElement} mock
@@ -61,26 +61,21 @@ function addNavigation(document, mock, screen, profile) {
     screen.appendChild(b);
     return b;
   };
-  // on the screen of both boards (Calm Franken): the layer bar at the bottom and, on Nav, Num, Digits and Fun, the modifier row above it
-  if (!screen.querySelector('[data-group]')) {
-    const names = { apps: 'Apps', nav: 'Navigation', num: 'Numbers and symbols', media: 'Media' };
-    GROUP_NAMES.forEach((name, i) => {
-      const c = cell(SCREEN_W, GROUP_NAMES.length, i);
-      const b = hit('data-group', name, names[name], SCREEN_H - 2 - BAR_H, BAR_H);
+  // on the screen of both boards (docs/plans/lower-raise.md): the layer bar at the bottom, Lower, three page buttons and Raise, and on Nav, Num and Digits the
+  // modifier row above it
+  if (!screen.querySelector('[data-slot]')) {
+    const bar = (/** @type {string} */ attribute, /** @type {string} */ value, /** @type {string} */ label, /** @type {number} */ i) => {
+      const c = cell(SCREEN_W, 5, i);
+      const b = hit(attribute, value, label, SCREEN_H - 2 - BAR_H, BAR_H);
       b.setAttribute('data-x', String(c.pos));
       b.setAttribute('data-w', String(c.size));
-    });
-    for (const side of ['left']) {                           // the virtual Shift at the left end of the bar, on the pages with pair tiles
-      const b = hit('data-pairshift', side, 'Unicode Shift: the tiles type their second character (a pair, as in the ZMK keymap); on letters for the next tile only, on symbols locked until a second tap or another page', SCREEN_H - 2 - BAR_H, BAR_H);
-      b.hidden = true;
-    }
+      return b;
+    };
+    bar('data-layer', 'lower', 'Lower: one tap for the next tile (the brown corner, bottom right), two quick taps lock it', 0).setAttribute('aria-pressed', 'false');
+    for (let k = 0; k < 3; k++) bar('data-slot', String(k), '', k + 1);
+    bar('data-layer', 'raise', 'Raise: one tap for the next tile (the blue corner, top right), two quick taps lock it; Lower and Raise together are Adjust (the green corner, bottom left)', 4).setAttribute('aria-pressed', 'false');
     for (const [mask, label] of MOD_BUTTONS) {
       const b = hit('data-mod', String(mask), `${label}: armed for the next key, a second tap undoes it`, SCREEN_H - BAR_ZONE - MOD_ZONE, MOD_H);
-      b.hidden = true;
-    }
-    if (profile.keyLeds) {
-      const b = hit('data-act', 'fn', 'Fn: the next key with a LED switches that LED too', SCREEN_H - BAR_ZONE - MOD_ZONE, MOD_H);
-      b.setAttribute('aria-pressed', 'false');
       b.hidden = true;
     }
   }
@@ -192,13 +187,17 @@ export function start(env) {
   const lockTiles = /** @type {HTMLElement[]} */ ([...mock.querySelectorAll('.hit.tile')]);
 
   let page = 0;
-  /** the Unicode Shift locked: on a page of symbols, typography or maths it is a lock that ends with the page (src/ui.cpp, uniShiftSticky) */
-  let uniLock = false;
-  /** On the letters (Greek, Coptic, Letters) the Unicode Shift is a single shot, elsewhere a lock. */
-  const uniSticky = () => {
-    const set = keymap[page]?.set;
-    return set !== undefined && set !== 'Letters';
+  /** Lower and Raise (include/Layers.h): armed once for the next tile, or locked. */
+  const latch = new LayerLatch();
+  /** The layer whose page buttons the bar shows: the layer of the page, flipped by the armed buttons (barLayer in src/ui.cpp). */
+  const barLayer = () => shownLayer() ^ latch.armed(Date.now());
+  /** The layer of the screen (shownLayer in src/ui.cpp): an open chooser of a set is the set's layer, Media's chooser Lower's, the others Base's; else the page's. */
+  const shownLayer = () => {
+    if (chooserAt) return chooserAt.set ? (chooserAt.set === 'Letters' ? 3 : 2) : chooserAt.group === 'media' ? 1 : 0;
+    return layerOfPage(keymap, page, LOCKS);
   };
+  /** The name of a keyboard usage, from a tile of the keymap that sends it. @param {number} usage @returns {string} */
+  const nameOf = (usage) => keymap.flatMap((l) => l.tiles).find((t) => t[0] === 7 && t[1] === usage)?.[3] ?? `KEY_0x${hex(usage, 2)}`;
   let presses = 0;
   let last = '';
   let ledMode = 'on';
@@ -294,29 +293,29 @@ export function start(env) {
 
   /**
    * What the program on the host does with a key that has a LED (the HID-BPF program, docs/plans/hid-ebpf-leds.md): the LED switches with every press, except
-   * for a key whose LED means something other than the key (the F keys): that one only switches when Fn was on, because the firmware then puts a marker in the
-   * report. A Shift is a single shot: the next key that is not a modifier switches it off again. Nothing here is sent to a computer.
+   * for a key whose LED means something other than the key (F13 to F24): that one only switches when Lower or Raise was armed, because the firmware then puts a
+   * marker in the report (src/ui.cpp, ui_press; it was the Fn button until 2026-12-14). A Shift is a single shot: the next key that is not a modifier switches it
+   * off again. Nothing here is sent to a computer.
    * @param {Binding | undefined} tile
-   * @param {boolean} fn whether Fn was armed for this press
+   * @param {boolean} layered whether Lower or Raise was armed for this press
    */
-  function pressedLed(tile, fn) {
+  function pressedLed(tile, layered) {
     const isModifier = tile !== undefined && tile[0] === 7 && tile[1] >= 0xE0 && tile[1] <= 0xE7;
     if (!isModifier) litLeds.delete(6);
     const own = ledOfTile(tile);
-    if (own && (!own.differs || fn)) setLed(own.led, !ledOn(own.led));
+    if (own && (!own.differs || layered)) setLed(own.led, !ledOn(own.led));
     refreshLeds();
   }
 
-  /** Fn of the bottom bar: a single shot for the next key tile; it lets go after the tile, after five seconds or when the page changes. */
-  let fnArmed = false;
-  /** @type {number | undefined} */
-  let fnTimer;
-  const fnButton = /** @type {HTMLElement | null} */ (mock.querySelector('[data-act="fn"]'));
+  /** Whether a press now switches the LED of F13 to F24 as well: Lower or Raise armed, in the demo image (the others have no such LEDs). */
+  const layeredNow = () => profile.keyLeds && latch.armed(Date.now()) !== 0;
   /** The modifiers of the modifier row that are armed for the next key tile (KeyLatch of include/HidReports.h): nothing is sent before that key. @type {Set<number>} */
   const armedMods = new Set();
   const modButtons = /** @type {HTMLElement[]} */ ([...mock.querySelectorAll('[data-mod]')]);
-  const groupButtons = /** @type {HTMLElement[]} */ ([...mock.querySelectorAll('[data-group]')]);
-  const pairShifts = /** @type {HTMLElement[]} */ ([...mock.querySelectorAll('[data-pairshift]')]);
+  const slotButtons = /** @type {HTMLElement[]} */ ([...mock.querySelectorAll('[data-slot]')]);
+  const layerButtons = /** @type {HTMLElement[]} */ ([...mock.querySelectorAll('[data-layer]')]);
+  /** @type {HTMLElement[]} the small buttons at the corner of the page buttons that open their choosers */
+  const openers = [];
 
   /**
    * The modifiers go out with the next key tile and are done then, as in the firmware (a modifier key itself is not a key tile of this kind).
@@ -334,14 +333,12 @@ export function start(env) {
   }
 
   /**
-   * The chrome follows the page: the modifier row only on Nav, Num, Digits and Fun, with an Fn button only where a key has a Fn function (the F keys); the
-   * buttons share the width like the tiles above them; armed ones are amber, the ones that Meh, Hyper or a single modifier exclude are greyed.
+   * The chrome follows the page: the modifier row only on Nav, Num and Digits; the buttons share the width like the tiles above them; armed ones are amber, the ones that Meh, Hyper or a single modifier exclude are greyed.
    */
   function refreshChrome() {
     const layer = page < LOCKS ? keymap[page] : undefined;
     const row = layer !== undefined && hasModRow(layer);
-    const withFn = row && fnButton !== null && (layer?.tiles ?? []).some((tile) => ledOfTile(tile)?.differs);
-    const count = MOD_BUTTONS.length + (withFn ? 1 : 0);
+    const count = MOD_BUTTONS.length;
     modButtons.forEach((el, i) => {
       const bit = Number(el.getAttribute('data-mod'));
       const c = cell(SCREEN_W, count, i);
@@ -355,59 +352,31 @@ export function start(env) {
       /** @type {HTMLButtonElement} */ (el).disabled = !usable;
       el.setAttribute('aria-pressed', String(armedMods.has(bit)));
     });
-    if (fnButton) {
-      const c = cell(SCREEN_W, count, count - 1);
-      fnButton.setAttribute('data-x', String(c.pos));
-      fnButton.setAttribute('data-w', String(c.size));
-      place(fnButton);
-      fnButton.hidden = !withFn;
-    }
-    const here = layer?.group;
-    groupButtons.forEach((el) => { el.classList.toggle('current', el.getAttribute('data-group') === here); });
-    // A page with pair tiles: the layer bar has five cells, a Shift button at the left end (src/ui.cpp, refreshBar); the buttons of the four groups move to the right four.
-    const pairs = layer !== undefined && layer.tiles.some((tile) => (tile[6] ?? 0) > 0);
-    const cells = pairs ? GROUP_NAMES.length + 1 : GROUP_NAMES.length;
-    groupButtons.forEach((el) => {
-      const c = cell(SCREEN_W, cells, GROUP_NAMES.indexOf(/** @type {'apps' | 'nav' | 'num' | 'media'} */ (el.getAttribute('data-group') ?? '')) + (pairs ? 1 : 0));
-      el.setAttribute('data-x', String(c.pos));
-      el.setAttribute('data-w', String(c.size));
-      place(el);
+    // The page buttons show the pages of the bar's layer; the screenshot shows those of the page's own layer, so while Lower or Raise changes them the
+    // buttons carry their names over the picture.
+    const shown = shownLayer();
+    const bl = barLayer();
+    slotButtons.forEach((el, k) => {
+      const slot = BAR_SLOTS[bl]?.[k];
+      if (!slot) return;
+      el.setAttribute('aria-label', `${slot.name} (${LAYER_NAMES[bl]})`);
+      el.classList.toggle('current', slotShown(keymap, page, LOCKS, slot));
+      el.classList.toggle('relabel', bl !== shown);
+      el.textContent = bl !== shown ? slot.name : '';
     });
-    pairShifts.forEach((el) => {
-      const c = cell(SCREEN_W, cells, 0);
-      el.setAttribute('data-x', String(c.pos));
-      el.setAttribute('data-w', String(c.size));
-      place(el);
-      el.hidden = !pairs;
-      el.classList.toggle('armed', armedMods.has(2) || uniLock);
-      el.setAttribute('aria-pressed', String(armedMods.has(2) || uniLock));
+    layerButtons.forEach((el, k) => {
+      const hold = latch.hold(k === 0 ? 0 : 1);
+      el.classList.toggle('once', hold === 'once');
+      el.classList.toggle('locked', hold === 'lock');
+      el.setAttribute('aria-pressed', String(hold !== 'off'));
     });
-    mock?.querySelectorAll('.chooser-open').forEach((el) => {
-      const c = cell(SCREEN_W, cells, GROUP_NAMES.indexOf(/** @type {'apps' | 'nav' | 'num' | 'media'} */ (el.getAttribute('data-chooser') ?? '')) + (pairs ? 1 : 0));
-      /** @type {HTMLElement} */ (el).style.left = `${(c.pos + c.size - 26) / SCREEN_W * 100}%`;
+    openers.forEach((el, k) => {
+      const which = chooserOfSlot(BAR_SLOTS[bl]?.[k]);
+      el.hidden = which === undefined;
+      if (which) el.setAttribute('data-chooser', which.set ?? which.group);
     });
-    drawBar();                                            // the status display shows the armed modifiers and the Lower lamp
+    drawBar();                                            // the status display shows the armed modifiers and the layers
   }
-  /**
-   * @param {boolean} on
-   * @returns {boolean} false when this page has no key tiles to use it
-   */
-  function setFn(on) {
-    if (on && (!profile.keyLeds || page >= LOCKS)) return false;      // Fn is in the demo image only (the board arms it on any key page; its button is only in the row of a page with F keys)
-    fnArmed = on;
-    fnButton?.classList.toggle('armed', on);
-    fnButton?.setAttribute('aria-pressed', String(on));
-    if (fnTimer !== undefined) window.clearTimeout(fnTimer);
-    fnTimer = on ? window.setTimeout(() => setFn(false), 5000) : undefined;
-    return true;
-  }
-  /** Uses up the single shot and says whether it was armed. */
-  function takeFn() {
-    const was = fnArmed;
-    if (was) setFn(false);
-    return was;
-  }
-
   /** The title of the current page: a key layer, the Locks page or one of the three pages of the lamps. */
   function pageTitle() {
     return page < LOCKS ? keymap[page]?.title ?? '' : page === LOCKS ? 'Locks' : LAMP_PAGES[page - LOCKS - 1] ?? '';
@@ -431,27 +400,42 @@ export function start(env) {
     return colours.map((c, lamp) => lamps[lamp] ?? c);
   }
 
-  /** Whether the current page has pair tiles (a Shift button at the left end of the layer bar). */
-  function onPairPage() {
-    const layer = page < LOCKS ? keymap[page] : undefined;
-    return layer !== undefined && layer.tiles.some((tile) => (tile[6] ?? 0) > 0);
-  }
-  /** @returns {'off' | 'once' | 'locked'} the Lower lamp: the Unicode Shift locked, or armed once on a pair page (lowerLamp in src/ui.cpp) */
-  function lowerLamp() {
-    if (uniLock) return 'locked';
-    return onPairPage() && armedMods.has(2) ? 'once' : 'off';
-  }
   /** @type {number | undefined} */
   let breathTimer;
   /** The status display now (barStatus in src/ui.cpp); a layer armed once breathes, so the bar is painted again while it is. */
   function statusNow() {
-    const lower = lowerLamp();
+    latch.expire(Date.now());
+    const layers = { lower: latch.hold(0), raise: latch.hold(1) };
     let mods = 0;
     for (const armed of armedMods) mods |= armed;
-    if (lower !== 'off') mods &= ~2;
     const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (lower === 'once' && !still && breathTimer === undefined) breathTimer = window.setTimeout(() => { breathTimer = undefined; drawBar(); }, 40);
-    return statusColours(mask, keymap[page]?.color ?? '#000000', lockColors, mods, lower, still ? 160 : breathLevel(performance.now()));
+    const breathing = layers.lower === 'once' || layers.raise === 'once';
+    if (breathing && !still && breathTimer === undefined) breathTimer = window.setTimeout(() => { breathTimer = undefined; drawBar(); }, 40);
+    return statusColours(mask, keymap[page]?.color ?? '#000000', lockColors, mods, layers, still ? 160 : breathLevel(performance.now()));
+  }
+  /** @type {number | undefined} */
+  let onceTimer;
+  /** The layers armed once end after ONCE_MS unused: the chrome follows. */
+  function watchOnce() {
+    if (onceTimer !== undefined) window.clearTimeout(onceTimer);
+    onceTimer = latch.hold(0) === 'once' || latch.hold(1) === 'once' ? window.setTimeout(() => { onceTimer = undefined; refreshChrome(); }, ONCE_MS + 10) : undefined;
+  }
+  /**
+   * What a tap on a tile sends now: the corner of the armed layer (typedTile), or with an armed Shift of the modifier row the Lower character of a Unicode pair
+   * (HIDManager::send); the armed modifiers go out with a key. The layers armed once are used up.
+   * @param {Binding} tile
+   * @param {number} [on] the key layer the tile is on (the shell command key presses a tile of any page)
+   * @returns {Description | null}
+   */
+  function sendTile(tile, on = page) {
+    const layer = latch.armed(Date.now());
+    const sent = typedTile(tile, layer, keymap[on]?.pad === 'numlock', (mask & 2) !== 0, nameOf);
+    const unicode = (sent[5] ?? 0) > 0;
+    const d = unicode ? describe(sent, layer === 0 && armedMods.has(2)) : describe(withArmedMods(sent));
+    if (unicode && armedMods.size > 0) armedMods.clear();     // used up, never sent to the host
+    latch.used();
+    refreshChrome();
+    return d;
   }
 
   function drawBar() {
@@ -547,12 +531,12 @@ export function start(env) {
       }
       button.addEventListener('click', () => {
         flash(button);
-        const sent = tile ? describe(withArmedMods(tile)) ?? description : description;
+        const layered = layeredNow();                     // before the press: a layer armed once is used up by it
+        const sent = tile && !description.blocked ? sendTile(tile) ?? description : description;
         log(sent);
-        const fn = takeFn();
-        if (!description.blocked) pressedLed(tile, fn);
+        if (!description.blocked) pressedLed(tile, layered);
         const led = ledOfTile(tile);
-        const marker = fn && led?.differs ? ` Fn was on: the report carries the marker ${led.led + 1} for the LED, so the host program switched it.` : '';
+        const marker = layered && led?.differs ? ` Lower or Raise was on: the report carries the marker ${led.led + 1} for the LED, so the host program switched it.` : '';
         status.textContent = `Tile: ${sent.text}. The report is in the log; nothing was sent.${led ? ` LED ${led.name} is ${ledOn(led.led) ? 'on' : 'off'}.` : ''}${marker}`;
       });
       screen.append(button);
@@ -598,8 +582,6 @@ export function start(env) {
   function go(p) {
     closeChooser();
     page = (p + PAGES) % PAGES;
-    uniLock = false;
-    setFn(false);
     render();
   }
   const next = () => go(page + 1);
@@ -617,7 +599,6 @@ export function start(env) {
   mock.querySelector('[data-act="prev"]')?.addEventListener('click', prev);
   mock.querySelector('[data-act="next"]')?.addEventListener('click', next);
   mock.querySelector('[data-act="locks"]')?.addEventListener('click', title);
-  fnButton?.addEventListener('click', () => { setFn(!fnArmed); });
   modButtons.forEach((el) => {
     el.addEventListener('click', () => {
       const bit = Number(el.getAttribute('data-mod'));
@@ -629,23 +610,47 @@ export function start(env) {
       status.textContent = names.length ? `Armed for the next key: ${names.join(', ')}. Nothing is sent before that key; a second tap undoes it.` : 'No modifier is armed.';
     });
   });
-  pairShifts.forEach((el) => {
-    el.addEventListener('click', () => {
-      if (uniSticky()) uniLock = !uniLock;
-      else if (armedMods.has(2)) armedMods.delete(2);
-      else armedMods.add(2);
+  /**
+   * A tap on Lower (0) or Raise (1).
+   * @param {0 | 1} k
+   * @returns {'off' | 'once' | 'lock'}
+   */
+  function tapLayer(k) {
+    const hold = latch.tap(k, Date.now());
+    watchOnce();
+    refreshChrome();
+    const armed = latch.armed(Date.now());
+    status.textContent = armed === 0 ? 'No layer is armed.'
+      : `${LAYER_NAMES[armed]} ${hold === 'lock' ? 'locked' : 'armed'}: ${armed === 3 ? 'the green corner (bottom left)' : armed === 2 ? 'the blue corner (top right)' : 'the brown corner (bottom right)'} of a tile, and the page buttons of ${LAYER_NAMES[barLayer()]}.${hold === 'once' ? ' For the next tile; tap again quickly to lock it.' : ''}`;
+    return hold;
+  }
+  layerButtons.forEach((el, k) => { el.addEventListener('click', () => { tapLayer(k === 0 ? 0 : 1); }); });
+  /**
+   * A page button (ui_slot in src/ui.cpp): it ends the armed layers and goes to its page; a long press opens the chooser of a group or a set (Locks and Settings treat it as a tap).
+   * @param {number} k 0 to 2
+   * @param {boolean} long
+   * @returns {string | null} the name of the button, or null when it does nothing
+   */
+  function pressSlot(k, long) {
+    const slot = BAR_SLOTS[barLayer()]?.[k];
+    if (!slot) return null;
+    latch.clear();
+    if (long && slot.kind !== 'locks' && slot.kind !== 'settings') {     // Locks and Settings ignore a long press, as on the board
+      const which = chooserOfSlot(slot);
+      if (!which || !openChooser(which.group, which.set)) { refreshChrome(); return null; }
       refreshChrome();
-      status.textContent = uniLock
-        ? 'The Unicode Shift is locked: every tile types its second character until a second tap or another page.'
-        : armedMods.has(2) ? 'Shift is armed: the next Unicode tile types its second character. A second tap undoes it.' : 'Shift is not armed.';
-    });
-  });
-  groupButtons.forEach((el) => {
-    el.addEventListener('click', () => {
-      const target = groupPage(keymap, page, el.getAttribute('data-group') ?? '');
-      if (target >= 0) go(target);
-    });
-  });
+      return slot.name;
+    }
+    const target = slotPage(keymap, page, LOCKS, slot);
+    if (target < 0) {
+      refreshChrome();
+      status.textContent = slot.kind === 'settings' ? 'Settings: the screen of the board has its settings here; this web page does not draw them.' : `${slot.name}: no page.`;
+      return slot.kind === 'settings' ? slot.name : null;
+    }
+    go(target);
+    return slot.name;
+  }
+  slotButtons.forEach((el, k) => { el.addEventListener('click', () => { pressSlot(k, false); }); });
   // The choosers: on the board a long press on a layer button opens a screen with the other pages of its group (Apps: the apps, Locks and Settings; Num: four groups of Unicode
   // pages, then the pages of one group; Media: its pages). A long press does not work on a web page, so a small button at the corner of the layer button opens the same screen.
   // Like on the board it covers the page and the layer bar, and Back goes up one level.
@@ -654,11 +659,25 @@ export function start(env) {
   /** @type {{group: string, set: string | undefined} | undefined} */
   let chooserAt;
   const closeChooser = () => {
+    const was = chooserAt !== undefined;
     chooser?.remove(); chooser = undefined; chooserAt = undefined;
+    if (was) refreshChrome();
     document.querySelectorAll('.chooser-open').forEach((el) => el.setAttribute('aria-expanded', 'false'));
   };
   const screenEl = /** @type {HTMLElement | null} */ (mock.querySelector('.screen'));
   const groupLabels = /** @type {Record<string, string>} */ ({ apps: 'Apps', nav: 'Navigation', num: 'Numbers and symbols', media: 'Media' });
+  /**
+   * The chooser that a long press on a page button opens: a group's (Apps, Num; Media's from its levels), or the pages of a set; none for Nav, Locks and Settings.
+   * @param {import('./keylog.js').BarSlot | undefined} slot
+   * @returns {{group: string, set: string | undefined} | undefined}
+   */
+  function chooserOfSlot(slot) {
+    if (!slot) return undefined;
+    const which = slot.kind === 'group' || slot.kind === 'level' ? { group: slot.group, set: undefined } : slot.kind === 'set' ? { group: 'num', set: slot.set } : undefined;
+    if (!which || which.group === 'nav') return undefined;
+    const entries = entriesOf(which.group, which.set);
+    return entries.length > 0 ? which : undefined;
+  }
   const entriesOf = (/** @type {string} */ name, /** @type {string | undefined} */ set) => chooserEntries(keymap, name, set, LOCKS, profile.lampPages);
   /**
    * Draws the chooser of a layer button (at its first level, or inside a group of Num).
@@ -700,28 +719,34 @@ export function start(env) {
     goBack.addEventListener('click', () => { if (set === undefined) closeChooser(); else openChooser(name, undefined); });
     chooser.appendChild(goBack);
     screenEl.appendChild(chooser);
-    document.querySelectorAll('.chooser-open').forEach((el) => el.setAttribute('aria-expanded', String(el.getAttribute('data-chooser') === name)));
+    refreshChrome();
+    document.querySelectorAll('.chooser-open').forEach((el) => el.setAttribute('aria-expanded', String(el.getAttribute('data-chooser') === (set ?? name))));
     status.textContent = set ? `${groupLabels[name] ?? name}, ${set}: the pages of the group. Back goes up one level.` : `${groupLabels[name] ?? name}: the pages of the button. Back closes it.`;
     return true;
   }
   if (screenEl) {
-    GROUP_NAMES.forEach((name, i) => {
-      if (entriesOf(name, undefined).length === 0) return;
-      const c = cell(SCREEN_W, GROUP_NAMES.length, i);
+    for (let k = 0; k < 3; k++) {
+      const c = cell(SCREEN_W, 5, k + 1);
       const opener = document.createElement('button');
       opener.type = 'button';
       opener.className = 'hit chooser-open';
-      opener.setAttribute('data-chooser', name);
       opener.textContent = '\u22EF';
-      opener.setAttribute('aria-label', `${groupLabels[name] ?? name} chooser: the other pages of the button (on the board a long press on the layer button)`);
+      opener.setAttribute('aria-label', 'Chooser: the other pages of the button (on the board a long press on the page button)');
       opener.setAttribute('aria-expanded', 'false');
       opener.style.left = `${(c.pos + c.size - 26) / SCREEN_W * 100}%`;
       opener.style.top = `${(SCREEN_H - 2 - BAR_H) / SCREEN_H * 100}%`;
       opener.style.width = `${24 / SCREEN_W * 100}%`;
       opener.style.height = `${BAR_H / SCREEN_H * 100}%`;
-      opener.addEventListener('click', () => { if (chooserAt?.group === name) closeChooser(); else openChooser(name, undefined); });
+      opener.hidden = true;
+      opener.addEventListener('click', () => {
+        const which = chooserOfSlot(BAR_SLOTS[barLayer()]?.[k]);
+        if (!which) return;
+        if (chooserAt?.group === which.group && chooserAt.set === which.set) closeChooser();
+        else pressSlot(k, true);
+      });
       screenEl.appendChild(opener);
-    });
+      openers.push(opener);
+    }
   }
   // The Core2 buttons (docs/plans/page-navigation.md, section 5): A and C go to the previous and the next page of the lit layer button, going round; a short B is the Locks page
   // and back; B held for 0.6 s opens the chooser of the lit button.
@@ -828,14 +853,10 @@ export function start(env) {
     const binding = keymap[layer]?.tiles[tile];
     const probe = binding ? describe(binding) : null;
     if (!binding || !probe || probe.blocked) return false;
-    const unicode = (binding[5] ?? 0) > 0;
-    const d = describe(unicode ? binding : withArmedMods(binding), unicode && (armedMods.has(2) || uniLock)) ?? probe;
-    if (unicode) {                                        // the armed Shift picks the second character of a pair and is used up (HIDManager::send); the lock stays
-      armedMods.clear();
-      refreshChrome();
-    }
+    const layered = layeredNow();
+    const d = sendTile(binding, layer) ?? probe;
     log(d);
-    pressedLed(binding, takeFn());
+    pressedLed(binding, layered);
     return true;
   }
 
@@ -859,17 +880,21 @@ export function start(env) {
         page: () => page,
         title: () => (page > LOCKS ? LAMP_STATE_TITLES[page - LOCKS - 1] ?? '' : pageTitle()),
         layout: () => [
-          ...keymap.slice(0, LOCKS).map((l) => ({ group: l.group ?? 'other', title: l.title, ...(l.set ? { set: l.set } : {}) })),
+          ...keymap.slice(0, LOCKS).map((l) => ({ group: l.group ?? 'other', title: l.title, ...(l.level ? { level: l.level } : {}), ...(l.set ? { set: l.set } : {}) })),
           { group: 'apps', title: 'Locks' },
           ...Array.from({ length: PAGES - LOCKS - 1 }, (_, i) => ({ group: 'media', title: LAMP_PAGES[i] ?? '' })),
         ],
         chooser: { open: openChooser, at: () => chooserAt },
+        layers: {
+          tap: (/** @type {0 | 1} */ k) => tapLayer(k),
+          hold: (/** @type {0 | 1} */ k) => latch.hold(k),
+          bar: barLayer,
+          slot: (/** @type {number} */ k, /** @type {boolean} */ long) => pressSlot(k, long),
+        },
         go,
         mask: () => mask,
         ledMask,
         setLedMask,
-        fn: () => fnArmed,
-        setFn,
         stats: () => ({ presses, last }),
         rects,
         tap: tapAt,

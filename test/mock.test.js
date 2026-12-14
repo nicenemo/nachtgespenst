@@ -90,27 +90,47 @@ test('a key with a LED: the tile shows it, a press switches it and the LED bar l
   assert.equal(dot.hidden, true);
   assert.equal(demo.leds(), 0n);
 });
-test('the Unicode Shift lights the Lower lamp, not the Shift lamp', () => {
-  const dom = new JSDOM(device, { url: 'http://localhost/demo.html' });
-  const { document } = dom.window;
-  const demo = start({ document, window: /** @type {any} */ (dom.window), keymap: data.NG_KEYMAP, lockKeys: data.NG_LOCKKEYS, ledMap: data.NG_LEDS, lockColors: [[255, 80, 0], [0, 220, 60], [40, 80, 255]] });
-  assert.ok(demo);
-  const shift = () => /** @type {HTMLElement} */ ([...document.querySelectorAll('[data-pairshift]')].find((el) => !(/** @type {HTMLElement} */ (el)).hidden));
-  demo.go(pageOf('Logic'));                                       // a sticky set: the Unicode Shift is a lock, the lamp is steady
+test('Lower and Raise: once for the next tile (the lamp breathes), two quick taps lock it, both together are Adjust', () => {
+  const { document, demo } = startDemo();
+  const layer = (/** @type {string} */ k) => /** @type {HTMLElement} */ (document.querySelector(`[data-layer=${k}]`)).click();
+  const tile = (/** @type {number} */ i) => /** @type {HTMLElement} */ (document.querySelectorAll('.ktile')[i]).click();
+  const lastLine = () => [...document.querySelectorAll('#keylog .kl.down')].at(-1)?.textContent ?? '';
+  demo.go(pageOf('Logic'));
   assert.equal(demo.currentBar()[4], 0);
-  shift().click();
-  assert.equal(demo.currentBar()[4], 0xc83200, 'Lower locked: the brown of the bottom right corner');
-  assert.equal(demo.currentBar()[2], 0, 'Shift never goes to the host here, so its lamp stays dark');
-  shift().click();
-  assert.equal(demo.currentBar()[4], 0);
-  demo.go(pageOf('Greek'));                                       // letters: a single shot, the lamp breathes
-  shift().click();
+  layer('lower');
   const once = demo.currentBar()[4] ?? 0;
-  assert.ok(once !== 0 && once >> 16 <= 200, 'Lower armed once: a share of the brown');
-  assert.equal(demo.currentBar()[2], 0);
-  shift().click();                                                // undone: the breathing stops
-  assert.equal(demo.currentBar()[4], 0);
-  dom.window.close();
+  assert.ok(once !== 0 && once >> 16 <= 200, 'Lower armed once: a share of the brown of its corner');
+  assert.ok(document.querySelector('[data-layer=lower]')?.classList.contains('once'));
+  tile(1);                                                         // there exists; with Lower: there does not exist
+  assert.match(lastLine(), /U\+2204/u);
+  assert.equal(demo.currentBar()[4], 0, 'the tile used it up');
+  tile(1);
+  assert.match(lastLine(), /U\+2203/u, 'and the next tile is plain again');
+  layer('lower');
+  layer('lower');                                                  // two quick taps: locked, steady
+  assert.equal(demo.currentBar()[4], 0xc83200);
+  tile(1);
+  tile(1);
+  assert.match(lastLine(), /U\+2204/u, 'locked: every tile');
+  layer('lower');
+  assert.equal(demo.currentBar()[4], 0, 'a third tap ends it');
+  demo.go(pageOf('Digits'));
+  layer('raise');
+  assert.ok((demo.currentBar()[0] ?? 0) !== 0, 'Raise: lamp 0');
+  tile(1);
+  assert.match(lastLine(), /U\+2077/u, 'the 7 with Raise: the superscript seven');
+  layer('lower');
+  layer('raise');
+  assert.equal(demo.currentBar()[4], 0, 'Lower and Raise together light Adjust alone');
+  assert.ok((demo.currentBar()[5] ?? 0) !== 0);
+  tile(1);
+  assert.match(lastLine(), /U\+2087/u, 'Adjust: the subscript seven');
+  demo.go(pageOf('Num'));                                          // the host's NumLock is off (no LED lit): the tile sends Home itself
+  tile(1);
+  assert.match(lastLine(), /Home/iu);
+  layer('lower');
+  tile(1);
+  assert.match(lastLine(), /key 0x24/u, 'Lower with NumLock off: the 7 of the number row');
 });
 
 /** The demo on its own page, as the first tests start it. @returns {{document: Document, demo: NonNullable<ReturnType<typeof start>>}} */
@@ -122,22 +142,31 @@ function startDemo() {
   return { document, demo };
 }
 
-test('the layer bar: a tap goes to the first level of a group, a second tap turns its levels', () => {
+test('the layer bar: Lower, three page buttons and Raise; the page buttons follow the layer, a second tap turns the levels of a group', () => {
   const { document, demo } = startDemo();
-  const click = (/** @type {string} */ group) => /** @type {HTMLElement} */ (document.querySelector(`[data-group=${group}]`)).click();
-  click('nav');
+  const slot = (/** @type {number} */ k) => /** @type {HTMLElement} */ (document.querySelector(`[data-slot="${k}"]`));
+  const layer = (/** @type {string} */ k) => /** @type {HTMLElement} */ (document.querySelector(`[data-layer=${k}]`)).click();
+  assert.equal(document.querySelectorAll('[data-slot]').length, 3);
+  assert.equal(document.querySelectorAll('[data-layer]').length, 2);
+  slot(1).click();
   assert.equal(demo.state().page, pageOf('Nav'));
-  click('num');
+  slot(2).click();
   assert.equal(demo.state().page, pageOf('Num'));
-  click('num');
+  slot(2).click();
   assert.equal(demo.state().page, pageOf('Digits'), 'a second tap on the active button: the next level');
-  click('num');
-  assert.equal(demo.state().page, pageOf('Fun'));
-  click('num');
+  slot(2).click();
   assert.equal(demo.state().page, pageOf('Num'), 'and round again');
-  click('apps');
+  slot(0).click();
   assert.equal(demo.state().page, 0, 'Apps: the Office page, the home of the pad');
-  assert.equal(document.querySelectorAll('[data-group]').length, 4);
+  layer('lower');
+  assert.equal(slot(1).textContent, 'Media', 'Lower shows its page buttons over the picture');
+  slot(1).click();
+  assert.equal(demo.state().page, pageOf('Media'));
+  assert.equal(slot(1).textContent, '', 'a page button ends the armed layer; on Media the picture shows the buttons of Lower');
+  assert.ok(slot(1).classList.contains('current'));
+  layer('raise');
+  slot(1).click();
+  assert.equal(demo.state().page, LOCKS, 'on a page of Lower, Raise shows the buttons of Adjust (the layers add up): the middle one is Locks');
 });
 
 test('the modifier row is on Nav, Num, Digits and Fun only; a tap arms a modifier for the next key and a second tap undoes it', () => {
@@ -175,38 +204,34 @@ test('Meh and Hyper exclude the other modifiers and each other, in both directio
   assert.equal(mod(2).classList.contains('greyed'), false);
 });
 
-test('the Fn button is in the row only on a page that has keys with a Fn function', () => {
+test('the modifier row has six buttons and no Fn; Fun is on Lower and has no row', () => {
   const { document, demo } = startDemo();
-  const fn = /** @type {HTMLElement} */ (document.querySelector('[data-act=fn]'));
-  demo.go(pageOf('Nav'));
-  assert.ok(fn.hidden, 'no F keys on Nav: the six modifiers take the width');
+  assert.equal(document.querySelector('[data-act=fn]'), null, 'Lower and Raise took the place of Fn (2026-12-14)');
   demo.go(pageOf('Fun'));
-  assert.equal(fn.hidden, false);
-  const widths = [...document.querySelectorAll('[data-mod]')].map((el) => Number(el.getAttribute('data-w')));
-  assert.ok(widths.every((w) => w >= 40 && w <= 47), 'seven buttons of 40 to 47 px on Fun');
+  assert.ok([...document.querySelectorAll('[data-mod]')].every((el) => /** @type {HTMLElement} */ (el).hidden), 'Fun has no modifier row (src/ui.cpp, hasModRow)');
   demo.go(pageOf('Num'));
   const six = [...document.querySelectorAll('[data-mod]')].map((el) => Number(el.getAttribute('data-w')));
   assert.ok(six.every((w) => w >= 49 && w <= 52), `six buttons of 49 to 52 px: ${six.join(' ')}`);
 });
 
-test('the Fn button arms a single shot: an F key then switches its LED, and the button lets go', () => {
+test('Lower or Raise armed: an F key switches its LED as well, and the layer is used up', () => {
   const dom = new JSDOM(device, { url: 'http://localhost/demo.html' });
   const { document } = dom.window;
   const demo = start({ document, window: /** @type {any} */ (dom.window), keymap: data.NG_KEYMAP, lockKeys: data.NG_LOCKKEYS, ledMap: data.NG_LEDS, lockColors: [[255, 80, 0], [0, 220, 60], [40, 80, 255]] });
   assert.ok(demo);
   demo.go(pageOf('Fun'));                                         // Fun: tile 23 is F24 with the Do Not Disturb LED
-  const fn = /** @type {HTMLElement} */ (document.querySelector('[data-act=fn]'));
+  const lower = /** @type {HTMLElement} */ (document.querySelector('[data-layer=lower]'));
+  const raise = /** @type {HTMLElement} */ (document.querySelector('[data-layer=raise]'));
   const f24 = /** @type {HTMLElement} */ (document.querySelectorAll('.ktile')[23]);
   f24.click();
-  assert.equal(demo.leds(), 0n, 'without Fn: the plain key');
-  fn.click();
-  assert.ok(fn.classList.contains('armed'));
-  assert.equal(fn.getAttribute('aria-pressed'), 'true');
+  assert.equal(demo.leds(), 0n, 'without a layer: the plain key');
+  lower.click();
+  assert.ok(lower.classList.contains('once'));
   f24.click();
-  assert.equal(demo.leds(), 1n << 7n, 'with Fn: the LED switches');
-  assert.equal(fn.classList.contains('armed'), false, 'and Fn let go');
+  assert.equal(demo.leds(), 1n << 7n, 'with Lower: the LED switches');
+  assert.equal(lower.classList.contains('once'), false, 'and Lower is used up');
   assert.match(document.getElementById('mockstatus')?.textContent ?? '', /Do Not Disturb is on/u);
-  demo.go(LOCKS);                                                 // the Locks page: Fn cannot be armed
-  fn.click();
-  assert.equal(fn.classList.contains('armed'), false);
+  raise.click();
+  f24.click();
+  assert.equal(demo.leds(), 0n, 'with Raise: it switches back');
 });

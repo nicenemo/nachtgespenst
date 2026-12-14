@@ -45,7 +45,7 @@
 <ul>
 <li>An LED of the LED page is an <b>On/Off Control (OOC)</b>: the host sends a 1 to switch it on and a 0 to switch it off, in the output report of the keyboard, the same report that carries Caps Lock. The demo uses the usages 1 to 56 of the page, all of that type.</li>
 <li>The specification numbers the usages in hex (<code>0x01</code> is Num Lock). In the output report the number of the LED is the usage minus one: Num Lock is LED 0, Caps Lock LED 1, and High Cut Filter (<code>0x0B</code>) LED 10. A tile shows its LED lit when that bit is 1, and the LED bar lights the lamps beside the tile.</li>
-<li>The locks, Shift and the LEDs of the media keys, Power and Stand-by are set by the host, or by a small program on the host that reads the report. The keys F13 to F24 have no function of their own: with <b>Fn</b> on, a tap on one of them also switches its LED, through a marker in the reserved byte of the keyboard report; without Fn it is the plain function key. The icon or the letters on such a tile are the function of its LED.</li>
+<li>The locks, Shift and the LEDs of the media keys, Power and Stand-by are set by the host, or by a small program on the host that reads the report. The keys F13 to F24 have no function of their own: with <b>Lower</b> or <b>Raise</b> armed, a tap on one of them also switches its LED, through a marker in the reserved byte of the keyboard report; without them it is the plain function key. The icon or the letters on such a tile are the function of its LED.</li>
 <li>The normal images know only Num Lock, Caps Lock and Scroll Lock; everything below belongs to the demo.</li>
 </ul>
 <h2>The table</h2>

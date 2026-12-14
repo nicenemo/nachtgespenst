@@ -145,7 +145,16 @@ nav.sitenav .panel li a[aria-current="page"] { background: var(--accent); color:
 @media (hover: hover) { .mock .hit:hover { background: rgb(255 255 255 / 12%); } }
 .mock .hit:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; background: rgb(255 255 255 / 12%); }
 .mock .hit[hidden] { display: none; }
-.mock .hit[data-pairshift].armed { background: rgb(255 255 255 / 16%); box-shadow: inset 0 0 0 3px rgb(255 255 255 / 75%); }
+.mock .hit[data-layer="lower"] { --corner: #8a4b12; }
+.mock .hit[data-layer="raise"] { --corner: #1d5fa8; }
+
+/* Lower and Raise armed once: a ring in the colour of their corner; locked: filled (src/ui.cpp, refreshBar). */
+.mock .hit[data-layer].once { box-shadow: inset 0 0 0 3px var(--corner); }
+.mock .hit[data-layer].locked { background: color-mix(in srgb, var(--corner) 70%, transparent); box-shadow: inset 0 0 0 3px var(--corner); }
+
+/* While Lower or Raise changes the page buttons, the screenshot still shows those of the page's layer: the buttons carry their names over it. */
+.mock .hit[data-slot].relabel { background: rgb(20 22 34 / 88%); color: #fff; font: 600 0.7rem/1 system-ui, sans-serif; }
+.mock .hit[data-slot].relabel.current { box-shadow: inset 0 0 0 2px var(--accent); }
 .mock .hit.chooser-open { z-index: 4; color: var(--accent); font-size: 1.1rem; line-height: 1; border-radius: 6px; }
 .mock .chooser { position: absolute; z-index: 5; inset: 8.33% 0 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 1%; padding: 1%; background: #000; }
 .mock .chooser button { display: flex; flex-direction: column; justify-content: center; margin: 0; padding: 0 6%; border: 0; border-radius: 6px; background: #12121c; color: #fff; font: inherit; font-size: 0.95rem; font-weight: 700; text-align: left; cursor: pointer; }
