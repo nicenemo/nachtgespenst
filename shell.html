@@ -75,6 +75,7 @@
 <tr><td><a href="#cmd-mod"><code>mod</code></a></td><td><code>mod &lt;ctrl|shift|alt|win|cs|as|meh|hyper|off&gt;</code></td><td>Hold or release a sticky modifier of the mouse page (Core2 only).</td></tr>
 <tr><td><a href="#cmd-shot"><code>shot</code></a></td><td><code>shot</code></td><td>Screenshot of the screen, 24 bits per pixel.</td></tr>
 <tr><td><a href="#cmd-legends"><code>legends</code></a></td><td><code>legends</code></td><td>The room around the legends of the tiles of the current page, in the layers armed now.</td></tr>
+<tr><td><a href="#cmd-glyphs"><code>glyphs</code></a></td><td><code>glyphs</code></td><td>Whether the fonts have every character the screen shows: the legends of the keymap, checked at once, and what the board met while drawing.</td></tr>
 <tr><td><a href="#cmd-tiles"><code>tiles</code></a></td><td><code>tiles</code></td><td>List the tiles of the current page that can be pressed, with their place on the screen.</td></tr>
 <tr><td><a href="#cmd-heap"><code>heap</code></a></td><td><code>heap [check]</code></td><td>The free memory of the board, in bytes; heap check walks all heaps and looks for corruption.</td></tr>
 <tr><td><a href="#cmd-stack"><code>stack</code></a></td><td><code>stack</code></td><td>How much stack the tasks of the firmware still have free at their lowest point, in bytes.</td></tr>
@@ -289,6 +290,12 @@
 <p>Measures every tile of the page as it is drawn: gap is the smallest room in pixels between two legends of one tile and edge the smallest room between a legend and the rounded outline of its tile (the corner arcs count), each with the tile where it is smallest (99 and tile -1 when no tile has one to measure). min_gap and min_edge are what the layout keeps: a value under them means a legend touches another or is cut by a corner. Arm Lower or Raise first (lower, raise) to measure that layer; the board tests measure every key page in Base, Lower, Raise and Adjust. Not on the clicker.</p>
 <p>Reply:</p><ul><li><code>OK LEGENDS page=&lt;n&gt; layer=&lt;0..3&gt; gap=&lt;px&gt; gap_tile=&lt;n&gt; edge=&lt;px&gt; edge_tile=&lt;n&gt; min_gap=&lt;px&gt; min_edge=&lt;px&gt; | ERR unknown</code></li></ul>
 <pre>legends</pre>
+<h2 id="cmd-glyphs">glyphs</h2>
+<p><code>glyphs</code></p>
+<p>Whether the fonts have every character the screen shows: the legends of the keymap, checked at once, and what the board met while drawing.</p>
+<p>Two checks in one reply. checked and missing: every legend of every key page in Base, Lower, Raise and Adjust (the text, the icon, the space sign) is looked up in each font it can be drawn in (the sans sizes 12 to 28, the icon sizes 16 to 36), without drawing it; first is the first character a font lacks, with its page and tile (- when none). seen and last: the characters that a font lacked while the board drew or measured a text since it started, also texts that come from the host or a file; each one is logged once as a warning with the tag font, last is the latest (- when none). Both 0 means no character shows as an empty space. The board tests ask it after they went through every page. On the clicker checked is 0 (no keymap).</p>
+<p>Reply:</p><ul><li><code>OK GLYPHS checked=&lt;n&gt; missing=&lt;n&gt; first=&lt;U+XXXX page=&lt;n&gt; tile=&lt;n&gt;|-&gt; seen=&lt;n&gt; last=&lt;U+XXXX|-&gt;</code></li></ul>
+<pre>glyphs</pre>
 <h2 id="cmd-tiles">tiles</h2>
 <p><code>tiles</code></p>
 <p>List the tiles of the current page that can be pressed, with their place on the screen.</p>

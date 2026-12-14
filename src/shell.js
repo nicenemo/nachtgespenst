@@ -417,6 +417,8 @@ export function createShell({ board, help, api, image }) {
         const armed = (api.layers.hold(0) === 'off' ? 0 : 1) | (api.layers.hold(1) === 'off' ? 0 : 2);
         return [`OK LEGENDS page=${api.page()} layer=${armed} gap=99 gap_tile=-1 edge=99 edge_tile=-1 min_gap=3 min_edge=3`];
       }
+      // the fonts against the legends (src/ui.cpp): the page shows screenshots and has no fonts of the board to look up, so nothing is checked or missing
+      case 'glyphs': return none ? ['OK GLYPHS checked=0 missing=0 first=- seen=0 last=-'] : ['ERR unknown'];
       case 'shot': return none ? ['OK SHOT 320 240 (the picture is the screen on this page)'] : ['ERR unknown'];
       case 'layers': {
         if (!none) return ['ERR unknown'];
