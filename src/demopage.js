@@ -13,7 +13,7 @@ import { createTalk } from './talk.js';
  * @property {Document} document
  * @property {Window & typeof globalThis} window
  * @property {import('./talk.js').Slide[]} slides
- * @property {{go: (page: number) => void, bar: (rgb: number[] | null) => void, pages: number, currentBar: () => number[], onBar: (listener: (rgb: number[]) => void) => void, onPage: (listener: (page: number) => void) => void, onSmooth: (listener: (on: boolean) => void) => void}} device the fake board of mock.js
+ * @property {{go: (page: number) => void, bar: (rgb: number[] | null) => void, pages: number, tour?: import('./keylog.js').TourControl, currentBar: () => number[], onBar: (listener: (rgb: number[]) => void) => void, onPage: (listener: (page: number) => void) => void, onSmooth: (listener: (on: boolean) => void) => void}} device the fake board of mock.js
  * @property {ReturnType<typeof import('./lamps.js').createLamps>} lamps
  * @property {ReturnType<typeof import('./audioweb.js').createAudioRig>} audio the sound rig, or null without Web Audio
  * @property {string} link the address fragment, for example #demo=bar:comet
@@ -127,7 +127,7 @@ export function startDemoPage(env) {
     lamps,
     log: say,
     seconds: Math.max(2, Number(seconds.value) || 8),
-    device: { go: device.go, pages: device.pages },
+    device: { go: device.go, pages: device.pages, ...(device.tour ? { tour: device.tour } : {}) },
     audio: audio ?? undefined,
     photos: (cols, rows) => loadPhotos(document, window, cols, rows),
     recordDisk: (result) => env.optional?.recordDisk(result),

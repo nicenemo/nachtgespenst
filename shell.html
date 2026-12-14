@@ -74,6 +74,7 @@
 <tr><td><a href="#cmd-buzz"><code>buzz</code></a></td><td><code>buzz &lt;tick|firm|two|three|long&gt;</code></td><td>Run one vibration pattern of the calibration wizard (Core2 only).</td></tr>
 <tr><td><a href="#cmd-mod"><code>mod</code></a></td><td><code>mod &lt;ctrl|shift|alt|win|cs|as|meh|hyper|off&gt;</code></td><td>Hold or release a sticky modifier of the mouse page (Core2 only).</td></tr>
 <tr><td><a href="#cmd-shot"><code>shot</code></a></td><td><code>shot</code></td><td>Screenshot of the screen, 24 bits per pixel.</td></tr>
+<tr><td><a href="#cmd-legends"><code>legends</code></a></td><td><code>legends</code></td><td>The room around the legends of the tiles of the current page, in the layers armed now.</td></tr>
 <tr><td><a href="#cmd-tiles"><code>tiles</code></a></td><td><code>tiles</code></td><td>List the tiles of the current page that can be pressed, with their place on the screen.</td></tr>
 <tr><td><a href="#cmd-heap"><code>heap</code></a></td><td><code>heap [check]</code></td><td>The free memory of the board, in bytes; heap check walks all heaps and looks for corruption.</td></tr>
 <tr><td><a href="#cmd-stack"><code>stack</code></a></td><td><code>stack</code></td><td>How much stack the tasks of the firmware still have free at their lowest point, in bytes.</td></tr>
@@ -107,6 +108,7 @@
 <tr><td><a href="#cmd-wave"><code>wave</code></a></td><td><code>wave</code></td><td>The last microphone buffer: 512 samples of 16 bits as hex (for tests).</td></tr>
 <tr><td><a href="#cmd-bar"><code>bar</code></a></td><td><code>bar</code></td><td>The colours of the ten bar LEDs as hex (for tests).</td></tr>
 <tr><td><a href="#cmd-telem"><code>telem</code></a></td><td><code>telem [bar|wave|both|off]</code></td><td>Send the bar colours and/or the microphone waveform to the PC as game pad reports.</td></tr>
+<tr><td><a href="#cmd-tour"><code>tour</code></a></td><td><code>tour [&lt;ms&gt;|stop|status]</code></td><td>Show every key for a video: each page in every layer, each tile lit in turn; nothing is pressed or sent.</td></tr>
 </tbody>
 </table>
 <h2 id="cmd-help">help</h2>
@@ -135,7 +137,7 @@
 <h2 id="cmd-lower">lower</h2>
 <p><code>lower</code></p>
 <p>Tap the Lower button (bottom left of the bar): the brown corner of every tile.</p>
-<p>One tap arms Lower for the next tile (once, dropped after 5 s unused); a second tap within 300 ms locks it; a later tap, or a tap while locked, ends it. A tile with a Lower corner (bottom right, brown) then sends that: the second character of a Unicode pair, the shifted symbol of a digit on Digits, the navigation key on Num (with NumLock off the digit itself). In the demo, on F13 to F24 (the keys with a LED and an icon in their top row), Lower or Raise makes the key switch that LED as well as sending it. The bar shows the pages of the other layer while Lower is on (a page of Raise: Adjust). With Raise on as well it is Adjust: the green corner, bottom left. Not on the clicker.</p>
+<p>One tap arms Lower for the next tile (once, dropped after 5 s unused); a second tap within 300 ms locks it; a later tap, or a tap while locked, ends it. A tile with a Lower corner (bottom right, brown) then sends that: the second character of a Unicode pair, the shifted symbol of a digit on Digits, the navigation key on Num (with NumLock off the digit itself). In the demo, on F13 to F24 (the keys with a LED and an icon in their top row), Lower or Raise makes the key switch that LED as well as sending it. The bar shows the pages of the other layer while Lower is on (a page of Raise: Adjust). With Raise on as well it is Adjust: the green corner, bottom left. The legend of the armed layer is big and the others small, each in its own corner. While one layer is on, the other button shows the Adjust sign (the two arrows crossed, green). The strip then starts with the armed layer and shows the page's own name of it after the title, in the colour of the corner (Lower · Quotes · Pair; Num: Nav, Super, Sub; Greek: Capital, Tonos, Capital tonos); a page without that corner shows no name. state says the same in crumb=. Not on the clicker.</p>
 <p>Reply:</p><ul><li><code>OK LOWER &lt;once|lock|off&gt; | ERR lower</code></li></ul>
 <pre>lower</pre>
 <h2 id="cmd-raise">raise</h2>
@@ -165,7 +167,7 @@
 <h2 id="cmd-mods">mods</h2>
 <p><code>mods &lt;ctrl|shift|alt|win|meh|hyper|off&gt;</code></p>
 <p>Press a button of the modifier row: arm a modifier for the next key, undo it, or undo all.</p>
-<p>The first press arms the modifier for the next key tile (a single shot, dropped after 5 s unused); nothing is sent until that key: it goes out in the same report as the key. A second press undoes it; off undoes every armed modifier (a long press on the row does the same). Meh is Ctrl+Shift+Alt, Hyper adds Win. Meh, Hyper and the single modifiers exclude each other: a press that is not allowed (the button is greyed) changes nothing. mods shift is always the Shift that goes to the host; the second character of a tile is Lower (the command lower). Not on the clicker (its own command mod holds modifiers for the mouse).</p>
+<p>The first press arms the modifier for the next key tile (a single shot, dropped after 5 s unused); nothing is sent until that key: it goes out in the same report as the key. A second press undoes it; off undoes every armed modifier (a long press on the row does the same). Meh is Ctrl+Shift+Alt, Hyper adds Win. Meh, Hyper and the single modifiers exclude each other: a press that is not allowed (the button is greyed) changes nothing. Without a host (no USB or Bluetooth connection) the whole row is greyed and a press arms nothing (held=0x0): nothing may stay armed. mods shift is always the Shift that goes to the host; the second character of a tile is Lower (the command lower). Not on the clicker (its own command mod holds modifiers for the mouse).</p>
 <p>Reply:</p><ul><li><code>OK MODS held=0x&lt;held&gt; (as held= of state) | ERR mods</code></li></ul>
 <pre>mods hyper</pre>
 <h2 id="cmd-layers">layers</h2>
@@ -281,6 +283,12 @@
 <p>Prints OK SHOT w h and then w * h * 3 bytes (RGB). jbang tools/Shot.java S3 [file.png] ["command" ...] saves it as a PNG (the commands are sent first, for example "settings leds"); SerialTest --shot saves every page.</p>
 <p>Reply:</p><ul><li><code>OK SHOT 320 240, then the bytes</code></li></ul>
 <pre>shot</pre>
+<h2 id="cmd-legends">legends</h2>
+<p><code>legends</code></p>
+<p>The room around the legends of the tiles of the current page, in the layers armed now.</p>
+<p>Measures every tile of the page as it is drawn: gap is the smallest room in pixels between two legends of one tile and edge the smallest room between a legend and the rounded outline of its tile (the corner arcs count), each with the tile where it is smallest (99 and tile -1 when no tile has one to measure). min_gap and min_edge are what the layout keeps: a value under them means a legend touches another or is cut by a corner. Arm Lower or Raise first (lower, raise) to measure that layer; the board tests measure every key page in Base, Lower, Raise and Adjust. Not on the clicker.</p>
+<p>Reply:</p><ul><li><code>OK LEGENDS page=&lt;n&gt; layer=&lt;0..3&gt; gap=&lt;px&gt; gap_tile=&lt;n&gt; edge=&lt;px&gt; edge_tile=&lt;n&gt; min_gap=&lt;px&gt; min_edge=&lt;px&gt; | ERR unknown</code></li></ul>
+<pre>legends</pre>
 <h2 id="cmd-tiles">tiles</h2>
 <p><code>tiles</code></p>
 <p>List the tiles of the current page that can be pressed, with their place on the screen.</p>
@@ -433,6 +441,12 @@
 <p>The PC reads them from the HID node (report 11, 48 bytes); this command only switches them on or off. The demo window uses it.</p>
 <p>Reply:</p><ul><li><code>OK TELEM BAR | ERR telem</code></li></ul>
 <pre>telem both</pre>
+<h2 id="cmd-tour">tour</h2>
+<p><code>tour [&lt;ms&gt;|stop|status]</code></p>
+<p>Show every key for a video: each page in every layer, each tile lit in turn; nothing is pressed or sent.</p>
+<p>Goes through every key page of the pad (not the demo's own pages) and the Locks page. On each page it shows every layer that has legends there (Base, then Lower, Raise and Adjust where they have corners), lights every tile in turn with a white frame, then the five buttons of the layer bar; on Nav and Num also the six buttons of the modifier row, and on the Locks page the lock states (Num, Caps, Scroll, all, none). ms is how long each part stays lit, 20 to 5000, default 120; a page build adds its own time. A touch on the screen or tour stop ends it, back on the page it started from with the LED state of before. tour status tells whether it runs, the pace, the steps done and the time so far; after a tour, the steps and the time of that tour. The demo app and the demo of the project site have the same tour.</p>
+<p>Reply:</p><ul><li><code>OK TOUR started ms=&lt;ms&gt; stops=&lt;pages&gt; | OK TOUR stopped | OK TOUR running=&lt;0|1&gt; ms=&lt;ms&gt; steps=&lt;n&gt; elapsed_ms=&lt;ms&gt; | ERR tour</code></li></ul>
+<pre>tour 80</pre>
 </section>
 <nav class="pager" aria-label="Previous and next page"><a class="prev" href="lamps.html"><small>&larr; Previous</small><br>LampArray bench</a><a class="next" href="setup.html"><small>Next &rarr;</small><br>Set-up</a></nav>
 

@@ -4,7 +4,7 @@
 // the device would send into a log. Nothing is sent and nothing here simulates the firmware: the reports come from the keymap it is built from.
 import { attachShell } from './shellui.js';
 import { createShell } from './shell.js';
-import { BAR_H, BAR_SLOTS, BAR_ZONE, LAMP_STATE_TITLES, LAYER_NAMES, DEMO_PROFILE, LOCK_NAMES, MOD_BUTTONS, MOD_H, MOD_ZONE, ONCE_MS, SCREEN_H, SCREEN_W, LayerLatch, barColours, breathLevel, statusColours, bytes, canArm, cell, vivid, describe, hasModRow, chooserEntries, layerOfPage, ringPage, hex, lockText, pageImage, parseColor, slotPage, slotShown, tileLamps, tileRects, typedTile } from './keylog.js';
+import { BAR_H, BAR_SLOTS, BAR_ZONE, LAMP_STATE_TITLES, LAYER_NAMES, DEMO_PROFILE, STRIP_H, TOUR_BAR_BUTTONS, TOUR_DEFAULT_MS, hoverText, tourSteps, layerNameOf, stripNameColour, LOCK_NAMES, MOD_BUTTONS, MOD_H, MOD_ZONE, ONCE_MS, SCREEN_H, SCREEN_W, LayerLatch, barColours, breathLevel, statusColours, bytes, canArm, cell, vivid, describe, hasModRow, chooserEntries, layerOfPage, ringPage, hex, lockText, pageImage, parseColor, slotPage, slotShown, tileLamps, tileRects, typedTile } from './keylog.js';
 
 /**
  * @typedef {import('./keylog.js').Binding} Binding
@@ -25,6 +25,7 @@ import { BAR_H, BAR_SLOTS, BAR_ZONE, LAMP_STATE_TITLES, LAYER_NAMES, DEMO_PROFIL
  * @property {import('./shell.js').Help[]} [help] the manual of the shell; without it the page has no shell
  * @property {((command: string, args: string[]) => string[] | null) | undefined} [extra] the commands of optional components that this page has
  * @property {import('./keylog.js').Profile | undefined} [profile] the firmware image the board shows (the demo when absent)
+ * @property {Record<number, string>} [charNames] the Unicode names of the characters of the keymap (NG_CHARNAMES of keymap.js), for the tooltip of a tile
  */
 
 const MAX_LOG_LINES = 200;
@@ -139,7 +140,7 @@ function addLockTiles(document, screen, profile) {
 /**
  * Puts the demo on the page.
  * @param {Environment} env
- * @returns {{go: (page: number) => void, state: () => {page: number, mask: number}, leds: () => bigint, setLeds: (mask: bigint) => void, ledMode: (mode: string) => void, bar: (rgb: number[] | null) => void, pages: number, currentBar: () => number[], onBar: (listener: (rgb: number[]) => void) => void, onPage: (listener: (page: number) => void) => void, onSmooth: (listener: (on: boolean) => void) => void} | null} null when the page has no demo
+ * @returns {{go: (page: number) => void, state: () => {page: number, mask: number}, leds: () => bigint, setLeds: (mask: bigint) => void, ledMode: (mode: string) => void, bar: (rgb: number[] | null) => void, pages: number, tour: import('./keylog.js').TourControl, currentBar: () => number[], onBar: (listener: (rgb: number[]) => void) => void, onPage: (listener: (page: number) => void) => void, onSmooth: (listener: (on: boolean) => void) => void} | null} null when the page has no demo
  */
 export function start(env) {
   const { document, window, keymap, lockKeys, lockColors } = env;
@@ -196,6 +197,18 @@ export function start(env) {
     if (chooserAt) return chooserAt.set ? (chooserAt.set === 'Letters' ? 3 : 2) : chooserAt.group === 'media' ? 1 : 0;
     return layerOfPage(keymap, page, LOCKS);
   };
+  const charNames = env.charNames ?? {};
+  // The page's name of the armed layer in the strip ("Num · Super"; refreshStrip in src/ui.cpp): the screenshot has the strip of Base, so while a layer
+  // with a name is armed the title and the name are drawn over the right part of it.
+  const stripName = document.createElement('span');
+  stripName.className = 'strip-name';
+  stripName.setAttribute('aria-live', 'polite');
+  stripName.setAttribute('data-x', '120');
+  stripName.setAttribute('data-y', '0');
+  stripName.setAttribute('data-w', String(SCREEN_W - 126));
+  stripName.setAttribute('data-h', String(STRIP_H));
+  stripName.hidden = true;
+  screen.appendChild(stripName);
   /** The name of a keyboard usage, from a tile of the keymap that sends it. @param {number} usage @returns {string} */
   const nameOf = (usage) => keymap.flatMap((l) => l.tiles).find((t) => t[0] === 7 && t[1] === usage)?.[3] ?? `KEY_0x${hex(usage, 2)}`;
   let presses = 0;
@@ -226,6 +239,7 @@ export function start(env) {
     el.style.height = `${n('data-h') / SCREEN_H * 100}%`;
   }
   mock.querySelectorAll('.hit').forEach((el) => place(/** @type {HTMLElement} */ (el)));
+  place(stripName);
 
   /** @type {Array<(rgb: number[]) => void>} */
   const barListeners = [];
@@ -337,6 +351,17 @@ export function start(env) {
    */
   function refreshChrome() {
     const layer = page < LOCKS ? keymap[page] : undefined;
+    const armedNow = latch.armed(Date.now());
+    // with a layer armed the strip leads with it (the screenshot has the page's own layer): drawn over the picture, with the page's name of the layer
+    const showStrip = layer !== undefined && !chooserAt && armedNow > 0;
+    stripName.hidden = !showStrip;
+    if (layer && showStrip) {
+      const layerName = layerNameOf(layer, armedNow);
+      const name = document.createElement('b');
+      name.textContent = layerName ?? '';
+      name.style.color = stripNameColour(armedNow);
+      stripName.replaceChildren(`${LAYER_NAMES[armedNow]} \u00B7 ${layer.title}${layerName ? ' \u00B7 ' : ''}`, name);
+    }
     const row = layer !== undefined && hasModRow(layer);
     const count = MOD_BUTTONS.length;
     modButtons.forEach((el, i) => {
@@ -509,6 +534,10 @@ export function start(env) {
       button.setAttribute('data-w', String(rect.w));
       button.setAttribute('data-h', String(rect.h));
       button.setAttribute('aria-label', description.text);
+      // the tooltip says what a tap sends now: the corner of the armed layer with its name on this page, a character with its Unicode name
+      const tell = () => { if (tile) button.title = hoverText(layer, tile, latch.armed(Date.now()), (mask & 2) !== 0, nameOf, charNames); };
+      button.addEventListener('pointerenter', tell);
+      button.addEventListener('focus', tell);
       if (description.blocked) button.setAttribute('data-blocked', 'true');
       place(button);
       const own = ledOfTile(tile);
@@ -870,6 +899,65 @@ export function start(env) {
     return tileRects(layer, profile).map((r) => ({ ...r, name: layer.tiles[r.index]?.[4]?.replace(/^\+/u, '') ?? layer.tiles[r.index]?.[3] ?? '' }));
   }
 
+  // The tour of every key (shell command tour, src/DemoTour.cpp): every key page of the image in Base and in each layer it names, each tile, the layer bar and
+  // the modifier row framed one by one, then the Locks page with its lock states; the page, the layers and the LEDs come back at the end. A touch stops it.
+  /** @typedef {import('./keylog.js').TourStep} TourStep */
+  /** @type {{steps: TourStep[], at: number, ms: number, started: number, timer: number | undefined, lit: HTMLElement | null, from: number, leds: bigint} | null} */
+  let tour = null;
+  let lastTour = { ms: TOUR_DEFAULT_MS, steps: 0, elapsed: 0 };
+  function tourUnlight() {
+    tour?.lit?.classList.remove('tour-lit');
+    if (tour) tour.lit = null;
+  }
+  function tourStep() {
+    if (!tour) return;
+    tourUnlight();
+    const step = tour.steps[tour.at];
+    if (!step) {
+      endTour();
+      return;
+    }
+    tour.at++;
+    switch (step.kind) {
+      case 'show':
+        if (page !== step.page) go(step.page);
+        latch.lock(step.layer);
+        refreshChrome();
+        break;
+      case 'tile': tour.lit = (step.page === LOCKS ? lockTiles : keyTiles)[step.index] ?? null; break;
+      case 'bar': tour.lit = (step.index === 0 ? layerButtons[0] : step.index === TOUR_BAR_BUTTONS - 1 ? layerButtons[1] : slotButtons[step.index - 1]) ?? null; break;
+      case 'mod': tour.lit = modButtons[step.index] ?? null; break;
+      case 'leds': setLedMask(BigInt(step.index)); break;
+    }
+    tour.lit?.classList.add('tour-lit');
+    tour.timer = window.setTimeout(tourStep, tour.ms);
+  }
+  function endTour() {
+    if (!tour) return;
+    window.clearTimeout(tour.timer);
+    tourUnlight();
+    const { from, leds: ledsBefore, ms, at, started } = tour;
+    tour = null;
+    lastTour = { ms, steps: at, elapsed: Date.now() - started };
+    setLedMask(ledsBefore);
+    latch.clear();
+    go(from);
+    refreshChrome();
+  }
+  /** @param {number} ms the pace @returns {number} the stops: the key pages of the image and the Locks page */
+  function startTour(ms) {
+    endTour();
+    tour = { steps: tourSteps(keymap, profile, lockTiles.length), at: 0, ms, started: Date.now(), timer: undefined, lit: null, from: page, leds: ledMask() };
+    tourStep();
+    return keymap.filter((l) => !l.demo).length + 1;
+  }
+  screen.addEventListener('pointerdown', (e) => { if (tour && e.isTrusted) endTour(); });
+  const tourApi = {
+    start: startTour,
+    stop: endTour,
+    status: () => (tour ? { running: true, ms: tour.ms, steps: tour.at, elapsed: Date.now() - tour.started } : { running: false, ...lastTour }),
+  };
+
   if (env.help) {
     const shell = createShell({
       board: profile.board,
@@ -880,7 +968,7 @@ export function start(env) {
         page: () => page,
         title: () => (page > LOCKS ? LAMP_STATE_TITLES[page - LOCKS - 1] ?? '' : pageTitle()),
         layout: () => [
-          ...keymap.slice(0, LOCKS).map((l) => ({ group: l.group ?? 'other', title: l.title, ...(l.level ? { level: l.level } : {}), ...(l.set ? { set: l.set } : {}) })),
+          ...keymap.slice(0, LOCKS).map((l) => ({ group: l.group ?? 'other', title: l.title, ...(l.level ? { level: l.level } : {}), ...(l.set ? { set: l.set } : {}), ...(l.names ? { names: l.names } : {}) })),
           { group: 'apps', title: 'Locks' },
           ...Array.from({ length: PAGES - LOCKS - 1 }, (_, i) => ({ group: 'media', title: LAMP_PAGES[i] ?? '' })),
         ],
@@ -902,6 +990,7 @@ export function start(env) {
         leds: (mode) => { ledMode = mode; drawBar(); },
         smooth: (on) => smoothListeners.forEach((listener) => listener(on)),
         extra: env.extra,
+        ...(profile.id === 'demo' ? { tour: tourApi } : {}),
       },
     });
     attachShell(document, shell);
@@ -921,6 +1010,8 @@ export function start(env) {
     /** A demo sets the ten lamps of the bar; null gives the bar back to the page. */
     bar: (/** @type {number[] | null} */ rgb) => { barOverride = rgb; drawBar(); },
     pages: PAGES,
+    /** The tour of every key (the demo image only): start with a pace in ms, stop, and its state, as the shell command tour. */
+    tour: tourApi,
     /** What the ten LEDs of the fake board show now: the colour of the page, the locks, a demo or an effect. */
     currentBar: () => [...barNow],
     /** Tells the listener whenever the LEDs change. */

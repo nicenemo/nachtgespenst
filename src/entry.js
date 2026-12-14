@@ -28,6 +28,7 @@ const device = start({
   lockKeys: globalThis.NG_LOCKKEYS ?? [],
   lockColors: globalThis.NG_LOCKCOLORS ?? [],
   ledMap: globalThis.NG_LEDS ?? [],
+  charNames: globalThis.NG_CHARNAMES ?? {},
   help: globalThis.NG_SHELLHELP_FULL ?? globalThis.NG_SHELLHELP ?? [],
   extra: onDemoPage ? optional : undefined,
   profile,

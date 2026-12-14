@@ -2,7 +2,7 @@
 // Commands, arguments and replies follow src/SerialCmd.cpp. Whatever needs a real board (heap, stack, crash, the SD card) answers with plausible
 // fixed values, and the optional components that the standard firmware lacks (lamps, disk, mic, ...) answer ERR unknown, as a standard board does.
 
-import { LAYER_NAMES, crumbOf } from './keylog.js';
+import { LAYER_NAMES, TOUR_DEFAULT_MS, TOUR_MAX_MS, TOUR_MIN_MS, crumbOf } from './keylog.js';
 
 /**
  * What the shell needs from the demo it belongs to.
@@ -10,7 +10,7 @@ import { LAYER_NAMES, crumbOf } from './keylog.js';
  * @property {number} pages the number of pages: the key layers, the Locks page, then three pages of the lamps (so the Locks page is pages - 4)
  * @property {() => number} page the current page
  * @property {() => string} title the title of the current page
- * @property {() => {group: string, title: string, level?: number, set?: string}[]} [layout] every page with its group, title, level and (a Unicode page) set, in the order of layer (the shell command layers)
+ * @property {() => {group: string, title: string, level?: number, set?: string, names?: Array<string | null>}[]} [layout] every page with its group, title, level and (a Unicode page) set, in the order of layer (the shell command layers)
  * @property {{open: (group: string, set?: string) => boolean, at: () => ({group: string, set: string | undefined} | undefined)}} [chooser] the chooser screen of the page: open it on a layer button (and on a group of Num), and where it is open now
  * @property {{tap: (k: 0 | 1) => string, hold: (k: 0 | 1) => string, bar: () => number, slot: (k: number, long: boolean) => string | null}} [layers] Lower and Raise of the page and its page buttons: a tap on Lower (0) or Raise (1), their state, the layer whose page buttons the bar shows, and a press of a page button (its name, or null when it does nothing)
  * @property {(page: number) => void} go shows a page
@@ -31,6 +31,7 @@ import { LAYER_NAMES, crumbOf } from './keylog.js';
  * @property {(mods: number) => void} [mods] writes the report of the held modifiers
  * @property {ScreenState} [screen] the state of the settings and of the calibration wizard when the page draws them (the clicker): the shell changes it and calls refresh
  * @property {() => void} [refresh] the page redraws after a command
+ * @property {import('./keylog.js').TourControl} [tour] the tour of every key (the demo image): start it at a pace and say its stops, stop it, its state
  * @property {((command: string, args: string[]) => string[] | null) | undefined} [extra] the commands of optional components that the page has; null when the command is not one of them
  */
 
@@ -139,7 +140,8 @@ export function createShell({ board, help, api, image }) {
     const crumb = open
       ? open.set ? `${open.set === 'Letters' ? 'Adjust' : 'Raise'} \u00B7 ${open.set}` : `${names[open.group] ?? open.group} \u00B7 choose`
       : entry && api.page() === locksPage ? `Adjust \u00B7 ${entry.title}`
-        : entry ? crumbOf({ title: entry.title, ...(entry.group ? { group: entry.group } : {}), ...(entry.level ? { level: entry.level } : {}), ...(entry.set ? { set: entry.set } : {}), rows: 0, cols: 0, color: '', tiles: [] }) : api.title();
+        : entry ? crumbOf({ title: entry.title, ...(entry.group ? { group: entry.group } : {}), ...(entry.level ? { level: entry.level } : {}), ...(entry.set ? { set: entry.set } : {}), ...(entry.names ? { names: entry.names } : {}), rows: 0, cols: 0, color: '', tiles: [] },
+          api.page() < locksPage ? (holdOf(0) === 'off' ? 0 : 1) | (holdOf(1) === 'off' ? 0 : 2) : 0) : api.title();
     const group = presenter ? '-' : open ? open.group : entry?.group ?? '-';
     return `OK STATE page=${api.page()}/${api.pages} title=${open ? 'Choose' : api.title()} caps=${mask & 1 ? 1 : 0} num=${mask & 2 ? 1 : 0} scroll=${mask & 4 ? 1 : 0} compose=0 kana=0 leds=0x${(api.ledMask ? api.ledMask() : BigInt((mask & 2 ? 1 : 0) | (mask & 1 ? 2 : 0) | (mask & 4 ? 4 : 0))).toString(16)} held=0x0 last=${last || '-'} presses=${presses} conn=1 usb=${usb} ble=1 touch=${flag(touching ? 1 : 0)} btn=0 ptr=${ptr} clicks=${pointer.clicks} bar=${presenter ? talkBar() : '-'} group=${group} numlocal=0 local=0x0 lower=${holdOf(0)} raise=${holdOf(1)} layer=${presenter ? '-' : (LAYER_NAMES[barLayer()] ?? 'Base')} crumb=${crumb}`;
   }
@@ -410,6 +412,11 @@ export function createShell({ board, help, api, image }) {
       case 'ble': return bleCommand(a);
       case 'settings': return settingsCommand(a);
       case 'tiles': return tiles(a);
+      case 'legends': {  // the room around the legends (src/ui.cpp): the page shows screenshots and draws no legend of its own, so it has nothing to measure
+        if (!none || !api.layers) return ['ERR unknown'];
+        const armed = (api.layers.hold(0) === 'off' ? 0 : 1) | (api.layers.hold(1) === 'off' ? 0 : 2);
+        return [`OK LEGENDS page=${api.page()} layer=${armed} gap=99 gap_tile=-1 edge=99 edge_tile=-1 min_gap=3 min_edge=3`];
+      }
       case 'shot': return none ? ['OK SHOT 320 240 (the picture is the screen on this page)'] : ['ERR unknown'];
       case 'layers': {
         if (!none) return ['ERR unknown'];
@@ -430,6 +437,21 @@ export function createShell({ board, help, api, image }) {
         if (first < 0) return ['ERR group'];
         api.go(first);
         return [`OK GROUP page=${api.page()} chooser=0`];
+      }
+      case 'tour': {     // the tour of every key (src/DemoTour.cpp, the demo image only)
+        if (!api.tour) return ['ERR unknown'];
+        if (a.length > 1) return ['ERR tour'];
+        if (a[0] === 'stop') {
+          api.tour.stop();
+          return ['OK TOUR stopped'];
+        }
+        if (a[0] === 'status') {
+          const t = api.tour.status();
+          return [`OK TOUR running=${t.running ? 1 : 0} ms=${t.ms} steps=${t.steps} elapsed_ms=${t.elapsed}`];
+        }
+        const ms = a[0] === undefined ? TOUR_DEFAULT_MS : /^\d+$/u.test(a[0]) ? Number(a[0]) : NaN;
+        if (!(ms >= TOUR_MIN_MS && ms <= TOUR_MAX_MS)) return ['ERR tour'];
+        return [`OK TOUR started ms=${ms} stops=${api.tour.start(ms)}`];
       }
       case 'lower':
       case 'raise':      // the layer buttons at the ends of the bar

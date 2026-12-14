@@ -17,7 +17,9 @@
  * @property {string} [group] the Calm Franken layer button it comes under: apps, nav, num, media or other (LAYER_GROUPS in include/Keymap.h)
  * @property {number} [level] its place in the cycle of its layer button, 1, 2, 3; 0 for a page outside the cycle (the app pages, the demo's extra pages)
  * @property {string} [set] the group of the Num chooser that a Unicode page is in: Typography, Maths, Letters or Symbols (UniSet of include/LayerGroup.h); missing for the others
+ * @property {boolean} [demo] only in the demo image (its extra pages, always the last)
  * @property {string} [pad] 'numlock' on Num: its tiles follow the NumLock of the host
+ * @property {Array<string | null>} [names] the page's names of its Lower, Raise and Adjust layers (LAYER_NAMES of include/Keymap.h), null where it has none
  * @property {number} rows
  * @property {number} cols
  * @property {string} color the colour of the LED bar on this page, as #RRGGBB
@@ -286,10 +288,14 @@ export function ringPage(groups, page, dir) {
  * What the strip says on a page, in full, as `crumb=` of the shell command state (stripTitle in src/ui.cpp with unlimited room; the screen drops the set
  * and then the layer when the title does not fit): for a Unicode page its layer, its set and its title; for a page of another layer than Base (the pages
  * of Media on Lower) the layer and the title; for a later level of a group (Digits) the group and the title; otherwise the title.
+ * With a layer armed the armed layer leads, never the page's own one, then the title and the page's name of the layer (include/StripTitle.h): "Lower ·
+ * Quotes · Pair".
  * @param {Layer} layer
+ * @param {number} [armed] 0 none, 1 Lower, 2 Raise, 3 Adjust
  * @returns {string}
  */
-export function crumbOf(layer) {
+export function crumbOf(layer, armed = 0) {
+  if (armed > 0) return [LAYER_NAMES[armed], layer.title, layerNameOf(layer, armed)].filter((part) => part).join(' \u00B7 ');
   const on = LAYER_NAMES[layerOfLayer(layer)] ?? 'Base';
   if (layer.set !== undefined) return `${on} \u00B7 ${layer.set} \u00B7 ${layer.title}`;
   if (on !== 'Base') return `${on} \u00B7 ${layer.title}`;
@@ -347,6 +353,49 @@ export const GROUP_NAMES = /** @type {const} */ (['apps', 'nav', 'num', 'media']
 export const LAYER_NAMES = /** @type {const} */ (['Base', 'Lower', 'Raise', 'Adjust']);
 /** The colours of the corners of a tile: Lower bottom right, Raise top right, Adjust bottom left (CORNER_COLOUR in src/ui.cpp). */
 export const CORNER_COLOURS = /** @type {const} */ (['#000000', '#8A4B12', '#1D5FA8', '#2E7D32']);
+/**
+ * The page's name of an armed layer ("Super" for Raise on Num; LAYER_NAMES of include/Keymap.h): the strip shows it after the title. Null for Base, a page
+ * without corners and a layer that the page has no corner for.
+ * @param {Layer} layer
+ * @param {number} armed 0 Base, 1 Lower, 2 Raise, 3 Adjust
+ * @returns {string | null}
+ */
+export function layerNameOf(layer, armed) {
+  return armed > 0 ? layer.names?.[armed - 1] ?? null : null;
+}
+
+/**
+ * The colour of the name of the armed layer in the strip: the colour of its corner mixed with white, as the sign before it (lv_color_mix(corner, white, 160)
+ * in src/ui.cpp, so the name reads on the black strip).
+ * @param {number} armed 1 Lower, 2 Raise, 3 Adjust
+ * @returns {string} #RRGGBB
+ */
+export function stripNameColour(armed) {
+  const c = parseInt(CORNER_COLOURS[armed]?.slice(1) ?? '000000', 16);
+  const mix = (/** @type {number} */ v) => Math.round((v * 160 + 255 * 95) / 255);
+  return `#${[c >> 16, (c >> 8) & 255, c & 255].map((v) => hex(mix(v), 2)).join('')}`;
+}
+
+/**
+ * What the pointer tells on a tile: what a tap sends now (typedTile), after the armed layer and its name on this page; a character with its Unicode name.
+ * @param {Layer} layer the page of the tile
+ * @param {Binding} tile
+ * @param {number} armed 0 Base, 1 Lower, 2 Raise, 3 Adjust
+ * @param {boolean} numLock the NumLock of the host
+ * @param {(usage: number) => string} nameOf the name of a keyboard usage
+ * @param {Record<number, string>} charNames the Unicode names of the characters of the keymap (NG_CHARNAMES of keymap.js)
+ * @returns {string} for example "Raise · Super: ⁷ SUPERSCRIPT SEVEN (U+2077)"
+ */
+export function hoverText(layer, tile, armed, numLock, nameOf, charNames) {
+  const sent = typedTile(tile, armed, layer.pad === 'numlock', numLock, nameOf);
+  const cp = sent[5] ?? 0;
+  const name = cp > 0 ? charNames[cp] : undefined;
+  const what = cp > 0 ? `${String.fromCodePoint(cp)}${name ? ` ${name}` : ''} (U+${hex(cp, 4)})` : describe(sent)?.text ?? '';
+  if (armed === 0) return what;
+  const own = layerNameOf(layer, armed);
+  return `${LAYER_NAMES[armed]}${own ? ` \u00B7 ${own}` : ''}: ${what}`;
+}
+
 /** A second tap on Lower or Raise this soon after the first locks the layer; an armed layer that nobody uses ends after ONCE_MS (include/Layers.h). */
 export const DOUBLE_TAP_MS = 300;
 export const ONCE_MS = 5000;
@@ -511,6 +560,8 @@ export class LayerLatch {
   expire(now) { for (const s of this.layers) if (s.hold === 'once' && now - s.at > ONCE_MS) s.hold = 'off'; }
 
   clear() { for (const s of this.layers) s.hold = 'off'; }
+  /** Locks the layers of a layer number and ends the others (Latch::lock of include/Layers.h; the tour). @param {number} layers 1 Lower, 2 Raise, 3 both */
+  lock(layers) { this.layers.forEach((s, k) => { s.hold = (layers >> k) & 1 ? 'lock' : 'off'; }); }
 }
 /** The buttons of the modifier row: the mask each one arms and its name; Meh and Hyper are masks of several bits. */
 export const MOD_BUTTONS = /** @type {const} */ ([[1, 'Ctrl'], [2, 'Shift'], [4, 'Alt'], [8, 'Win'], [7, 'Meh'], [15, 'Hyper']]);
@@ -703,4 +754,57 @@ export function pageImage(page, mask, profile = DEMO_PROFILE) {
  */
 export function lockText(mask) {
   return LOCK_NAMES.map((name, k) => `${name} ${mask & (1 << k) ? 'on' : 'off'}`).join(', ');
+}
+
+/**
+ * One step of the tour of every key (shell command tour, include/TourPlan.h): show a page in a layer, then frame its tiles, the five buttons of the layer bar
+ * (Lower, the three page buttons, Raise), in Base the modifier row, and on the Locks page show the lock states.
+ * @typedef {object} TourStep
+ * @property {'show' | 'tile' | 'bar' | 'mod' | 'leds'} kind
+ * @property {number} page
+ * @property {number} layer 0 Base, 1 Lower, 2 Raise, 3 Adjust
+ * @property {number} index the tile, the button, or for leds the LED mask of the keyboard report (Num 1, Caps 2, Scroll 4)
+ */
+/**
+ * The tour as the shell and the demos drive it: start at a pace (ms per step; the stops are the answer), stop, and its state (the last tour's when none runs).
+ * @typedef {{start: (ms: number) => number, stop: () => void, status: () => {running: boolean, ms: number, steps: number, elapsed: number}}} TourControl
+ */
+/** The LED masks that the tour shows on the Locks page: Num, Caps, Scroll, all, none (LOCK_MASKS of include/TourPlan.h). */
+export const TOUR_LOCK_MASKS = /** @type {const} */ ([1, 2, 4, 7, 0]);
+/** The buttons of the layer bar that the tour frames, and of the modifier row (BAR_BUTTONS, MOD_BUTTONS of include/TourPlan.h). */
+export const TOUR_BAR_BUTTONS = 5;
+/** The pace of the tour without an argument, and its limits, in ms (DEFAULT_MS, MIN_MS, MAX_MS of include/DemoTour.h). */
+export const TOUR_DEFAULT_MS = 120;
+export const TOUR_MIN_MS = 20;
+export const TOUR_MAX_MS = 5000;
+
+/**
+ * Every step of the tour, in the order of the firmware: the key pages of the image (not the demo's extra pages), each in Base and every layer that it names,
+ * then the Locks page with its tiles and its lock states.
+ * @param {Layer[]} keymap
+ * @param {Profile} profile
+ * @param {number} lockTiles the number of tiles of the Locks page
+ * @returns {TourStep[]}
+ */
+export function tourSteps(keymap, profile, lockTiles) {
+  /** @type {TourStep[]} */
+  const steps = [];
+  const pages = keymap.filter((l) => !l.demo).length;
+  for (let page = 0; page < pages; page++) {
+    const layer = /** @type {Layer} */ (keymap[page]);
+    const tiles = tileRects(layer, profile).filter((r) => layer.tiles[r.index] && describe(/** @type {Binding} */ (layer.tiles[r.index]))).length;
+    for (const k of [0, 1, 2, 3]) {
+      if (k > 0 && layerNameOf(layer, k) === null) continue;
+      steps.push({ kind: 'show', page, layer: k, index: 0 });
+      for (let i = 0; i < tiles; i++) steps.push({ kind: 'tile', page, layer: k, index: i });
+      for (let i = 0; i < TOUR_BAR_BUTTONS; i++) steps.push({ kind: 'bar', page, layer: k, index: i });
+      if (k === 0 && hasModRow(layer)) for (let i = 0; i < MOD_BUTTONS.length; i++) steps.push({ kind: 'mod', page, layer: 0, index: i });
+    }
+  }
+  const locks = profile.locks;
+  steps.push({ kind: 'show', page: locks, layer: 0, index: 0 });
+  for (let i = 0; i < lockTiles; i++) steps.push({ kind: 'tile', page: locks, layer: 0, index: i });
+  for (let i = 0; i < TOUR_BAR_BUTTONS; i++) steps.push({ kind: 'bar', page: locks, layer: 0, index: i });
+  for (const m of TOUR_LOCK_MASKS) steps.push({ kind: 'leds', page: locks, layer: 0, index: m });
+  return steps;
 }

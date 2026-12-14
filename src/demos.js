@@ -14,7 +14,7 @@ import { BAR_EFFECTS, C64, dissolveOrder, nearestPrime, nextPrime, rasterBars, s
  * @property {(line: string) => void} log
  * @property {(ms: number) => Promise<void>} sleep waits; rejects with an AbortError when the demo is stopped
  * @property {number} seconds the seconds of each effect
- * @property {{go: (page: number) => void, pages: number}} device the pages of the fake board
+ * @property {{go: (page: number) => void, pages: number, tour?: import('./keylog.js').TourControl}} device the pages of the fake board, and its tour of every key (the demo image)
  * @property {{tones: (list: number[], seconds: number) => Promise<void>, wave: () => number[], stop: () => void, source: () => string} | undefined} [audio] the sound, when the page has it
  * @property {(text: string) => void} [progress] a short status for the page
  * @property {((result: import('./disk.js').DiskResult) => void) | undefined} [recordDisk] tells the shell what the last file transfer did
@@ -259,9 +259,34 @@ async function pages(ctx) {
   return `${ctx.device.pages} pages`;
 }
 
+/**
+ * The tour of every key (the shell command tour): every key page in Base and its layers, each tile, the bar and the modifiers framed one by one, then the
+ * lock states. It waits for the end of the tour, and stops it when the demo is stopped.
+ * @param {Context} ctx
+ * @param {number} ms the pace, ms per step
+ * @returns {Promise<string>}
+ */
+async function tour(ctx, ms) {
+  const t = ctx.device.tour;
+  if (!t) return 'this board has no tour';
+  const stops = t.start(ms);
+  try {
+    for (let s = t.status(); s.running; s = t.status()) {
+      ctx.progress?.(`tour: ${s.steps} steps, ${(s.elapsed / 1000).toFixed(0)} s`);
+      await ctx.sleep(500);
+    }
+  } finally {
+    if (t.status().running) t.stop();
+  }
+  const end = t.status();
+  return `${stops} pages, ${end.steps} steps in ${(end.elapsed / 1000).toFixed(1)} s`;
+}
+
 /** The demos in the order of the popup. @type {Demo[]} */
 export const DEMOS = [
   { id: 'pages', label: 'Walk through all pages', group: 'parts', run: pages },
+  { id: 'tour', label: 'Tour of every key, every layer', group: 'parts', run: (ctx) => tour(ctx, 120) },
+  { id: 'tourfast', label: 'The same, fast (40 ms a key)', group: 'parts', run: (ctx) => tour(ctx, 40) },
   { id: 'disk', label: 'A file to the board and back', group: 'parts', run: (ctx) => disk(ctx, false) },
   { id: 'diskfast', label: 'The same, fast mode', group: 'parts', run: (ctx) => disk(ctx, true) },
   { id: 'scope', label: 'Oscilloscope on the lamps', group: 'microphone', run: scope },

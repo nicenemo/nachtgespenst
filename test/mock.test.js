@@ -7,7 +7,7 @@ import { start } from '../src/mock.js';
 import { LOCKS, PAD_LOCKS, PAGES } from '../src/keylog.js';
 
 // keymap.js is generated and defines var NG_KEYMAP, NG_LOCKKEYS and NG_LOCKCOLORS.
-const data = vm.runInNewContext(`${readFileSync(new URL('../keymap.js', import.meta.url), 'utf8')}; ({NG_KEYMAP, NG_LOCKKEYS, NG_LEDS, NG_LOCKCOLORS: typeof NG_LOCKCOLORS === 'undefined' ? [] : NG_LOCKCOLORS})`);
+const data = vm.runInNewContext(`${readFileSync(new URL('../keymap.js', import.meta.url), 'utf8')}; ({NG_KEYMAP, NG_LOCKKEYS, NG_LEDS, NG_CHARNAMES, NG_LOCKCOLORS: typeof NG_LOCKCOLORS === 'undefined' ? [] : NG_LOCKCOLORS})`);
 const device = readFileSync(new URL('../demo.html', import.meta.url), 'utf8');
 
 /** The number of the page with this title: the tests find pages by title, as the board's tools do. @param {string} title */
@@ -234,4 +234,52 @@ test('Lower or Raise armed: an F key switches its LED as well, and the layer is 
   raise.click();
   f24.click();
   assert.equal(demo.leds(), 0n, 'with Raise: it switches back');
+});
+
+test('an armed layer shows its name in the strip, and a tile tells what it types now', () => {
+  const dom = new JSDOM(device, { url: 'http://localhost/demo.html' });
+  const { document } = dom.window;
+  const demo = start({ document, window: /** @type {any} */ (dom.window), keymap: data.NG_KEYMAP, lockKeys: data.NG_LOCKKEYS, ledMap: data.NG_LEDS, lockColors: [[255, 80, 0], [0, 220, 60], [40, 80, 255]], charNames: data.NG_CHARNAMES });
+  assert.ok(demo);
+  demo.go(pageOf('Num'));
+  const strip = /** @type {HTMLElement} */ (document.querySelector('.strip-name'));
+  assert.ok(strip.hidden, 'no name in Base');
+  /** @type {HTMLElement} */ (document.querySelector('.hit[data-layer="raise"]')).click();
+  assert.ok(!strip.hidden);
+  assert.equal(strip.textContent, 'Raise \u00B7 Num \u00B7 Super');
+  const seven = /** @type {HTMLElement} */ (document.querySelectorAll('.hit.ktile')[1]);
+  seven.dispatchEvent(new dom.window.Event('focus'));
+  assert.equal(seven.title, 'Raise \u00B7 Super: \u2077 SUPERSCRIPT SEVEN (U+2077)');
+  demo.go(pageOf('Fun'));
+  assert.equal(strip.textContent, 'Raise \u00B7 Fun', 'Fun has no corners: the layer and the title, no name');
+
+});
+
+test('the tour frames the keys one by one and gives the page, the layers and the LEDs back', async () => {
+  const dom = new JSDOM(device, { url: 'http://localhost/demo.html' });
+  const { document } = dom.window;
+  const demo = start({ document, window: /** @type {any} */ (dom.window), keymap: data.NG_KEYMAP, lockKeys: data.NG_LOCKKEYS, ledMap: data.NG_LEDS, lockColors: [[255, 80, 0], [0, 220, 60], [40, 80, 255]] });
+  assert.ok(demo);
+  demo.go(3);
+  const stops = demo.tour.start(1);
+  assert.equal(stops, PAD_LOCKS + 1);
+  assert.equal(document.querySelectorAll('.tour-lit').length, 0, 'the first step shows a page');
+  await new Promise((resolve) => { dom.window.setTimeout(resolve, 30); });
+  assert.ok(demo.tour.status().running);
+  assert.ok(document.querySelectorAll('.tour-lit').length <= 1, 'one thing framed at a time');
+  demo.tour.stop();
+  assert.equal(demo.state().page, 3);
+  assert.equal(document.querySelectorAll('.tour-lit').length, 0);
+  assert.ok(!demo.tour.status().running);
+  assert.ok(demo.tour.status().steps > 0);
+});
+
+test('on a page of Raise with Lower armed the strip says Lower, as the lit button', () => {
+  const dom = new JSDOM(device, { url: 'http://localhost/demo.html' });
+  const { document } = dom.window;
+  const demo = start({ document, window: /** @type {any} */ (dom.window), keymap: data.NG_KEYMAP, lockKeys: data.NG_LOCKKEYS, ledMap: data.NG_LEDS, lockColors: [[255, 80, 0], [0, 220, 60], [40, 80, 255]] });
+  assert.ok(demo);
+  demo.go(pageOf('Quotes'));
+  /** @type {HTMLElement} */ (document.querySelector('.hit[data-layer="lower"]')).click();
+  assert.equal(/** @type {HTMLElement} */ (document.querySelector('.strip-name')).textContent, 'Lower \u00B7 Quotes \u00B7 Pair');
 });

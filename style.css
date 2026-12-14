@@ -153,6 +153,9 @@ nav.sitenav .panel li a[aria-current="page"] { background: var(--accent); color:
 .mock .hit[data-layer].locked { background: color-mix(in srgb, var(--corner) 70%, transparent); box-shadow: inset 0 0 0 3px var(--corner); }
 
 /* While Lower or Raise changes the page buttons, the screenshot still shows those of the page's layer: the buttons carry their names over it. */
+.mock .tour-lit { box-shadow: inset 0 0 0 3px #fff !important; }
+.mock .strip-name { position: absolute; z-index: 3; display: flex; align-items: center; justify-content: flex-end; padding-right: 0; background: #000; color: #fff; font: 0.62rem/1 system-ui, sans-serif; white-space: nowrap; overflow: hidden; pointer-events: none; }
+.mock .strip-name[hidden] { display: none; }
 .mock .hit[data-slot].relabel { background: rgb(20 22 34 / 88%); color: #fff; font: 600 0.7rem/1 system-ui, sans-serif; }
 .mock .hit[data-slot].relabel.current { box-shadow: inset 0 0 0 2px var(--accent); }
 .mock .hit.chooser-open { z-index: 4; color: var(--accent); font-size: 1.1rem; line-height: 1; border-radius: 6px; }

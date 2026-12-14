@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import vm from 'node:vm';
-import { BREATH_LOW, BREATH_MS, LOCKS, barColours, breathLevel, statusColours, bytes, describe, modText, pageImage, pretty, tileLamps, tileRects } from '../src/keylog.js';
+import { BREATH_LOW, BREATH_MS, LOCKS, barColours, hoverText, layerNameOf, stripNameColour, tourSteps, DEMO_PROFILE, breathLevel, statusColours, bytes, describe, modText, pageImage, pretty, tileLamps, tileRects } from '../src/keylog.js';
 
 // keymap.js is generated from include/Keymap.h (scripts/dump_keymap.sh).
-const data = vm.runInNewContext(`${readFileSync(new URL('../keymap.js', import.meta.url), 'utf8')}; ({NG_KEYMAP})`);
+const data = vm.runInNewContext(`${readFileSync(new URL('../keymap.js', import.meta.url), 'utf8')}; ({NG_KEYMAP, NG_CHARNAMES})`);
 
 test('hex bytes', () => assert.equal(bytes([1, 255, 0]), '01 FF 00'));
 test('pretty names', () => {
@@ -129,4 +129,47 @@ test('chooserEntries and crumbOf follow the choosers of the board', async () => 
   assert.equal(crumbOf(/** @type {import('../src/keylog.js').Layer} */ (keymap[2])), 'Raise · Maths · Logic');
   assert.equal(crumbOf(/** @type {import('../src/keylog.js').Layer} */ (keymap[4])), 'Raise · Typography · Rare marks', 'in full, as state says it');
   assert.equal(crumbOf(/** @type {import('../src/keylog.js').Layer} */ (keymap[0])), 'Office');
+  for (const layer of keymap) {
+    for (const armed of [1, 2, 3]) {
+      const crumb = crumbOf(/** @type {import('../src/keylog.js').Layer} */ (layer), armed);
+      assert.ok(crumb.startsWith(`${['', 'Lower', 'Raise', 'Adjust'][armed]} \u00B7 ${layer.title}`), `the armed layer leads: ${crumb}`);
+    }
+  }
+});
+
+test('every page with corners names its layers, and only those', () => {
+  for (const layer of data.NG_KEYMAP) {
+    for (const k of [1, 2, 3]) {
+      const corner = layer.tiles.some((/** @type {number[]} */ t) => (k === 1 ? (t[6] ?? 0) > 0 || (t[8] ?? 0) > 0 : (t[k === 2 ? 10 : 11] ?? 0) > 0));
+      assert.equal(layerNameOf(layer, k) !== null, corner, `${layer.title}, layer ${k}`);
+    }
+    assert.equal(layerNameOf(layer, 0), null);
+  }
+});
+
+test('the tooltip of a tile names the armed layer and the character', () => {
+  const num = data.NG_KEYMAP.find((/** @type {{title: string}} */ l) => l.title === 'Num');
+  const seven = num.tiles[1];
+  const nameOf = () => 'KEY';
+  assert.equal(hoverText(num, seven, 2, true, nameOf, data.NG_CHARNAMES), 'Raise \u00B7 Super: \u2077 SUPERSCRIPT SEVEN (U+2077)');
+  assert.equal(hoverText(num, seven, 3, true, nameOf, data.NG_CHARNAMES), 'Adjust \u00B7 Sub: \u2087 SUBSCRIPT SEVEN (U+2087)');
+  const greek = data.NG_KEYMAP.find((/** @type {{title: string}} */ l) => l.title === 'Greek');
+  assert.equal(hoverText(greek, greek.tiles[0], 1, true, nameOf, data.NG_CHARNAMES), 'Lower \u00B7 Capital: \u0391 GREEK CAPITAL LETTER ALPHA (U+0391)');
+  assert.equal(hoverText(greek, greek.tiles[0], 0, true, nameOf, data.NG_CHARNAMES), '\u03B1 GREEK SMALL LETTER ALPHA (U+03B1)');
+});
+
+test('the name in the strip has the corner colour lightened like its sign', () => {
+  assert.equal(stripNameColour(2), '#719BC8');
+  assert.match(stripNameColour(1), /^#[0-9A-F]{6}$/);
+});
+
+test('the tour shows every key page in Base and its named layers, then the Locks page with its lock states', () => {
+  const steps = tourSteps(data.NG_KEYMAP, DEMO_PROFILE, 5);
+  const shows = steps.filter((s) => s.kind === 'show');
+  const num = data.NG_KEYMAP.findIndex((/** @type {{title: string}} */ l) => l.title === 'Num');
+  assert.deepEqual(shows.filter((s) => s.page === num).map((s) => s.layer), [0, 1, 2, 3]);
+  assert.ok(shows.every((s) => !data.NG_KEYMAP[s.page]?.demo), 'no demo-only page');
+  assert.equal(new Set(shows.map((s) => s.page)).size, data.NG_KEYMAP.filter((/** @type {{demo?: boolean}} */ l) => !l.demo).length + 1);
+  assert.deepEqual(steps.slice(-5).map((s) => [s.kind, s.index]), [['leds', 1], ['leds', 2], ['leds', 4], ['leds', 7], ['leds', 0]]);
+  assert.ok(steps.filter((s) => s.kind === 'mod').every((s) => s.layer === 0));
 });
