@@ -15,7 +15,7 @@ import { attachShell } from './shellui.js';
  * @typedef {object} Tile
  * @property {string} name the label on the tile
  * @property {[number, number, number, number]} rect x, y, width and height on the 320 x 240 screen
- * @property {Binding | 'click' | 'mode' | 'laser'} action the key it types, the mouse click, the switch of the page, or the laser latch
+ * @property {Binding | 'click' | 'rclick' | 'mode' | 'laser'} action the key it types, the left or right mouse click, the switch of the page, or the laser latch
  */
 
 const PAGE_UP = /** @type {Binding} */ ([7, 0x4b, 0, 'PAGEUP', null]);
@@ -34,6 +34,7 @@ export const PAGES = {
   pointer: [
     { name: 'Click', rect: [3, 23, 155, 89], action: 'click' },
     { name: 'Laser', rect: [161, 23, 156, 89], action: 'laser' },
+    { name: 'Right click', rect: [3, 115, 155, 55], action: 'rclick' },
     { name: 'Clicker mode', rect: [161, 115, 156, 55], action: 'mode' },
     { name: 'Previous', rect: [3, 173, 155, 64], action: PAGE_UP },
     { name: 'Next', rect: [161, 173, 156, 64], action: PAGE_DOWN },
@@ -168,6 +169,15 @@ export function start(env) {
     if (action === 'click') {
       mouse(1, 0, 0, 0);
       status.textContent = `${CLICK.text}: the report is in the log; nothing was sent.`;
+      return;
+    }
+    if (action === 'rclick') {                                 // refused while the laser holds the left button, as on the board
+      if (laserOn) {
+        status.textContent = 'Right click refused: the laser holds the left button. Tap Laser to switch it off first.';
+        return;
+      }
+      mouse(2, 0, 0, 0);
+      status.textContent = 'Right mouse button: the report is in the log; nothing was sent.';
       return;
     }
     const d = describe(action);

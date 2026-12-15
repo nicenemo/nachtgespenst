@@ -31,6 +31,19 @@ test('Next types Page Down, Click is mouse report 12', () => {
   tap(dom, 'Laser');
   assert.match(lines(dom)[6] ?? '', /Laser off.*report 01: 00 00 00/u);
 });
+test('Right click is mouse report 12 with the right button, and is refused while the laser is on', () => {
+  const dom = new JSDOM(html);
+  const demo = start({ document: dom.window.document, window: /** @type {any} */ (dom.window) });
+  assert.ok(demo);
+  tap(dom, 'Pointer mode');
+  tap(dom, 'Right click');
+  assert.match(lines(dom)[0] ?? '', /Right mouse button.*report 0C: 02 00 00 00/u);
+  tap(dom, 'Laser');
+  const before = lines(dom).length;
+  tap(dom, 'Right click');
+  assert.equal(lines(dom).length, before);
+  assert.match(dom.window.document.getElementById('mockstatus')?.textContent ?? '', /refused/u);
+});
 test('in the pointer mode Previous and Next type the same keys as in the clicker mode', () => {
   const dom = new JSDOM(html);
   const demo = start({ document: dom.window.document, window: /** @type {any} */ (dom.window) });

@@ -186,7 +186,7 @@
 <h2 id="cmd-unicode">unicode</h2>
 <p><code>unicode [mode [usb|slot1|slot2|slot3] [&lt;name&gt;] | &lt;hex&gt;]</code></p>
 <p>Type one Unicode character with the method of the host, or show or set that method.</p>
-<p>Without an argument the method that is in use now, whether the board is still typing and the method of every place are shown. The method is kept per place that has a host: usb (the CoreS3) and the three Bluetooth slots, because every host needs its own (linux, macos, wincompose, winhex or emacs); the settings have a Unicode topic with a row for each. mode alone shows the method in use (the one of USB when the keys go there, else of the active slot), mode &lt;name&gt; sets it for that place and stores it, mode &lt;place&gt; shows one place and mode &lt;place&gt; &lt;name&gt; sets it. A hex code point (203D or U+203D, 1 to 10FFFF, no surrogates) types that character (the tiles of the Unicode pages do the same with the code points of their keymap): linux is Ctrl+Shift+U, the digits and Space; macos holds Option for four digits (a surrogate pair above FFFF); wincompose taps Right Alt, U, the digits and Enter; winhex holds Alt on the keypad (up to FFFF); emacs is Ctrl+X 8 Enter, the digits and Enter. The reports go out 10 ms apart, so the call returns at once and the typing goes on in the background. It really types on the host: grab the keyboard device of the board first if a test must not reach the desktop.</p>
+<p>Without an argument the method that is in use now, whether the board is still typing and the method of every place are shown. The method is kept per place that has a host: usb (the CoreS3) and the three Bluetooth slots, because every host needs its own (linux, macos, wincompose, winhex or emacs); the settings have a Unicode topic with a row for each. mode alone shows the method in use (the one of USB when the keys go there, else of the active slot), mode &lt;name&gt; sets it for that place and stores it, mode &lt;place&gt; shows one place and mode &lt;place&gt; &lt;name&gt; sets it. A hex code point (203D or U+203D, 1 to 10FFFF, no surrogates) types that character (the tiles of the Unicode pages do the same with the code points of their keymap): linux is Ctrl+Shift+U, the digits and Space; macos holds Option for four digits (a surrogate pair above FFFF); wincompose taps Right Alt, U, the digits and Enter; winhex holds Alt on the keypad (up to FFFF); emacs is Ctrl+X 8 Enter, the digits and Enter. The reports go out 10 ms apart, so the call returns at once and the typing goes on in the background. It really types on the host: grab the keyboard device of the board first if a test must not reach the desktop. Not on the clicker (no tile of it has a Unicode character): there it answers ERR unknown and is left out of help.</p>
 <p>Reply:</p><ul><li><code>OK UNICODE mode=&lt;name&gt; busy=&lt;0|1&gt; usb=&lt;name&gt; slot1=&lt;name&gt; slot2=&lt;name&gt; slot3=&lt;name&gt; | OK UNICODE &lt;place&gt;=&lt;name&gt; | OK UNICODE &lt;HEX&gt; &lt;name&gt; | ERR unicode</code></li></ul>
 <pre>unicode mode macos</pre>
 <h2 id="cmd-tap">tap</h2>
@@ -368,18 +368,19 @@
 <h2 id="cmd-set">set</h2>
 <p><code>set [&lt;key&gt; &lt;value&gt;]</code></p>
 <p>Show or change the stored settings.</p>
-<p>Keys: led (off|locks|on|layer), effect (none|nightrider|breath|rainbow|comet|sparkle|vu; they run with led layer), bright 1..120, ledidle 0..1440 minutes (0 never), bl 16..255, dim 5..3600 seconds, off 15..65535 seconds and later than dim (a dim that passes off moves off to dim + 10), prefer (usb|ble|both), smooth (on|off: draw the lamp grid of the Lamps: screen page with a smooth, bilinear blend between the lamps instead of flat blocks; off by default, because it costs drawing time on big pictures), defaults (any value restores everything). A valid value is stored at once.</p>
+<p>Keys: led (off|locks|on|layer), effect (none|nightrider|breath|rainbow|comet|sparkle|vu; they run with led layer), bright 1..120, ledidle 0..1440 minutes (0 never), bl 16..255, dim 5..3600 seconds, off 15..65535 seconds and later than dim (a dim that passes off moves off to dim + 10), prefer (usb|ble|both), smooth (on|off: draw the lamp grid of the Lamps: screen page with a smooth, bilinear blend between the lamps instead of flat blocks; off by default, because it costs drawing time on big pictures), defaults (any value restores everything). A valid value is stored at once. On the clicker only led, bright, ledidle, bl, dim, off and defaults exist: effect, prefer and smooth answer ERR set there (it has no bar effects, no lamp grid and Bluetooth is its only link), and the reply has none of those three fields.</p>
 <p>Reply:</p><ul><li><code>OK SET led=on bright=40 ledidle=0 bl=128 dim=60 off=300 prefer=usb effect=none smooth=off | ERR set</code></li></ul>
 <pre>set effect nightrider</pre>
 <h2 id="cmd-prefer">prefer</h2>
 <p><code>prefer [usb|ble|both]</code></p>
 <p>Which link carries the keys when both are connected.</p>
-<p>usb: while USB is mounted keys go over USB only (default). ble: while Bluetooth is connected keys go over Bluetooth only. both: to every connected link. Without an argument the choice and the connections are shown.</p>
+<p>usb: while USB is mounted keys go over USB only (default). ble: while Bluetooth is connected keys go over Bluetooth only. both: to every connected link. Without an argument the choice and the connections are shown. Not on the clicker (Bluetooth is its only link): there it answers ERR unknown and is left out of help.</p>
 <p>Reply:</p><ul><li><code>OK PREFER USB | OK PREFER USB usb=1 ble=1</code></li></ul>
 <pre>prefer ble</pre>
 <h2 id="cmd-only">only</h2>
 <p><code>only &lt;usb|ble&gt;</code></p>
 <p>Never use the other link, even if the chosen one is down.</p>
+<p>Not on the clicker (Bluetooth is its only link): there it answers ERR unknown and is left out of help.</p>
 <p>Reply:</p><ul><li><code>OK ONLY USB | OK ONLY BLE | ERR only</code></li></ul>
 <pre>only usb</pre>
 <h2 id="cmd-sd">sd</h2>
