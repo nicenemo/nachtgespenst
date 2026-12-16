@@ -248,16 +248,14 @@ nav.sitenav .panel li a[aria-current="page"] { background: var(--accent); color:
 .lampcanvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 5px; image-rendering: pixelated; }
 .lampcanvas[hidden] { display: none; }
 
-/* The console look of the demo window (docs/wiki/design-system.md): a black ground, rounded blocks in amber, peach, lavender and coral, Geist Sans and Geist Mono. */
-@font-face { font-family: Geist; font-weight: 400; font-display: swap; src: url("fonts/Geist-Regular.ttf") format("truetype"); }
+/* The console look of the demo window (docs/wiki/design-system.md): a black ground, rounded blocks in amber, peach, lavender and coral, DejaVu Sans Bold and DejaVu Sans Mono, the fonts of the device. */
+@font-face { font-family: "DejaVu Sans"; font-weight: 400 700; font-display: swap; src: url("fonts/DejaVuSans-Bold-Wide.ttf") format("truetype"); }
 
-@font-face { font-family: Geist; font-weight: 700; font-display: swap; src: url("fonts/Geist-Bold.ttf") format("truetype"); }
-
-@font-face { font-family: "Geist Mono"; font-weight: 400; font-display: swap; src: url("fonts/GeistMono-Regular.ttf") format("truetype"); }
+@font-face { font-family: "DejaVu Sans Mono"; font-weight: 400; font-display: swap; src: url("fonts/DejaVuSansMono-Wide.ttf") format("truetype"); }
 
 .console {
   --amber: #f90; --peach: #fc9; --lavender: #99f; --coral: #c66; --dim: #1b1208;
-  --c-sans: geist, system-ui, sans-serif; --c-mono: "Geist Mono", ui-monospace, monospace;
+  --c-sans: "DejaVu Sans", system-ui, sans-serif; --c-mono: "DejaVu Sans Mono", ui-monospace, monospace;
 
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; height: clamp(540px, 82vh, 840px); margin: 14px 0 22px; padding: 8px 12px 10px;
   border-radius: 18px; background: #000; color: #ecf; font-family: var(--c-sans);
@@ -367,10 +365,10 @@ nav.sitenav .panel li a[aria-current="page"] { background: var(--accent); color:
 .c-view .caption-note { margin: 6px 4px 0; color: #8d8da4; font-size: .8em; }
 .keylog-buttons { display: flex; gap: 6px; }
 .c-tabs { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-.c-tab { padding: 6px 16px 5px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--lavender) 22%, #000); color: var(--lavender); font: 700 13px Geist, system-ui, sans-serif; cursor: pointer; }
+.c-tab { padding: 6px 16px 5px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--lavender) 22%, #000); color: var(--lavender); font: 700 13px "DejaVu Sans", system-ui, sans-serif; cursor: pointer; }
 .c-tab[aria-selected="true"] { background: var(--lavender); color: #000; }
 .c-tab:focus-visible { outline: 2px solid var(--peach); outline-offset: 2px; }
-.c-tabs .keylog-buttons button { padding: 4px 14px; border: 0; border-radius: 12px; background: var(--lavender); color: #000; font: 700 13px Geist, system-ui, sans-serif; cursor: pointer; }
+.c-tabs .keylog-buttons button { padding: 4px 14px; border: 0; border-radius: 12px; background: var(--lavender); color: #000; font: 700 13px "DejaVu Sans", system-ui, sans-serif; cursor: pointer; }
 .c-tabs .keylog-buttons button:hover { filter: brightness(1.15); }
 
 /* The board switch of the macropad page (device.html): Core2 or CoreS3. */

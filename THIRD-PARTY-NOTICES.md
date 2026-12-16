@@ -12,13 +12,13 @@ downloaded packages under `.pio/`.
 | NimBLE-Arduino | Apache-2.0 | https://github.com/h2zero/NimBLE-Arduino |
 | FastLED | MIT | https://github.com/FastLED/FastLED |
 | LVGL 9.2 | MIT | https://github.com/lvgl/lvgl |
-| Geist Sans and Geist Mono (fonts of the demo window and the device UI, `tools/fonts/`) | SIL OFL 1.1 | https://github.com/vercel/geist-font |
+| DejaVu Sans Bold and DejaVu Sans Mono (fonts of the demo window and the device UI, `tools/fonts/`) | Bitstream Vera licence, changes by DejaVu public domain | https://dejavu-fonts.github.io/ |
 | arduino-esp32 (Arduino framework for ESP32) | LGPL-2.1 | https://github.com/espressif/arduino-esp32 |
 | ESP-IDF (underlying SDK) | Apache-2.0 | https://github.com/espressif/esp-idf |
 
 ## Notes
 
-- **Geist (SIL Open Font License 1.1):** the fonts may be used, embedded and redistributed with software (this project is MIT) as long as the licence text (`tools/fonts/OFL.txt`) and the copyright notice stay with them and the fonts are not sold on their own. A modified or converted font (for example a subset embedded in the firmware) is a derivative under the same licence.
+- **DejaVu (Bitstream Vera licence; the changes by DejaVu are in the public domain):** the fonts may be embedded and redistributed with software, also as a subset, as long as the copyright and licence text (`fonts/DejaVu-LICENSE.txt`) stay with them and the fonts are not sold on their own.
 
 - **arduino-esp32 (LGPL-2.1):** if you distribute compiled firmware, recipients
   must be able to rebuild it with a modified version of the library. The full
@@ -45,4 +45,4 @@ From Wikimedia Commons, shown at a reduced size and as a grid of lamps in the de
 
 ## Fonts on the Try it page
 
-Geist Sans and Geist Mono (SIL Open Font License 1.1, https://github.com/vercel/geist-font) are served unmodified from `fonts/` for the console look of the demo window; the licence text is `fonts/OFL.txt`.
+DejaVu Sans Bold and DejaVu Sans Mono (Bitstream Vera licence, https://dejavu-fonts.github.io/) are served from `fonts/` for the console look of the demo window, cut down to the character blocks of the keymap; the licence text is `fonts/DejaVu-LICENSE.txt`.
