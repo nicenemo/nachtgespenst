@@ -31,18 +31,49 @@ test('Next types Page Down, Click is mouse report 12', () => {
   tap(dom, 'Laser');
   assert.match(lines(dom)[6] ?? '', /Laser off.*report 01: 00 00 00/u);
 });
-test('Right click is mouse report 12 with the right button, and is refused while the laser is on', () => {
+test('Right click is mouse report 12 with the right button', () => {
   const dom = new JSDOM(html);
   const demo = start({ document: dom.window.document, window: /** @type {any} */ (dom.window) });
   assert.ok(demo);
   tap(dom, 'Pointer mode');
   tap(dom, 'Right click');
   assert.match(lines(dom)[0] ?? '', /Right mouse button.*report 0C: 02 00 00 00/u);
+});
+test('while the laser is on only the Laser tile works, as on the board', () => {
+  const dom = new JSDOM(html);
+  const doc = dom.window.document;
+  const demo = start({ document: doc, window: /** @type {any} */ (dom.window) });
+  assert.ok(demo);
+  tap(dom, 'Pointer mode');
   tap(dom, 'Laser');
+  const names = [...doc.querySelectorAll('.ktile')].map((el) => el.getAttribute('aria-label'));
+  assert.deepEqual(names, ['Laser']);                                   // Click, Right click, Previous, Next, the mode tile and the gear are gone
+  assert.match(doc.getElementById('clicker-img')?.getAttribute('src') ?? '', /pointer-laser\.png$/u);
   const before = lines(dom).length;
-  tap(dom, 'Right click');
-  assert.equal(lines(dom).length, before);
-  assert.match(dom.window.document.getElementById('mockstatus')?.textContent ?? '', /refused/u);
+  for (const letter of ['A', 'B', 'C']) /** @type {HTMLElement} */ (doc.querySelector(`[data-button="${letter}"]`)).click();
+  /** @type {HTMLElement} */ (doc.querySelector('[data-settings]')).click();
+  assert.equal(lines(dom).length, before);                              // the buttons send nothing and the page stays
+  assert.equal(demo.mode(), 'pointer');
+  assert.match(doc.getElementById('mockstatus')?.textContent ?? '', /only Laser works/u);
+  tap(dom, 'Laser');                                                    // a second tap gives everything back
+  assert.ok(['Click', 'Right click', 'Previous', 'Next', 'Clicker mode'].every((n) => doc.querySelector(`[aria-label="${n}"]`) !== null));
+  assert.match(doc.getElementById('clicker-img')?.getAttribute('src') ?? '', /pointer\.png$/u);
+});
+test('the laser falls off after 30 seconds and gives the tiles back', () => {
+  const dom = new JSDOM(html);
+  const doc = dom.window.document;
+  /** @type {(() => void)[]} */
+  const timers = [];
+  const win = /** @type {any} */ (dom.window);
+  win.setTimeout = (/** @type {() => void} */ f) => timers.push(f);
+  win.clearTimeout = () => undefined;
+  const demo = start({ document: doc, window: win });
+  assert.ok(demo);
+  tap(dom, 'Pointer mode');
+  tap(dom, 'Laser');
+  assert.equal(doc.querySelectorAll('.ktile').length, 1);
+  timers.at(-1)?.();                                                    // the 30 s are over
+  assert.ok(doc.querySelectorAll('.ktile').length > 1);
 });
 test('in the pointer mode Previous and Next type the same keys as in the clicker mode', () => {
   const dom = new JSDOM(html);

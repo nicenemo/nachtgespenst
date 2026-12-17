@@ -149,11 +149,15 @@ export function start(env) {
     log({ text: on ? 'Laser on: Ctrl and the left button held' : 'Laser off: released', kind: 'keyboard', down: [1, [on ? 1 : 0, 0, 0, 0, 0, 0, 0, 0]], up: null, detail: `modifiers 0x${hex(on ? 1 : 0, 2)}`, label: null });
     log({ text: on ? 'Left mouse button held' : 'Left mouse button released', kind: 'mouse', down: [12, [on ? 1 : 0, 0, 0, 0]], up: null, detail: `buttons 0x${hex(on ? 1 : 0, 2)}`, label: null });
     say(on ? 'Laser on for 30 seconds (or tap again): Ctrl and the left button are held while the pointer moves.' : 'Laser off.');
-    areas.forEach((el) => { if (el.getAttribute('aria-label') === 'Laser') el.classList.toggle('latched', on); });
+    render();                                                  // the other tiles are greyed while the laser is on, and come back when it ends
   }
 
   /** @param {Tile['action']} action */
   function press(action) {
+    if (laserOn && action !== 'laser') {                       // as on the board: while the laser is on only the Laser tile works
+      status.textContent = 'The laser is on: only Laser works. Tap it to switch it off first.';
+      return;
+    }
     if (action === 'mode') {
       mode = mode === 'clicker' ? 'pointer' : 'clicker';
       render();
@@ -171,11 +175,7 @@ export function start(env) {
       status.textContent = `${CLICK.text}: the report is in the log; nothing was sent.`;
       return;
     }
-    if (action === 'rclick') {                                 // refused while the laser holds the left button, as on the board
-      if (laserOn) {
-        status.textContent = 'Right click refused: the laser holds the left button. Tap Laser to switch it off first.';
-        return;
-      }
+    if (action === 'rclick') {
       mouse(2, 0, 0, 0);
       status.textContent = 'Right mouse button: the report is in the log; nothing was sent.';
       return;
@@ -258,6 +258,9 @@ export function start(env) {
       }));
     }
     const gear = /** @type {[number, number, number, number]} */ (mode === 'clicker' ? [84, 177, 22, 22] : [163, 117, 22, 22]);
+    if (laserOn) {                                            // only the Laser tile works: the other tiles and the gear are greyed on the screenshot
+      return PAGES[mode].filter((tile) => tile.action === 'laser').map((tile) => ({ name: tile.name.replace(/ /gu, '_'), label: tile.name, rect: tile.rect, act: () => press(tile.action) }));
+    }
     return [
       ...PAGES[mode].map((tile) => ({ name: tile.name.replace(/ /gu, '_'), label: tile.name, rect: tile.rect, act: () => press(tile.action) })),
       // On the board a hold of two seconds on the mode tile (or on B) opens the settings; a hold does not work on a page, so the gear in the corner of the tile is a tap here
@@ -267,7 +270,7 @@ export function start(env) {
 
   function render() {
     const image = ui.wizard.active ? (ui.wizard.rezero ? (ui.wizard.step >= WIZARD.length - 1 ? 'wizard-rezero-done' : 'wizard-rezero-table') : WIZARD[ui.wizard.step]?.image ?? WIZARD[0]?.image)
-      : ui.settingsOn ? SETTINGS[ui.tab === 'pointer' || ui.tab === 'talk' ? ui.tab : 'list'].image : mode;
+      : ui.settingsOn ? SETTINGS[ui.tab === 'pointer' || ui.tab === 'talk' ? ui.tab : 'list'].image : laserOn ? 'pointer-laser' : mode;
     img.src = `img/clicker/${image}.png`;
     img.alt = ui.wizard.active ? `Core2 screenshot of the calibration wizard, step ${WIZARD[ui.wizard.step]?.step ?? ''}`
       : ui.settingsOn ? 'Core2 screenshot of the settings' : mode === 'clicker' ? 'Core2 screenshot of the clicker page' : 'Core2 screenshot of the pointer page';
@@ -316,6 +319,7 @@ export function start(env) {
     el.addEventListener('click', () => {
       if (swiped) return;
       const letter = el.getAttribute('data-button');
+      if (laserOn) { press('mode'); return; }                   // the laser is on: A, B and C do nothing (press says why)
       if (ui.settingsOn || ui.wizard.active) {                // in the settings A is the back arrow (the board), B and C do nothing there
         if (letter === 'A') settingsBack();
         return;
@@ -325,7 +329,7 @@ export function start(env) {
       if (tile) press(tile.action);
     });
   });
-  document.querySelector('[data-settings]')?.addEventListener('click', openSettings);
+  document.querySelector('[data-settings]')?.addEventListener('click', () => { if (laserOn) press('mode'); else openSettings(); });
   document.getElementById('keylog-clear')?.addEventListener('click', () => logEl.replaceChildren());
 
   /** @param {boolean} on */
@@ -362,7 +366,7 @@ export function start(env) {
   function clicker(action) {
     const binding = { prev: PAGE_UP, next: PAGE_DOWN, start: PAGES.clicker[2]?.action, blank: PAGES.clicker[3]?.action, end: PAGES.clicker[4]?.action, laser: 'laser' }[action];
     if (binding === 'laser') { press('laser'); return true; }
-    if (!binding || typeof binding === 'string') return false;
+    if (!binding || typeof binding === 'string' || laserOn) return false;   // the laser is on: no slide change, as on the board
     press(binding);
     return true;
   }
