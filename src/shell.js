@@ -143,7 +143,7 @@ export function createShell({ board, help, api, image }) {
         : entry ? crumbOf({ title: entry.title, ...(entry.group ? { group: entry.group } : {}), ...(entry.level ? { level: entry.level } : {}), ...(entry.set ? { set: entry.set } : {}), ...(entry.names ? { names: entry.names } : {}), rows: 0, cols: 0, color: '', tiles: [] },
           api.page() < locksPage ? (holdOf(0) === 'off' ? 0 : 1) | (holdOf(1) === 'off' ? 0 : 2) : 0) : api.title();
     const group = presenter ? '-' : open ? open.group : entry?.group ?? '-';
-    return `OK STATE page=${api.page()}/${api.pages} title=${open ? 'Choose' : api.title()} caps=${mask & 1 ? 1 : 0} num=${mask & 2 ? 1 : 0} scroll=${mask & 4 ? 1 : 0} compose=0 kana=0 leds=0x${(api.ledMask ? api.ledMask() : BigInt((mask & 2 ? 1 : 0) | (mask & 1 ? 2 : 0) | (mask & 4 ? 4 : 0))).toString(16)} held=0x0 last=${last || '-'} presses=${presses} conn=1 usb=${usb} ble=1 touch=${flag(touching ? 1 : 0)} btn=0 ptr=${ptr} clicks=${pointer.clicks} bar=${presenter ? talkBar() : '-'} group=${group} numlocal=0 local=0x0 lower=${holdOf(0)} raise=${holdOf(1)} layer=${presenter ? '-' : (LAYER_NAMES[barLayer()] ?? 'Base')} crumb=${crumb}`;
+    return `OK STATE page=${api.page()}/${api.pages} title=${open ? 'Choose' : api.title()} caps=${mask & 1 ? 1 : 0} num=${mask & 2 ? 1 : 0} scroll=${mask & 4 ? 1 : 0} compose=0 kana=0 leds=0x${(api.ledMask ? api.ledMask() : BigInt((mask & 2 ? 1 : 0) | (mask & 1 ? 2 : 0) | (mask & 4 ? 4 : 0))).toString(16)} held=0x0 last=${last || '-'} presses=${presses} conn=1 usb=${usb} ble=1 touch=${flag(touching ? 1 : 0)} btn=0 ptr=${ptr} clicks=${pointer.clicks} bar=${presenter ? talkBar() : '-'} group=${group} numlocal=0 local=0x0 lower=${holdOf(0)} raise=${holdOf(1)} layer=${presenter ? '-' : (LAYER_NAMES[barLayer()] ?? 'Base')} dropped=0 stalled=0 crumb=${crumb}`;
   }
 
   const pointerStatus = () => `OK PRESENTER pointer=${api.pointerOn?.() ? pointer.state : 'off'} gain=${pointer.gain} idle=${pointer.idle.toFixed(1)} upright=${pointer.upright} flipx=${pointer.flipx} flipy=${pointer.flipy} reports=${pointer.reports} clicks=${pointer.clicks} scrolls=${pointer.scrolls} mods=${pointer.mods} ble=1 laser=0 bias=0.00,0.00,0.00 fusion=${pointer.fusion} moved=0,0 path=0,0`;
@@ -376,7 +376,7 @@ export function createShell({ board, help, api, image }) {
         return a.length === 1 && a[0] === 'check' ? ['OK HEAP CHECK ok=1'] : ['ERR unknown'];
       case 'stack': return none ? ['OK STACK loop=1716 bar-fx=3508'] : ['ERR unknown'];
       case 'crash': return none ? [`OK CRASH reason=${reason} boots=1 uptime_s=${Math.floor((Date.now() - started) / 1000)} last=- crumbs=0`] : ['ERR unknown'];
-      case 'perf': return none ? [`OK PERF build_ms=21.9 render_ms=72.2 flush_ms=29.8 strips=6 page=${api.page()}`] : ['ERR unknown'];
+      case 'perf': return none ? [`OK PERF build_ms=21.9 render_ms=72.2 flush_ms=29.8 strips=6 page=${api.page()} dropped=0 stalled=0`] : ['ERR unknown'];
       case 'sd': return none ? ['OK SD present=0 (a browser has no SD card)'] : ['ERR unknown'];
       case 'hostleds': {
         if (a.length !== 1) return ['ERR unknown'];

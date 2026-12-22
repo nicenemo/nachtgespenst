@@ -176,7 +176,7 @@ test('C2: the calibration wizard walks its steps and the CoreS3 does not have it
   assert.deepEqual(type('talk start'), ['ERR talk']);
   assert.match(type('talk minutes 17')[0] ?? '', /minutes=15 .* total_s=900/u);
   assert.match(type('talk start')[0] ?? '', /running=1 left_s=(899|900) /u);
-  assert.match(type('state')[0] ?? '', /bar=timer group=- numlocal=0 local=0x0 lower=off raise=off layer=- crumb=\S+$/u);
+  assert.match(type('state')[0] ?? '', /bar=timer group=- numlocal=0 local=0x0 lower=off raise=off layer=- dropped=0 stalled=0 crumb=\S+$/u);
   assert.match(type('talk bar host')[0] ?? '', /bar=host mode=/u);
   assert.deepEqual(type('talk bar purple'), ['ERR talk']);
   assert.match(type('talk stop')[0] ?? '', /running=0 /u);
@@ -288,21 +288,21 @@ test('group long opens a chooser (on Num also one of its groups), and state says
   const { type, document } = page('device');
   assert.deepEqual(type('group apps long'), ['OK GROUP page=0 chooser=1']);
   assert.ok(document.querySelector('.chooser[data-for=apps]'));
-  assert.match(type('state')[0] ?? '', /title=Choose .* group=apps numlocal=0 local=0x0 lower=off raise=off layer=\w+ crumb=Apps · choose$/u);
+  assert.match(type('state')[0] ?? '', /title=Choose .* group=apps numlocal=0 local=0x0 lower=off raise=off layer=\w+ dropped=0 stalled=0 crumb=Apps · choose$/u);
   assert.deepEqual(type('group num long maths'), ['OK GROUP page=0 chooser=1']);
-  assert.match(type('state')[0] ?? '', /title=Choose .* group=num numlocal=0 local=0x0 lower=off raise=off layer=Raise crumb=Raise · Maths$/u);
+  assert.match(type('state')[0] ?? '', /title=Choose .* group=num numlocal=0 local=0x0 lower=off raise=off layer=Raise dropped=0 stalled=0 crumb=Raise · Maths$/u);
   assert.deepEqual(type('group nav long'), ['ERR group']);
   assert.deepEqual(type('group apps long maths'), ['ERR group']);
   assert.deepEqual(type('group num long nonsense'), ['ERR group']);
   assert.deepEqual(type('group num maths'), ['ERR group']);
   const logic = data.NG_KEYMAP.findIndex((/** @type {{title: string}} */ l) => l.title === 'Logic');
   type(`layer ${logic}`);
-  assert.match(type('state')[0] ?? '', /page=\d+\/37 title=Logic .* group=num numlocal=0 local=0x0 lower=off raise=off layer=Raise crumb=Raise · Maths · Logic$/u);
+  assert.match(type('state')[0] ?? '', /page=\d+\/37 title=Logic .* group=num numlocal=0 local=0x0 lower=off raise=off layer=Raise dropped=0 stalled=0 crumb=Raise · Maths · Logic$/u);
 });
 
 test('the clicker says no group and the title as the strip text, and swipe takes a y', () => {
   const { type } = page('clicker');
-  assert.match(type('state')[0] ?? '', / group=- numlocal=0 local=0x0 lower=off raise=off layer=- crumb=Presenter$/u);
+  assert.match(type('state')[0] ?? '', / group=- numlocal=0 local=0x0 lower=off raise=off layer=- dropped=0 stalled=0 crumb=Presenter$/u);
   assert.deepEqual(type('swipe left 250 215'), ['ERR swipe']);
   type('settings on');
   assert.deepEqual(type('swipe left 250 215'), ['OK SWIPE']);
