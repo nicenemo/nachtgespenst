@@ -114,7 +114,9 @@ export function createShell({ board, help, api, image }) {
   const ui = api.screen ?? { settingsOn: false, tab: 'bluetooth', wizard: { active: false, step: 0 } };
   const wizard = ui.wizard;
   const WIZARD_STEPS = ['intro', 'table', 'hold', 'turnright', 'turnleft', 'tiltup', 'tiltdown', 'done'];
-  const summary = () => Object.entries(settings).map(([k, v]) => `${k}=${v}`).join(' ');
+  /** The settings that the clicker lacks: it has no bar effects, no lamp grid and Bluetooth is its only link. */
+  const lacks = (/** @type {string} */ key) => presenter && ['prefer', 'effect', 'smooth'].includes(key);
+  const summary = () => Object.entries(settings).filter(([k]) => !lacks(k)).map(([k, v]) => `${k}=${v}`).join(' ');
   const flag = (/** @type {number} */ v) => (v ? 1 : 0);
 
   /** @param {string} name @returns {Help | undefined} */
@@ -146,13 +148,27 @@ export function createShell({ board, help, api, image }) {
     return `OK STATE page=${api.page()}/${api.pages} title=${open ? 'Choose' : api.title()} caps=${mask & 1 ? 1 : 0} num=${mask & 2 ? 1 : 0} scroll=${mask & 4 ? 1 : 0} compose=0 kana=0 leds=0x${(api.ledMask ? api.ledMask() : BigInt((mask & 2 ? 1 : 0) | (mask & 1 ? 2 : 0) | (mask & 4 ? 4 : 0))).toString(16)} held=0x0 last=${last || '-'} presses=${presses} conn=1 usb=${usb} ble=1 touch=${flag(touching ? 1 : 0)} btn=0 ptr=${ptr} clicks=${pointer.clicks} bar=${presenter ? talkBar() : '-'} group=${group} numlocal=0 local=0x0 lower=${holdOf(0)} raise=${holdOf(1)} layer=${presenter ? '-' : (LAYER_NAMES[barLayer()] ?? 'Base')} dropped=0 stalled=0 crumb=${crumb}`;
   }
 
-  const pointerStatus = () => `OK PRESENTER pointer=${api.pointerOn?.() ? pointer.state : 'off'} gain=${pointer.gain} idle=${pointer.idle.toFixed(1)} upright=${pointer.upright} flipx=${pointer.flipx} flipy=${pointer.flipy} reports=${pointer.reports} clicks=${pointer.clicks} scrolls=${pointer.scrolls} mods=${pointer.mods} ble=1 laser=0 bias=0.00,0.00,0.00 fusion=${pointer.fusion} moved=0,0 path=0,0`;
+  const pointerStatus = () => `OK PRESENTER pointer=${api.pointerOn?.() ? pointer.state : 'off'} gain=${pointer.gain} idle=${pointer.idle.toFixed(Math.round(pointer.idle * 1000) % 100 ? 3 : 1)} upright=${pointer.upright} flipx=${pointer.flipx} flipy=${pointer.flipy} reports=${pointer.reports} clicks=${pointer.clicks} scrolls=${pointer.scrolls} mods=${pointer.mods} ble=1 laser=0 bias=0.00,0.00,0.00 fusion=${pointer.fusion} moved=0,0 path=0,0`;
+
+  /**
+   * The reply for one setting: its field of the long reply, so that the two cannot differ.
+   * @param {string} command the command, in capitals
+   * @param {string} fields the fields of the long reply that are settings
+   * @param {string | undefined} key the setting asked for
+   * @returns {string} the reply line
+   */
+  function answerOne(command, fields, key) {
+    const field = fields.split(' ').find((f) => f.startsWith(`${key}=`));
+    return field ? `OK ${command} ${field}` : `ERR ${command.toLowerCase()}`;
+  }
 
   /** @param {string[]} a @returns {string[]} */
   function set(a) {
     if (a.length === 0) return [`OK SET ${summary()}`];
     const [key, value] = a;
+    if (a.length === 1) return [answerOne('SET', summary(), key)];
     if (a.length !== 2 || key === undefined || value === undefined) return ['ERR unknown'];
+    if (lacks(key)) return ['ERR set'];
     const n = whole(value);
     /** @param {number} lo @param {number} hi */
     const within = (lo, hi) => n !== null && n >= lo && n <= hi;
@@ -210,6 +226,7 @@ export function createShell({ board, help, api, image }) {
       api.mouse?.(MOUSE_BUTTONS[second ?? 'left'] ?? 1, 0, 0, 0);
       return ['OK POINTER CLICK'];
     }
+    if (a.length === 1 && setter) return [answerOne('POINTER', ['gain', 'idle', 'upright', 'flipx', 'flipy', 'fusion'].includes(first) ? pointerStatus() : '', first)];
     const ticks = whole(second);
     if (first === 'scroll' && a.length === 2 && ticks !== null && ticks >= -127 && ticks <= 127) {
       if (ticks !== 0) {
@@ -298,7 +315,8 @@ export function createShell({ board, help, api, image }) {
     if (extra !== undefined) return ['ERR unknown'];
     if (what === 'log' && arg === undefined) return ['OK BLE LOG 0 nvs_used=0 nvs_free=0 nvs_total=0 (a browser has no Bluetooth log)'];
     if ((what === 'on' || what === 'off') && arg === undefined) { ble.on = what === 'on'; return [`OK BLE ${what.toUpperCase()}`]; }
-    if (what === 'slot' && arg !== undefined) {
+    if (what === 'slot' && arg === undefined) return [`OK BLE slot=${ble.slot}`];
+    if (what === 'slot') {
       const k = slotOf(arg);
       if (k === null) return ['ERR ble'];
       ble.slot = k; ble.pairing = false;
@@ -578,6 +596,7 @@ export function createShell({ board, help, api, image }) {
         if (word === undefined && a.length === 0) return [talkStatus()];
         if (word === 'start' && a.length === 1) { if (talk.minutes === 0) return ['ERR talk']; if (!talk.startedAt) talk.startedAt = Date.now(); return [talkStatus()]; }
         if (word === 'stop' && a.length === 1) { talk.startedAt = 0; return [talkStatus()]; }
+        if (a.length === 1 && ['minutes', 'haptics', 'flash', 'mode'].includes(word ?? '')) return [answerOne('TALK', talkStatus(), word)];
         const minutes = whole(value);
         if (word === 'minutes' && a.length === 2 && minutes !== null && minutes >= 0 && minutes <= 90) {
           talk.minutes = minutes <= 0 ? 0 : Math.max(5, Math.floor(minutes / 5) * 5);

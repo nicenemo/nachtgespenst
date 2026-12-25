@@ -110,6 +110,36 @@ test('S3: set, leds, prefer, only', () => {
   assert.deepEqual(type('bl 999'), ['ERR bl']);
 });
 
+test('S3: one setting is read back without a value', () => {
+  const { type } = page('device');
+  const fields = (type('set')[0] ?? '').replace('OK SET ', '').split(' ');
+  assert.equal(fields.length, 9);
+  for (const field of fields) assert.deepEqual(type(`set ${field.split('=')[0]}`), [`OK SET ${field}`]);
+  type('set dim 30');
+  assert.deepEqual(type('set dim'), ['OK SET dim=30']);
+  assert.deepEqual(type('set defaults'), ['ERR set'], 'an action has no value');
+  assert.deepEqual(type('set nonsense'), ['ERR set']);
+  assert.deepEqual(type('ble slot'), ['OK BLE slot=1']);
+  type('ble slot 2');
+  assert.deepEqual(type('ble slot'), ['OK BLE slot=2']);
+  assert.deepEqual(type('pointer gain'), ['ERR unknown'], 'only the clicker has the air mouse');
+});
+
+test('C2: one setting of the clicker is read back without a value', () => {
+  const { type } = page('clicker');
+  assert.match(type('set')[0] ?? '', /^OK SET led=on bright=40 ledidle=0 bl=128 dim=60 off=300$/u);
+  for (const key of ['prefer', 'effect', 'smooth']) assert.deepEqual(type(`set ${key}`), ['ERR set'], key);
+  assert.deepEqual(type('set effect none'), ['ERR set']);
+  for (const field of ['gain=20', 'idle=2.0', 'upright=0', 'flipx=0', 'flipy=0', 'fusion=1']) assert.deepEqual(type(`pointer ${field.split('=')[0]}`), [`OK POINTER ${field}`]);
+  type('pointer idle 1.25');
+  assert.deepEqual(type('pointer idle'), ['OK POINTER idle=1.250']);
+  for (const word of ['nonsense', 'reports', 'laser']) assert.deepEqual(type(`pointer ${word}`), ['ERR pointer'], word);
+  for (const field of ['minutes=0', 'haptics=0', 'flash=0', 'mode=stage']) assert.deepEqual(type(`talk ${field.split('=')[0]}`), [`OK TALK ${field}`]);
+  type('talk minutes 20');
+  assert.deepEqual(type('talk minutes'), ['OK TALK minutes=20']);
+  assert.deepEqual(type('talk bar'), ['ERR talk'], 'not a setting');
+});
+
 test('the terminal: history with the arrow keys and Tab completion', () => {
   const { type, input, document } = page('device');
   type('ping');

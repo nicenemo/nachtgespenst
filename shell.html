@@ -65,10 +65,10 @@
 <tr><td><a href="#cmd-up"><code>up</code></a></td><td><code>up</code></td><td>Release the touch that down is holding.</td></tr>
 <tr><td><a href="#cmd-btn"><code>btn</code></a></td><td><code>btn &lt;a|b|c&gt; &lt;down|up&gt;</code></td><td>Press or release a button of the Core2 (A previous page of the lit layer button, B Locks, C next page of it).</td></tr>
 <tr><td><a href="#cmd-clicker"><code>clicker</code></a></td><td><code>clicker &lt;prev|next|start|blank|end|laser&gt;</code></td><td>Type the key of a presenter button (Core2 only). It really types on the host!</td></tr>
-<tr><td><a href="#cmd-pointer"><code>pointer</code></a></td><td><code>pointer [on|off|toggle|click [left|right|middle]|scroll &lt;n&gt;|&lt;setting&gt; &lt;value&gt;|feed &lt;yaw&gt; &lt;pitch&gt;]</code></td><td>The air mouse of the presenter (Core2 only): switch it, tune it, click.</td></tr>
+<tr><td><a href="#cmd-pointer"><code>pointer</code></a></td><td><code>pointer [on|off|toggle|click [left|right|middle]|scroll &lt;n&gt;|&lt;setting&gt; [&lt;value&gt;]|feed &lt;yaw&gt; &lt;pitch&gt;]</code></td><td>The air mouse of the presenter (Core2 only): switch it, tune it, click.</td></tr>
 <tr><td><a href="#cmd-imu"><code>imu</code></a></td><td><code>imu &lt;x&gt; &lt;y&gt; &lt;z&gt;</code></td><td>Pretend the gyroscope turns around its three axes (degrees per second) for 0.6 s (Core2 only, for tests).</td></tr>
 <tr><td><a href="#cmd-accel"><code>accel</code></a></td><td><code>accel &lt;x&gt; &lt;y&gt; &lt;z&gt;</code></td><td>Pretend the accelerometer reads this (in g) for 0.6 s (Core2 only, for tests).</td></tr>
-<tr><td><a href="#cmd-talk"><code>talk</code></a></td><td><code>talk [start|stop|minutes &lt;n&gt;|haptics on|off|flash on|off|mode rehearse|stage|sync &lt;n&gt;|run s|n|p|e|log|bar &lt;state&gt;|bar auto]</code></td><td>The talk timer, the vibration and the stage bar of the clicker (Core2 only).</td></tr>
+<tr><td><a href="#cmd-talk"><code>talk</code></a></td><td><code>talk [start|stop|minutes [&lt;n&gt;]|haptics [on|off]|flash [on|off]|mode [rehearse|stage]|sync &lt;n&gt;|run s|n|p|e|log|bar &lt;state&gt;|bar auto]</code></td><td>The talk timer, the vibration and the stage bar of the clicker (Core2 only).</td></tr>
 <tr><td><a href="#cmd-mag"><code>mag</code></a></td><td><code>mag [start [&lt;seconds&gt;]|stop]</code></td><td>Measure the magnetometer and say whether its heading can be trusted (the CoreS3 only).</td></tr>
 <tr><td><a href="#cmd-calibrate"><code>calibrate</code></a></td><td><code>calibrate [start|rezero|next|back|cancel|reset]</code></td><td>The pointer calibration wizard of the clicker: start it, go to the next or the previous step, leave it, or put the stored values back.</td></tr>
 <tr><td><a href="#cmd-buzz"><code>buzz</code></a></td><td><code>buzz &lt;tick|firm|two|three|long&gt;</code></td><td>Run one vibration pattern of the calibration wizard (Core2 only).</td></tr>
@@ -85,10 +85,10 @@
 <tr><td><a href="#cmd-wake"><code>wake</code></a></td><td><code>wake</code></td><td>Restart the idle timers: screen and LED bar on again.</td></tr>
 <tr><td><a href="#cmd-bl"><code>bl</code></a></td><td><code>bl &lt;16..255|auto&gt;</code></td><td>Fixed backlight, or auto for the stored dim and off times.</td></tr>
 <tr><td><a href="#cmd-leds"><code>leds</code></a></td><td><code>leds [off|locks|on|layer]</code></td><td>The LED bar: off (also cuts the 5 V rail of the base), only the host lock state, the status display, or the layer colours.</td></tr>
-<tr><td><a href="#cmd-ble"><code>ble</code></a></td><td><code>ble [slot &lt;n&gt;|pair [&lt;n&gt;|off]|forget [&lt;n&gt;|all]|on|off|log]</code></td><td>The three Bluetooth slots: show them, select one, pair a new host, forget a host, switch Bluetooth on or off.</td></tr>
+<tr><td><a href="#cmd-ble"><code>ble</code></a></td><td><code>ble [slot [&lt;n&gt;]|pair [&lt;n&gt;|off]|forget [&lt;n&gt;|all]|on|off|log]</code></td><td>The three Bluetooth slots: show them, select one, pair a new host, forget a host, switch Bluetooth on or off.</td></tr>
 <tr><td><a href="#cmd-settings"><code>settings</code></a></td><td><code>settings [on|off|bluetooth|leds|screen|unicode|pointer]</code></td><td>The settings: open them on their list, close them, or open the screen of a topic.</td></tr>
 <tr><td><a href="#cmd-hostleds"><code>hostleds</code></a></td><td><code>hostleds &lt;mask&gt;</code></td><td>Show a LED state as if the host had sent it (a test and demo command).</td></tr>
-<tr><td><a href="#cmd-set"><code>set</code></a></td><td><code>set [&lt;key&gt; &lt;value&gt;]</code></td><td>Show or change the stored settings.</td></tr>
+<tr><td><a href="#cmd-set"><code>set</code></a></td><td><code>set [&lt;key&gt; [&lt;value&gt;]]</code></td><td>Show or change the stored settings.</td></tr>
 <tr><td><a href="#cmd-prefer"><code>prefer</code></a></td><td><code>prefer [usb|ble|both]</code></td><td>Which link carries the keys when both are connected.</td></tr>
 <tr><td><a href="#cmd-only"><code>only</code></a></td><td><code>only &lt;usb|ble&gt;</code></td><td>Never use the other link, even if the chosen one is down.</td></tr>
 <tr><td><a href="#cmd-sd"><code>sd</code></a></td><td><code>sd</code></td><td>Is there an SD card, which type, how big, how much is used.</td></tr>
@@ -231,10 +231,10 @@
 <p>Reply:</p><ul><li><code>OK CLICKER | ERR clicker</code></li></ul>
 <pre>clicker next</pre>
 <h2 id="cmd-pointer">pointer</h2>
-<p><code>pointer [on|off|toggle|click [left|right|middle]|scroll &lt;n&gt;|&lt;setting&gt; &lt;value&gt;|feed &lt;yaw&gt; &lt;pitch&gt;]</code></p>
+<p><code>pointer [on|off|toggle|click [left|right|middle]|scroll &lt;n&gt;|&lt;setting&gt; [&lt;value&gt;]|feed &lt;yaw&gt; &lt;pitch&gt;]</code></p>
 <p>The air mouse of the presenter (Core2 only): switch it, tune it, click.</p>
-<p>Without arguments it prints the state. The pointer is off until it is switched on. While on, it moves the mouse pointer of the host when the board is turned, and falls asleep by itself after a few seconds of holding still, until it is moved again. Settings: gain 1 to 100 (pixels per degree), idle 0.5 to 30 (seconds still before it sleeps), upright on|off (hold the board upright instead of flat), flipx on|off, flipy on|off, fusion on|off (split the rotation along gravity with the accelerometer instead of using the two axes of the board: a sweep to the side stays horizontal when the board is rolled; on by default). feed pretends the board turns at yaw and pitch degrees per second for 0.6 s (for tests). click presses a mouse button (left by default). scroll turns the vertical wheel n ticks (positive up, negative down). While the laser is on (the latch of the clicker command), click is refused (ERR pointer): only the Laser tile or the next laser, or the 30 s, give the clicks back.</p>
-<p>Reply:</p><ul><li><code>OK PRESENTER pointer=off|still|moving gain=.. idle=.. laser=0|1 .. fusion=0|1 moved=&lt;dx&gt;,&lt;dy&gt; path=&lt;x&gt;,&lt;y&gt; (the counts sent since the pointer was switched on: the net movement and the total path, to measure how it feels) | OK POINTER SET | ERR pointer</code></li></ul>
+<p>Without arguments it prints the state. The pointer is off until it is switched on. While on, it moves the mouse pointer of the host when the board is turned, and falls asleep by itself after a few seconds of holding still, until it is moved again. Settings: gain 1 to 100 (pixels per degree), idle 0.5 to 30 (seconds still before it sleeps), upright on|off (hold the board upright instead of flat), flipx on|off, flipy on|off, fusion on|off (split the rotation along gravity with the accelerometer instead of using the two axes of the board: a sweep to the side stays horizontal when the board is rolled; on by default). A setting without a value answers that one setting. feed pretends the board turns at yaw and pitch degrees per second for 0.6 s (for tests). click presses a mouse button (left by default). scroll turns the vertical wheel n ticks (positive up, negative down). While the laser is on (the latch of the clicker command), click is refused (ERR pointer): only the Laser tile or the next laser, or the 30 s, give the clicks back.</p>
+<p>Reply:</p><ul><li><code>OK PRESENTER pointer=off|still|moving gain=.. idle=.. laser=0|1 .. fusion=0|1 moved=&lt;dx&gt;,&lt;dy&gt; path=&lt;x&gt;,&lt;y&gt; (the counts sent since the pointer was switched on: the net movement and the total path, to measure how it feels) | OK POINTER SET | OK POINTER &lt;setting&gt;=&lt;value&gt; | ERR pointer</code></li></ul>
 <pre>pointer on</pre>
 <h2 id="cmd-imu">imu</h2>
 <p><code>imu &lt;x&gt; &lt;y&gt; &lt;z&gt;</code></p>
@@ -249,10 +249,10 @@
 <p>Reply:</p><ul><li><code>OK ACCEL</code></li></ul>
 <pre>accel 0 1 0</pre>
 <h2 id="cmd-talk">talk</h2>
-<p><code>talk [start|stop|minutes &lt;n&gt;|haptics on|off|flash on|off|mode rehearse|stage|sync &lt;n&gt;|run s|n|p|e|log|bar &lt;state&gt;|bar auto]</code></p>
+<p><code>talk [start|stop|minutes [&lt;n&gt;]|haptics [on|off]|flash [on|off]|mode [rehearse|stage]|sync &lt;n&gt;|run s|n|p|e|log|bar &lt;state&gt;|bar auto]</code></p>
 <p>The talk timer, the vibration and the stage bar of the clicker (Core2 only).</p>
-<p>Set the length of the talk (5 to 90 minutes in steps of 5, 0 is off; also in the Talk topic of the settings) and start the timer with start or a long press of button B (about a second; shorter switches the air mouse, two seconds open the settings). While it runs, the ten lamps are the time left, going out from the top: peach, amber for the last two minutes, a coral pulse in overtime. haptics on makes the motor tick at two minutes left, at zero and in overtime, and after every Previous and Next that was sent (two buzzes when it could not be); flash on gives a dim flash of the bar instead. The bar is otherwise dark unless it has something to say, by priority: host gone, battery low, click flash, timer, air mouse. mode rehearse counts the slides and records how long each stays up; the next run compares against it and ticks twice when a slide takes longer than the reference plus the larger of 15 seconds and 20 percent. sync &lt;n&gt; corrects the count. log prints the pace as CSV (slide,seconds,reference), kept in RAM only. run s|n|p|e and bar &lt;state&gt; exist for tests; bar auto goes back to the rules.</p>
-<p>Reply:</p><ul><li><code>OK TALK minutes=&lt;n&gt; running=&lt;0|1&gt; left_s=&lt;s&gt; total_s=&lt;s&gt; over=&lt;0|1&gt; haptics=&lt;0|1&gt; flash=&lt;0|1&gt; bar=&lt;state&gt; mode=&lt;stage|rehearse&gt; slide=&lt;n&gt; | OK TALK LOG slide,seconds,reference and a line per slide | ERR talk</code></li></ul>
+<p>Set the length of the talk (5 to 90 minutes in steps of 5, 0 is off; also in the Talk topic of the settings) and start the timer with start or a long press of button B (about a second; shorter switches the air mouse, two seconds open the settings). While it runs, the ten lamps are the time left, going out from the top: peach, amber for the last two minutes, a coral pulse in overtime. haptics on makes the motor tick at two minutes left, at zero and in overtime, and after every Previous and Next that was sent (two buzzes when it could not be); flash on gives a dim flash of the bar instead. The bar is otherwise dark unless it has something to say, by priority: host gone, battery low, click flash, timer, air mouse. mode rehearse counts the slides and records how long each stays up; the next run compares against it and ticks twice when a slide takes longer than the reference plus the larger of 15 seconds and 20 percent. sync &lt;n&gt; corrects the count. minutes, haptics, flash and mode without a value answer that one setting. log prints the pace as CSV (slide,seconds,reference), kept in RAM only. run s|n|p|e and bar &lt;state&gt; exist for tests; bar auto goes back to the rules.</p>
+<p>Reply:</p><ul><li><code>OK TALK minutes=&lt;n&gt; running=&lt;0|1&gt; left_s=&lt;s&gt; total_s=&lt;s&gt; over=&lt;0|1&gt; haptics=&lt;0|1&gt; flash=&lt;0|1&gt; bar=&lt;state&gt; mode=&lt;stage|rehearse&gt; slide=&lt;n&gt; | OK TALK &lt;setting&gt;=&lt;value&gt; | OK TALK LOG slide,seconds,reference and a line per slide | ERR talk</code></li></ul>
 <pre>talk minutes 20</pre>
 <h2 id="cmd-mag">mag</h2>
 <p><code>mag [start [&lt;seconds&gt;]|stop]</code></p>
@@ -323,7 +323,7 @@
 <h2 id="cmd-perf">perf</h2>
 <p><code>perf</code></p>
 <p>How long the last page took to build, render and flush.</p>
-<p>Reply:</p><ul><li><code>OK PERF build_us=... render_us=... flush_us=... dropped=0 stalled=0</code></li></ul>
+<p>Reply:</p><ul><li><code>OK PERF build_ms=... render_ms=... flush_ms=... strips=n page=n dropped=0 stalled=0</code></li></ul>
 <pre>perf</pre>
 <h2 id="cmd-reset">reset</h2>
 <p><code>reset</code></p>
@@ -348,10 +348,10 @@
 <p>Reply:</p><ul><li><code>OK LEDS OFF | OK LEDS led=on bright=40 ...</code></li></ul>
 <pre>leds locks</pre>
 <h2 id="cmd-ble">ble</h2>
-<p><code>ble [slot &lt;n&gt;|pair [&lt;n&gt;|off]|forget [&lt;n&gt;|all]|on|off|log]</code></p>
+<p><code>ble [slot [&lt;n&gt;]|pair [&lt;n&gt;|off]|forget [&lt;n&gt;|all]|on|off|log]</code></p>
 <p>The three Bluetooth slots: show them, select one, pair a new host, forget a host, switch Bluetooth on or off.</p>
-<p>Like the profiles of a ZMK keyboard: each of the three slots has its own address and its own bond, so a host sees three keyboards. Only the active slot advertises, and a new host can bond only within 60 seconds after ble pair (or the Pair button of the settings); any other host is dropped. Without an argument it shows the state. slot n selects a slot, pair [n] forgets its host and opens the window, forget [n|all] forgets hosts, off stops advertising and keeps the slots. log lists the last twelve events, oldest first, after a line with NVS use; an 0x5xx status means the board failed the pairing, 0x6xx the host. After an update from before the slots every host pairs again: the address is new.</p>
-<p>Reply:</p><ul><li><code>OK BLE on=1 slot=1 connected=1 pairing=0 bonds=1 slots=a4:c3:f0:12:34:56,-,- | OK BLE LOG 3 nvs_used=120 nvs_free=380 nvs_total=500 | OK BLE SLOT 2 | OK BLE PAIR 1 60 | OK BLE PAIR OFF | OK BLE FORGOT 1 | OK BLE ON | ERR ble</code></li></ul>
+<p>Like the profiles of a ZMK keyboard: each of the three slots has its own address and its own bond, so a host sees three keyboards. Only the active slot advertises, and a new host can bond only within 60 seconds after ble pair (or the Pair button of the settings); any other host is dropped. Without an argument it shows the state. slot n selects a slot and slot alone answers the one in use, pair [n] forgets its host and opens the window, forget [n|all] forgets hosts, off stops advertising and keeps the slots. log lists the last twelve events, oldest first, after a line with NVS use; an 0x5xx status means the board failed the pairing, 0x6xx the host. After an update from before the slots every host pairs again: the address is new.</p>
+<p>Reply:</p><ul><li><code>OK BLE on=1 slot=1 connected=1 pairing=0 bonds=1 slots=a4:c3:f0:12:34:56,-,- | OK BLE LOG 3 nvs_used=120 nvs_free=380 nvs_total=500 | OK BLE SLOT 2 | OK BLE slot=1 | OK BLE PAIR 1 60 | OK BLE PAIR OFF | OK BLE FORGOT 1 | OK BLE ON | ERR ble</code></li></ul>
 <pre>ble pair 2</pre>
 <h2 id="cmd-settings">settings</h2>
 <p><code>settings [on|off|bluetooth|leds|screen|unicode|pointer]</code></p>
@@ -366,10 +366,10 @@
 <p>Reply:</p><ul><li><code>OK HOSTLEDS 0x20 | ERR hostleds</code></li></ul>
 <pre>hostleds 0x20</pre>
 <h2 id="cmd-set">set</h2>
-<p><code>set [&lt;key&gt; &lt;value&gt;]</code></p>
+<p><code>set [&lt;key&gt; [&lt;value&gt;]]</code></p>
 <p>Show or change the stored settings.</p>
-<p>Keys: led (off|locks|on|layer), effect (none|nightrider|breath|rainbow|comet|sparkle|vu; they run with led layer), bright 1..120, ledidle 0..1440 minutes (0 never), bl 16..255, dim 5..3600 seconds, off 15..65535 seconds and later than dim (a dim that passes off moves off to dim + 10), prefer (usb|ble|both), smooth (on|off: draw the lamp grid of the Lamps: screen page with a smooth, bilinear blend between the lamps instead of flat blocks; off by default, because it costs drawing time on big pictures), defaults (any value restores everything). A valid value is stored at once. On the clicker only led, bright, ledidle, bl, dim, off and defaults exist: effect, prefer and smooth answer ERR set there (it has no bar effects, no lamp grid and Bluetooth is its only link), and the reply has none of those three fields.</p>
-<p>Reply:</p><ul><li><code>OK SET led=on bright=40 ledidle=0 bl=128 dim=60 off=300 prefer=usb effect=none smooth=off | ERR set</code></li></ul>
+<p>Keys: led (off|locks|on|layer), effect (none|nightrider|breath|rainbow|comet|sparkle|vu; they run with led layer), bright 1..120, ledidle 0..1440 minutes (0 never), bl 16..255, dim 5..3600 seconds, off 15..65535 seconds and later than dim (a dim that passes off moves off to dim + 10), prefer (usb|ble|both), smooth (on|off: draw the lamp grid of the Lamps: screen page with a smooth, bilinear blend between the lamps instead of flat blocks; off by default, because it costs drawing time on big pictures), defaults (any value restores everything). A valid value is stored at once. A key without a value answers that one setting, in the words and units of the long reply (set dim answers dim=60), so that a test can read a setting before it changes it. On the clicker only led, bright, ledidle, bl, dim, off and defaults exist: effect, prefer and smooth answer ERR set there (it has no bar effects, no lamp grid and Bluetooth is its only link), and the reply has none of those three fields.</p>
+<p>Reply:</p><ul><li><code>OK SET led=on bright=40 ledidle=0 bl=128 dim=60 off=300 prefer=usb effect=none smooth=off | OK SET &lt;key&gt;=&lt;value&gt; | ERR set</code></li></ul>
 <pre>set effect nightrider</pre>
 <h2 id="cmd-prefer">prefer</h2>
 <p><code>prefer [usb|ble|both]</code></p>
