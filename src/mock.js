@@ -974,7 +974,7 @@ export function start(env) {
         ],
         chooser: { open: openChooser, at: () => chooserAt },
         layers: {
-          tap: (/** @type {0 | 1} */ k) => tapLayer(k),
+          tap: tapLayer,
           hold: (/** @type {0 | 1} */ k) => latch.hold(k),
           bar: barLayer,
           slot: (/** @type {number} */ k, /** @type {boolean} */ long) => pressSlot(k, long),
@@ -1003,7 +1003,7 @@ export function start(env) {
     go,
     state: () => ({ page, mask }),
     /** The lit LEDs as the mask of the keyboard output report, and a way to set them as the shell command hostleds does. */
-    leds: () => ledMask(),
+    leds: ledMask,
     setLeds: setLedMask,
     /** The mode of the LED bar, as set led does: off, locks, on (the status display) or layer. */
     ledMode: (/** @type {string} */ mode) => { ledMode = mode; drawBar(); },

@@ -272,7 +272,7 @@ export function startDemoPage(env) {
   /** @type {ReturnType<typeof createTalk>} */
   const talk = createTalk(slides, {
     onSlide: showSlide,
-    onTick: () => showProgress(),
+    onTick: showProgress,
     demoRunning: () => runner.running(),
   });
   function showProgress() {
