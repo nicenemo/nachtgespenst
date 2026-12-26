@@ -104,7 +104,7 @@
 <thead><tr><th scope="col">Command</th><th scope="col">Usage</th><th scope="col">What it does</th></tr></thead>
 <tbody>
 <tr><td><a href="#cmd-lamps"><code>lamps</code></a></td><td><code>lamps [reset | grid &lt;cols&gt; &lt;rows&gt; | get &lt;id&gt; | bright &lt;n&gt; | worker &lt;on|off&gt;]</code></td><td>The LampArray: counters, the lamp grid, one lamp, the bar brightness, the bar worker task.</td></tr>
-<tr><td><a href="#cmd-disk"><code>disk</code></a></td><td><code>disk [reset | dir | sound &lt;on|off&gt;]</code></td><td>The Disk demo: the state of the transfer, forget it, list the SD card, mute the modem sounds.</td></tr>
+<tr><td><a href="#cmd-disk"><code>disk</code></a></td><td><code>disk [reset | dir | sound &lt;on|off&gt;]</code></td><td>The Disk demo: the state of the transfer, forget it, list the files on the SD card, mute the modem sounds.</td></tr>
 <tr><td><a href="#cmd-mic"><code>mic</code></a></td><td><code>mic [on|off]</code></td><td>Switch the microphone on or off, or show what it hears.</td></tr>
 <tr><td><a href="#cmd-wave"><code>wave</code></a></td><td><code>wave</code></td><td>The last microphone buffer: 512 samples of 16 bits as hex (for tests).</td></tr>
 <tr><td><a href="#cmd-bar"><code>bar</code></a></td><td><code>bar</code></td><td>The colours of the ten bar LEDs as hex (for tests).</td></tr>
@@ -115,7 +115,7 @@
 <h2 id="cmd-help">help</h2>
 <p><code>help [&lt;command&gt;]</code></p>
 <p>List the commands, or explain one.</p>
-<p>Without an argument the commands are listed with a one-line summary. With a command name the full text of that command is printed: from help.txt on the SD card when there is one, otherwise the usage line and the summary that are built into the firmware. Only the commands of this image are listed: a command of a component the image does not have (Disk, telemetry and the lamp grid outside the demo, the presenter outside the clicker, the keymap on the clicker) is left out and answers ERR unknown.</p>
+<p>Without an argument the commands are listed with a one-line summary. With a command name the full text of that command is printed: from /disk/help.txt on the SD card when there is one, otherwise the usage line and the summary that are built into the firmware. Only the commands of this image are listed: a command of a component the image does not have (Disk, telemetry and the lamp grid outside the demo, the presenter outside the clicker, the keymap on the clicker) is left out and answers ERR unknown.</p>
 <p>Reply:</p><ul><li><code>OK HELP, then the lines | ERR help unknown</code></li></ul>
 <pre>help layer</pre>
 <h2 id="cmd-ping">ping</h2>
@@ -421,8 +421,8 @@
 <pre>lamps grid 160 95</pre>
 <h2 id="cmd-disk">disk</h2>
 <p><code>disk [reset | dir | sound &lt;on|off&gt;]</code></p>
-<p>The Disk demo: the state of the transfer, forget it, list the SD card, mute the modem sounds.</p>
-<p>Without an argument the state of the transfer is shown: blocks, speeds, the SHA-256 of the board and of the PC, whether the file was saved. See the manual of the Disk demo. The last fields count the way back (LOAD) from its start: lampreports (lamp reports that reached the board, any kind), frames (completed lamp frames handed to the Disk demo), dropped (frames it ignored), credits and resends (credit frames accepted), sendok and sendfail (game pad reports sent back and refused or timed out), sendmaxus (the slowest send, microseconds) and creditage (milliseconds since the last credit, -1 before the first). speaker=1 and mic=1 say whether the speaker and the microphone are running (not just present): the sounds need speaker=1 and mic=0 (they share the I2S port); the speaker starts with the Disk page or with the first sound.</p>
+<p>The Disk demo: the state of the transfer, forget it, list the files on the SD card, mute the modem sounds.</p>
+<p>Without an argument the state of the transfer is shown: blocks, speeds, the SHA-256 of the board and of the PC, whether the file was saved. See the manual of the Disk demo. The last fields count the way back (LOAD) from its start: lampreports (lamp reports that reached the board, any kind), frames (completed lamp frames handed to the Disk demo), dropped (frames it ignored), credits and resends (credit frames accepted), sendok and sendfail (game pad reports sent back and refused or timed out), sendmaxus (the slowest send, microseconds) and creditage (milliseconds since the last credit, -1 before the first). speaker=1 and mic=1 say whether the speaker and the microphone are running (not just present): the sounds need speaker=1 and mic=0 (they share the I2S port); the speaker starts with the Disk page or with the first sound. The files are in the folder `/disk` of the card; the PC can neither read nor write anything outside it.</p>
 <p>Reply:</p><ul><li><code>OK DISK state=done ok=74 ... speaker=1 mic=0 ... | OK DISK RESET | OK DIR, then the files | OK DISK SOUND ON</code></li></ul>
 <pre>disk dir</pre>
 <h2 id="cmd-mic">mic</h2>
