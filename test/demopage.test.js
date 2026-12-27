@@ -88,7 +88,10 @@ test('the shell answers the commands of the lamps', async (t) => {
   lamps.setBar([0xff0000, 0, 0, 0, 0, 0, 0, 0, 0, 0x00ff00]);
   assert.equal(type('bar')[0], 'OK BAR ff0000 000000 000000 000000 000000 000000 000000 000000 000000 00ff00');
   assert.match(type('lamps')[0] ?? '', /^OK LAMPS mode=auto lamps=10 grid=0x0 /u);
-  assert.match(type('lamps grid 16 12')[0] ?? '', /^OK LAMPS GRID 16 12 lamps=192 max=60800$/u);
+  assert.match(type('lamps grid 16 12')[0] ?? '', /^OK LAMPS GRID 16 12 lamps=192 max=55680$/u);
+  assert.match(type('lamps grid 320 174')[0] ?? '', /^OK LAMPS GRID 320 174 /u);
+  assert.deepEqual(type('lamps grid 320 175'), ['ERR grid']);
+  assert.match(type('lamps grid 16 12')[0] ?? '', /^OK /u);
   assert.match(type('lamps')[0] ?? '', /grid=16x12/u);
   assert.equal(type('wave')[0]?.length, 'OK WAVE '.length + 2048);
   assert.deepEqual(type('lamps reset'), ['OK LAMPS RESET']);

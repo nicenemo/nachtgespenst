@@ -29,7 +29,7 @@ function gridCanvas(document, grid) {
 
 /**
  * What the LCD of the device draws on its bar lamp page (Lamps.cpp, drawBarPage): ten swatches in the lamp colours with the intensity under each (the effects always
- * use 255), on the lamp area of 320 x 190. The lamp numbers that the firmware draws below the intensity are hidden by its status strip, so they are left out here too. The same drawing serves the screen of the board (scale 1) and the lamps on the PC (scaled up).
+ * use 255), on the lamp area of 320 x 174. The lamp numbers that the firmware draws below the intensity are hidden by its status strip, so they are left out here too. The same drawing serves the screen of the board (scale 1) and the lamps on the PC (scaled up).
  * @param {CanvasRenderingContext2D} g
  * @param {number} x left of the area
  * @param {number} y top of the area

@@ -2,6 +2,7 @@
 // The replies follow docs/shell/commands.txt.
 
 import { level } from './audio.js';
+import { AREA_H, AREA_W } from './lamps.js';
 
 /**
  * Makes the handler for these commands.
@@ -30,9 +31,9 @@ export function createOptional(lamps, wave, bar = () => lamps.snapshot().bar) {
         if (a === 'grid' && /^\d+$/u.test(b ?? '') && /^\d+$/u.test(c ?? '')) {
           const cols = Number(b);
           const rows = Number(c);
-          if (cols < 1 || rows < 1 || cols * rows > 60800) return ['ERR grid'];
+          if (cols < 1 || rows < 1 || cols > AREA_W || rows > AREA_H) return ['ERR grid'];
           lamps.setGrid(new Array(cols * rows).fill(0), cols, rows);
-          return [`OK LAMPS GRID ${cols} ${rows} lamps=${cols * rows} max=60800`];
+          return [`OK LAMPS GRID ${cols} ${rows} lamps=${cols * rows} max=${AREA_W * AREA_H}`];
         }
         if (a === 'get' && /^\d+$/u.test(b ?? '')) {
           const id = Number(b);

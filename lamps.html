@@ -44,7 +44,7 @@
 <p>A <b>HID LampArray</b> is the standard way for a keyboard, a mouse or a light strip to tell a computer "these are my lamps, here is where they are, set their colours". Windows 11 uses it for Dynamic Lighting. For this project it turns the board's ten-LED bar and its screen into lamps that any computer can paint, with no driver and no serial cable. This page is the result of the test bench, run on 19 November 2026 on a Linux laptop with two Bluetooth controllers.</p>
 <h2>What was built</h2>
 <ul>
-<li><b>One LampArray on both boards.</b> Lamps 0 to 9 are the LED bar; lamps 10 and up are a grid of screen lamps whose size can be changed at run time, from 8 &times; 6 up to 320 &times; 190, so one lamp can be a single pixel of the 320 &times; 240 screen.</li>
+<li><b>One LampArray on both boards.</b> Lamps 0 to 9 are the LED bar; lamps 10 and up are a grid of screen lamps whose size can be changed at run time, from 8 &times; 6 up to 320 &times; 174 (190 until December 2026), so one lamp can be a single pixel of the 320 &times; 240 screen.</li>
 <li><b>The standard reports.</b> Attributes, per-lamp position and colour depth, multi update (eight lamps in 51 bytes), range update (one colour for many lamps) and the autonomous-mode switch, in a 434-byte report descriptor that Linux accepts over USB and over Bluetooth.</li>
 <li><b>Two test pages</b> after the Locks page: one shows the screen lamps, one the ten bar lamps with their intensity. The other pages keep their layer colours.</li>
 <li><b><code>LampTest</code></b>, a JBang tool that talks to the board through the raw HID interface and checks the result three ways: by reading the lamp back over serial, by comparing a screenshot with the lamps, and by filming the bar with a webcam.</li>

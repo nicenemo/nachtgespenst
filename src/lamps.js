@@ -1,9 +1,9 @@
 // The state of the lamps of the fake board: the ten lamps of the LED bar and, on the grid page, a grid of lamps. The demos write into it;
 // the screen of the fake board and the "lamps on the PC" panel read from it. Colours are 0xRRGGBB.
 
-/** The lamp area of the device screen: 320 x 190 pixels. */
+/** The lamp area of the device screen: 320 x 174 pixels, and a grid has at most one lamp per pixel. */
 export const AREA_W = 320;
-export const AREA_H = 190;
+export const AREA_H = 174;
 
 /**
  * What the lamps show now.

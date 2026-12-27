@@ -176,7 +176,7 @@ async function scope(ctx) {
   if (!audio) throw new Error('this page has no sound');
   ctx.device.go(ctx.device.pages - 2);
   const cols = 80;
-  const rows = 47;
+  const rows = 43;
   const sc = new Scope(cols, rows);
   ctx.log(`the board listens and sends the waveform over the game pad; the oscilloscope is painted on the lamps (the PC plays 440, 880 and 1500 Hz, ${audio.source()})`);
   const playing = audio.tones([440, 880, 1500], 3);
@@ -200,7 +200,7 @@ async function vuMeter(ctx) {
   if (!audio) throw new Error('this page has no sound');
   ctx.device.go(0);
   ctx.log('the vu meter on the bar follows the microphone; the PC plays tones of 440, 1000 and 2000 Hz');
-  const probe = new Scope(160, 95);
+  const probe = new Scope(160, 87);
   const notes = [];
   let smooth = 0;
   for (const hz of TONES) {
@@ -233,7 +233,7 @@ async function micCheck(ctx) {
   if (!audio) throw new Error('this page has no sound');
   ctx.device.go(0);
   ctx.log('microphone check: the PC plays tones, the board has to hear the same frequencies');
-  const probe = new Scope(80, 47);
+  const probe = new Scope(80, 43);
   let ok = 0;
   const notes = [];
   for (const hz of TONES) {
@@ -297,7 +297,7 @@ export const DEMOS = [
   ...Object.keys(BAR_EFFECTS).map((name) => /** @type {Demo} */ ({ id: `board:${name}`, label: name.charAt(0).toUpperCase() + name.slice(1), group: 'board', run: (/** @type {Context} */ ctx) => boardEffect(ctx, name) })),
   { id: 'grid:raster bars', label: 'Raster bars', group: 'grid', run: (ctx) => gridEffect(ctx, 'raster bars') },
   { id: 'grid:sine scroller', label: 'Sine scroller', group: 'grid', run: (ctx) => gridEffect(ctx, 'sine scroller') },
-  { id: 'photos', label: 'Slideshow of five photos', group: 'photos', run: (ctx) => photos(ctx, 160, 95) },
+  { id: 'photos', label: 'Slideshow of five photos', group: 'photos', run: (ctx) => photos(ctx, 160, 87) },
 ];
 
 /**
