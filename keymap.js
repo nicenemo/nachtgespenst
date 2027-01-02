@@ -479,7 +479,7 @@ var NG_KEYMAP = [
     [0, 0, 0, "UNICODE", null, 968, 936, 0, 0, 0, 0, 0, 0],
     [0, 0, 0, "UNICODE", null, 969, 937, 0, 0, 0, 974, 911, 0]
   ]},
-  {title: "Archaic Greek", group: "num", level: 0, set: "Letters", names: ["Capital", "Both marks", null], rows: 5, cols: 5, color: "#5A7800", tiles: [
+  {title: "Archaic Greek", group: "num", level: 0, set: "Letters", names: ["Capital", "Marks", null], rows: 5, cols: 5, color: "#5A7800", tiles: [
     [0, 0, 0, "UNICODE", null, 976, 0, 0, 0, 0, 0, 0, 0],
     [0, 0, 0, "UNICODE", null, 977, 0, 0, 0, 0, 0, 0, 0],
     [0, 0, 0, "UNICODE", null, 978, 0, 0, 0, 0, 0, 0, 0],
