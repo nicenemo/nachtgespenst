@@ -1,6 +1,6 @@
-// The site build: bundles and minifies the script, minifies the stylesheet and the pages, copies the rest into dist/.
+// The site build: bundles and minifies the script, minifies the stylesheet and the data, copies the rest into dist/.
+// The pages stay as they are: minifying them saved about 130 bytes each, with a library that has known faults and no repaired version (2027-01-02).
 import { build, transform } from 'esbuild';
-import { minify } from 'html-minifier-terser';
 import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -18,15 +18,7 @@ await mkdir(dist, { recursive: true });
 
 for (const entry of await readdir(root)) {
   if (skip.has(entry) || entry.startsWith('.')) continue;
-  const from = join(root, entry);
-  if (entry.endsWith('.html')) {
-    const html = await readFile(from, 'utf8');
-    const out = await minify(html, { collapseWhitespace: true, conservativeCollapse: true, removeComments: true, minifyCSS: true, minifyJS: true });
-    await writeFile(join(dist, entry), out);
-    note(entry, html.length, out.length);
-  } else {
-    await cp(from, join(dist, entry), { recursive: true });
-  }
+  await cp(join(root, entry), join(dist, entry), { recursive: true });
 }
 
 const css = await readFile(join(root, 'style.css'), 'utf8');
